@@ -21,6 +21,7 @@ import 'package:palateful/core/shake/modal_route_tracker.dart';
 import 'package:palateful/core/shake/motion_source.dart';
 import 'package:palateful/core/shake/shake_host.dart';
 import 'package:palateful/core/shake/shake_recognizer.dart';
+import 'package:palateful/core/shake/shake_settings.dart';
 
 bool _eligible({
   TargetPlatform platform = TargetPlatform.android,
@@ -30,6 +31,7 @@ bool _eligible({
   bool onboarded = true,
   ShakeRing ring = ShakeRing.everyone,
   bool isAdmin = false,
+  bool switchedOn = true,
   bool muted = false,
   bool motionAvailable = true,
   bool resumed = true,
@@ -42,6 +44,7 @@ bool _eligible({
       onboarded: onboarded,
       ring: ring,
       isAdmin: isAdmin,
+      switchedOn: switchedOn,
       muted: muted,
       motionAvailable: motionAvailable,
       resumed: resumed,
@@ -173,6 +176,7 @@ Future<_Rig> _pumpHost(
       modalOnTop: () => rig.tracker.modalOnTop,
       auth: auth,
       ring: rig.ring,
+      settings: ShakeSettings(),
       motion: motionSource ?? MotionSource(),
       openFeedback: (context, route) {
         rig.opened.add(route);
@@ -224,10 +228,12 @@ void main() {
       }
     });
 
-    test('signed out, not onboarded, muted, no motion or not resumed is not',
-        () {
+    test(
+        'signed out, not onboarded, switched off, muted, no motion or not '
+        'resumed is not', () {
       expect(_eligible(signedIn: false), isFalse);
       expect(_eligible(onboarded: false), isFalse);
+      expect(_eligible(switchedOn: false), isFalse);
       expect(_eligible(muted: true), isFalse);
       expect(_eligible(motionAvailable: false), isFalse);
       expect(_eligible(resumed: false), isFalse);
