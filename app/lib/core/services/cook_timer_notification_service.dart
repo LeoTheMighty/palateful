@@ -95,7 +95,7 @@ Future<void> _scheduleNotification(
 }) async {
   try {
     tz.initializeTimeZones();
-    final timezoneName = await FlutterTimezone.getLocalTimezone();
+    final timezoneName = (await FlutterTimezone.getLocalTimezone()).identifier;
     tz.setLocalLocation(tz.getLocation(timezoneName));
 
     final scheduledDate = tz.TZDateTime.now(tz.local).add(delay);
@@ -209,7 +209,7 @@ class CookTimerNotificationService {
     try {
       // Initialize timezone database and set local timezone
       tz.initializeTimeZones();
-      final timezoneName = await FlutterTimezone.getLocalTimezone();
+      final timezoneName = (await FlutterTimezone.getLocalTimezone()).identifier;
       tz.setLocalLocation(tz.getLocation(timezoneName));
 
       const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');

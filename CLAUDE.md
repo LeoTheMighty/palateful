@@ -39,10 +39,12 @@ What that means in practice:
   permission cannot be exercised on web at all. For those, the native build is
   not the last mile — it is the only mile.
 - **Check whether the native build currently works before promising a
-  release.** As of 2026-11-25 `flutter build apk --debug` fails on `main` for
-  pre-existing reasons (andbld1 in `DEBUG.md`), `mobile-builds.yml` has
-  never run, and the repo has no tags. Until that is fixed, no UI change can
-  reach an Android device regardless of version bumps.
+  release.** From 2026-11-25 `flutter build apk --debug` failed on `main` for
+  pre-existing reasons (andbld1). The andbld1 fix (2026-12-11) gets the debug
+  APK and the release APK/AAB to compile. It also adds a PR-time
+  `android-build` job to `ci.yml`, so a red there now means the Android build
+  broke. But `mobile-builds.yml` has still never run and the repo has no tags,
+  so nothing has yet proven the path to a device end to end.
 - Release runbook: `ANDROID.md`. Ops context: `docs/DEPLOYMENT.md`.
 
 ## Key References

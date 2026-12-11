@@ -319,6 +319,41 @@ flutter build appbundle --release
 
 Output: `app/build/app/outputs/bundle/release/app-release.aab`.
 
+> **Three traps in this step.** All three were measured on 2026-12-11
+> (andbld1, PR #141).
+>
+> 1. **A missing `key.properties` does not fail the build. It signs the
+>    bundle with the DEBUG key.** `app/android/app/build.gradle.kts` falls
+>    back to `signingConfigs.debug` when the file is absent, misnamed or in
+>    the wrong directory. The build exits 0 and writes the artifact with
+>    nothing red. You would only find out when Play rejects the upload, or,
+>    for a sideloaded APK, not at all. Check the signer **before uploading**:
+>
+>    ```bash
+>    jarsigner -verify -verbose -certs \
+>      build/app/outputs/bundle/release/app-release.aab | grep -m1 'CN='
+>    # an APK: ~/Library/Android/sdk/build-tools/<ver>/apksigner verify --print-certs <apk>
+>    ```
+>
+>    If that prints `CN=Android Debug`, stop. Fix `key.properties` and
+>    rebuild.
+> 2. **Every release build uploads a Crashlytics mapping file to the
+>    production Firebase project.** `mappingFileUploadEnabled = true` (arh-5)
+>    makes R8's mapping go to Firebase as part of the build. Here that is
+>    intended. A local `--release` build run just "to see if it compiles"
+>    does the same, so for a test build turn `mappingFileUploadEnabled` and
+>    `nativeSymbolUploadEnabled` off in an uncommitted edit and revert it
+>    afterwards.
+> 3. **Without the Android SDK Command-line Tools, `flutter build appbundle
+>    --release` exits 1 even though the bundle is fine.** Flutter checks that
+>    native debug symbols were stripped by running `apkanalyzer`. If it cannot
+>    find `cmdline-tools`, it fails closed with "Release app bundle failed to
+>    strip debug symbols" after Gradle has already written the `.aab`. Install
+>    them (Android Studio → SDK Manager → SDK Tools → Android SDK Command-line
+>    Tools) and rebuild. To check a bundle that is already built:
+>    `unzip -l build/app/outputs/bundle/release/app-release.aab | grep libflutter.so.sym`
+>    must list one entry per ABI.
+
 Upload via Play Console:
 
 1. Play Console → Testing → Internal testing → **Create new release**.
