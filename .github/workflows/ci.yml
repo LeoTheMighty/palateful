@@ -26,6 +26,9 @@
 #   check-models    - SQLAlchemy ↔ Alembic drift check (continue-on-error)
 #   flutter-test    - Flutter analyze + test
 #   android-build   - Flutter debug APK compile (PR only, when app/ changed)
+#   ios-version-train - Refuse an app/pubspec.yaml change on an App Store
+#                     version name already released (iosrel); not a deploy
+#                     prerequisite
 #   terraform      - Terraform fmt + validate (offline — no AWS creds)
 #
 #   === Deploy (main push only, after every CI job above) ===
@@ -607,6 +610,74 @@ jobs:
         if: steps.app_changed.outputs.changed == 'true'
         working-directory: app
         run: flutter build apk --debug
+
+  # ─── iosrel — the App Store version-train guard ───────────────────
+  #
+  # Once Apple approves a version, App Store Connect refuses new builds that
+  # reuse its version name, and any change to app/pubspec.yaml on main fires
+  # Xcode Cloud. The guard fails a change to that file while its version
+  # name is in app/ios/RELEASED_VERSIONS (Leo's release step writes it) or
+  # below the highest name there, and fails if the record shrinks. Runbook:
+  # docs/DEPLOYMENT.md § "App Store (public) release".
+  #
+  # The record starts empty and an empty record passes everything, so the
+  # two control steps run first and must show the guard refusing before its
+  # own verdict is trusted. Stdlib Python only: no setup, no node_modules.
+  #
+  # Runs on PRs and on main pushes. Not in any deploy job's `needs`: on main
+  # it cannot stop anything (Xcode Cloud has already fired). It reports that
+  # the build this push started will be refused at upload, without holding
+  # back the backend. A PR whose CI ran on an older base can merge green
+  # after a release is recorded. The main-push run is what catches that.
+  ios-version-train:
+    runs-on: ubuntu-latest
+    # Ceiling, not a target: a checkout plus three stdlib Python runs.
+    timeout-minutes: 5
+    steps:
+      # Full history: the guard diffs app/pubspec.yaml against the base sha
+      # and reads the base's record for the grow-only check.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Version-train guard self-test, both directions (iosrel)
+        run: python3 tools/ios-version-train-check-self-test.py
+
+      - name: Negative control — the guard refuses this pubspec once its version name is recorded (iosrel)
+        # Records this checkout's own version name in a copy of the record,
+        # read with grep + awk the way bin/prod-ios-deploy reads it rather
+        # than with the guard's regex, so a parsing bug cannot agree with
+        # itself. Then runs the unmodified guard as if a build were firing.
+        # Pass means exit 1 with REFUSE train-closed. Exit 0 means the guard
+        # has gone vacuous; anything else means it could not look. Both
+        # fail this job.
+        run: |
+          v=$(grep '^version:' app/pubspec.yaml | awk '{print $2}')
+          name=${v%%+*}
+          fixture="$RUNNER_TEMP/RELEASED_VERSIONS"
+          cat app/ios/RELEASED_VERSIONS > "$fixture"
+          # Leading newline: the record's last line may lack one.
+          printf '\n%s\n' "$name" >> "$fixture"
+          set +e
+          out=$(python3 tools/ios-version-train-check.py --assume-changed --record "$fixture")
+          rc=$?
+          set -e
+          echo "$out"
+          last=$(printf '%s\n' "$out" | tail -n 1)
+          case "$last" in
+            "REFUSE train-closed: version name $name "*) verdict_ok=1 ;;
+            *) verdict_ok=0 ;;
+          esac
+          if [ "$rc" -ne 1 ] || [ "$verdict_ok" -ne 1 ]; then
+            echo "::error title=Vacuous version-train guard::expected exit 1 and 'REFUSE train-closed' for $name; got exit $rc: $last"
+            exit 1
+          fi
+          echo "✓ The guard refuses $name once it is recorded, so its verdict below means something"
+
+      - name: Version-train guard — this change (iosrel)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 tools/ios-version-train-check.py --base "$BASE_SHA"
 
   # ptd-5 — `perf-budget-change` label auto-applied when the budget
   # yaml or waiver file is in the diff. Gives PR reviewers a fourth

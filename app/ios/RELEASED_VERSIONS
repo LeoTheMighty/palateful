@@ -1,0 +1,23 @@
+# App Store version names that Apple has approved for iOS (iosrel).
+#
+# One version name per line, MAJOR.MINOR.PATCH, exactly as App Store Connect
+# shows it (e.g. 1.0.65). No build number, no "v". Lines starting with # are
+# comments. The file only grows: never delete or edit a line.
+#
+# Who writes it: Leo, when App Store Connect shows the version as approved
+# ("Pending Developer Release", or "Ready for Distribution" if it released
+# itself). Copy the name from App Store Connect, not from memory or from
+# app/pubspec.yaml. Runbook: docs/DEPLOYMENT.md § "App Store (public) release".
+#
+# Why: once a version is approved, App Store Connect refuses new builds that
+# reuse its name. tools/ios-version-train-check.py (ci.yml job
+# ios-version-train) reads this file and fails a PR that changes
+# app/pubspec.yaml while its version name is listed here or below the
+# highest one listed.
+#
+# Empty (no names below) means nothing has been approved yet, so every
+# version name is open. It starts empty because the App Store lists no
+# Palateful app (Apple's lookup for the bundle id returned 0 results on
+# 2026-12-11, docs/APP_STORE_RELEASE.md §0). That lookup cannot see a version
+# that was approved but never released; App Store Connect's App Store tab
+# can, and Leo's read of it (MANUAL.md) is what confirms the empty start.
