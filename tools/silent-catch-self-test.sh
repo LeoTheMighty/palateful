@@ -324,6 +324,116 @@ rc=$?
 set -e
 expect_eq "--min-files fails a scan that sees too little" "2" "$rc"
 
+echo "guard, end to end (feature services):"
+
+# Everything above exercises the SCANNER. None of it proves the GUARD uses
+# the scanner where it matters: section 1 of no-silent-catch-check.sh (every
+# app/lib/features/**/services/** file) is a separate code path, and no case
+# in this suite ever ran the guard against a planted file. The ratchet cases
+# below run it against the real repo, which passes by construction. So the
+# one failure this file's header names — neighbour.dart, "the 40-line window
+# accepts this" — was only ever asserted against a component CI did not use
+# for feature services.
+#
+# These cases run the guard's exact bytes against a throwaway repo tree:
+# the guard finds its root from its own path, so copying it in is enough —
+# no env seam in the guard that a stray variable could point elsewhere.
+
+GUARD="$ROOT/tools/no-silent-catch-check.sh"
+if [ ! -f "$GUARD" ]; then
+  echo "silent-catch-self-test: guard $GUARD missing." >&2
+  exit 2
+fi
+
+make_fixture_repo() {
+  # make_fixture_repo <dir> — the smallest tree the guard accepts as a repo.
+  local r="$1" i=1
+  mkdir -p "$r/tools" "$r/app/lib/core" "$r/app/lib/features/x/services"
+  cp "$GUARD" "$SCANNER" "$r/tools/"
+  printf '# fixture allowlist\n' > "$r/tools/silent-catch-allowlist.txt"
+  printf '# fixture baseline\n' > "$r/tools/silent-catch-core-baseline.txt"
+  # Section 2 refuses a core scan of fewer than 40 files.
+  while [ "$i" -le 40 ]; do
+    printf 'class Core%s {}\n' "$i" > "$r/app/lib/core/c$i.dart"
+    i=$((i + 1))
+  done
+  printf 'void main() {}\n' > "$r/app/lib/main.dart"
+}
+
+run_fixture_guard() {
+  # run_fixture_guard <repo> — sets FG_RC and FG_OUT (stdout+stderr).
+  set +e
+  FG_OUT="$(bash "$1/tools/no-silent-catch-check.sh" 2>&1)"
+  FG_RC=$?
+  set -e
+}
+
+expect_guard() {
+  # expect_guard <label> <repo> <expected-rc> [<file:line> that must be named]
+  run_fixture_guard "$2"
+  local verdict="rc=$FG_RC"
+  if [ -n "${4:-}" ]; then
+    case "$FG_OUT" in
+      *"$4"*) verdict="$verdict, names $4" ;;
+      *)      verdict="$verdict, does not name $4" ;;
+    esac
+  fi
+  local want="rc=$3"
+  [ -n "${4:-}" ] && want="$want, names $4"
+  expect_eq "$1" "$want" "$verdict"
+  if [ "$want" != "$verdict" ]; then
+    printf '%s\n' "$FG_OUT" | sed 's/^/    guard: /' >&2
+  fi
+}
+
+# Control for the cases below: a feature service whose catches all report
+# must pass. Without it, a RED below could be the fixture tree being wrong
+# (a missing main.dart, the min-files floor) rather than the defect.
+FX_CLEAN="$TMP/fx-clean"
+make_fixture_repo "$FX_CLEAN"
+cp "$TMP/app/lib/core/services/reported.dart" \
+   "$FX_CLEAN/app/lib/features/x/services/reported_service.dart"
+expect_guard "control: a fully-reporting feature service passes the guard" \
+  "$FX_CLEAN" 0
+
+# THE NEGATIVE CONTROL. A swallowing catch whose NEXT function reports. The
+# 40-line window sees the neighbour's ErrorReporter.report( and passes it.
+FX_NEIGHBOUR="$TMP/fx-neighbour"
+make_fixture_repo "$FX_NEIGHBOUR"
+cp "$TMP/app/lib/core/services/neighbour.dart" \
+   "$FX_NEIGHBOUR/app/lib/features/x/services/neighbour_service.dart"
+expect_guard "guard fails a feature-service swallow rescued only by a neighbour's report" \
+  "$FX_NEIGHBOUR" 1 "app/lib/features/x/services/neighbour_service.dart:5"
+
+# shk102's shape (feedback_launcher.dart, measured 2026-12-11): a method's
+# catch swallows while the NEXT method's catch reports. Stripping the report
+# from either of the launcher's first two catches left the guard at exit 0.
+FX_SIBLING="$TMP/fx-sibling"
+make_fixture_repo "$FX_SIBLING"
+cat > "$FX_SIBLING/app/lib/features/x/services/launcher_service.dart" <<'DART'
+class Launcher {
+  Future<int> flush() async {
+    try {
+      return await send();
+    } catch (e) {
+      // Keep it queued; retried on the next resume.
+      return 0;
+    }
+  }
+
+  Future<bool> isOffline() async {
+    try {
+      return await probe();
+    } catch (e, st) {
+      ErrorReporter.report(e, st, area: 'feedback', operation: 'probe');
+      return false;
+    }
+  }
+}
+DART
+expect_guard "guard fails a swallow whose sibling method's catch reports (shk102)" \
+  "$FX_SIBLING" 1 "app/lib/features/x/services/launcher_service.dart:5"
+
 echo "colon-in-path parsing:"
 
 # The parse under test, lifted verbatim from no-silent-catch-check.sh. A
