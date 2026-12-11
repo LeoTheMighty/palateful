@@ -24,8 +24,8 @@ merge order). Line numbers are at these commits:
 |---|---|---|
 | `main` | `main` | `113f250b` (branch point); `cd6d8787` re-checked for iospm1 |
 | `AD` | `feat/account-deletion`, PR #152 | `39665638` |
-| `C1` | `feat/dev-aicns1`, PR #153 | `51b7bf8f` |
-| `C2` | `feat/dev-aicns2`, PR #155 | `6c65c81a` |
+| `C1` | `feat/dev-aicns1`, PR #153 — **on `main` since `e8ae8b37`** (#155 was stacked on it) | `51b7bf8f` |
+| `C2` | `feat/dev-aicns2`, PR #155 — **merged, `e8ae8b37`** | `6c65c81a` |
 | `UG` | `feat/dev-ugcrb1`, PR #154 | `30cdc4d4` |
 | `SW` | `feat/dev-stweb1`, PR #147 | `0056514c` |
 
@@ -126,7 +126,7 @@ brackets.
 | 4.6 | Crash reports ≤ 90 days | 2.29 | **3p** |
 | 4.7 | Database backups 7 days | `terraform/modules/rds/main.tf:163` (`backup_retention_period = 7`); no manual snapshots in Terraform; final snapshot only on instance destroy (`:165-166`) | infra |
 | 4.8 | Push tokens until logout on that device or account deletion | logout `app/lib/features/profile/profile_screen.dart:618` (`unregisterToken`), `push_tokens.py:67-101`; deletion: column on `users` row | code |
-| 4.9 | Deleted photos: an earlier copy is kept, nothing removes it yet | `terraform/modules/s3/main.tf:25-30,75-80` (`parser_inputs`, `parser_outputs` versioned); prod has no lifecycle on either (`:101-116` is dev-only); AD `account_deletion/media.py:52-64` (`delete_objects` without `VersionId` → delete markers) | infra / code — **TODO(Leo)** |
+| 4.9 | Earlier copies of deleted or replaced photos/OCR files kept 30 days, then deleted | versioned: `terraform/modules/s3/main.tf:25-30,75-80`; AD `account_deletion/media.py:52-64` (`delete_objects` without `VersionId` → delete markers, so earlier versions become noncurrent); expiry: **PR #160** (`fix/parser-noncurrent-expiry` @ `f23c190c`) adds `noncurrent_version_expiration { noncurrent_days = 30 }` to both buckets. **Not true until #160 is merged and applied** — today `main` has no prod lifecycle on either bucket (`:101-116` is dev-only). Leo's decision 2026-12-11 | infra (#160) — merge precondition |
 
 ## 5. Children — carried (promise). Not a description of code.
 
@@ -165,7 +165,12 @@ brackets.
 | 8.1 | Servers and DB in the US (AWS us-east-1) | `terraform/production.tfvars:4` | infra |
 | 8.2 | Consent to US processing; subprocessors' standard contractual clauses | — | **carried** |
 
-## 9. Updates — **TODO(Leo)** (announcement mechanism). 2.14 is why "via email" needs a person.
+## 9. Updates
+
+| # | Claim | Code path | Kind |
+|---|---|---|---|
+| 9.1 | Effective date, version and the "what changed" box show the current version | the page itself | code |
+| 9.2 | A material change is announced in the app the next time you open it, with a link here | **`pvnote1`** (filed; not built). Leo chose in-app over email 2026-12-11 — Palateful cannot send email (2.14) | **promise** — merge precondition: v1.1 goes live with the release that ships pvnote1 |
 
 ## 10. Free forever — carried verbatim (promise). `tools/copy-grep-allowlist.txt` pins its lines.
 
@@ -175,7 +180,8 @@ Same claims as §7 (7.1–7.15) plus:
 
 | # | Claim | Code path | Kind |
 |---|---|---|---|
-| D.1 | Email from the account's address with subject "Delete my account"; we confirm and delete within 30 days | operator path: `services/api/scripts/delete_user.py` | **promise** — **TODO(Leo)**: SLA, and the email path does not do what §7 describes until `debug-dlshared1` (AD) is fixed |
+| D.1 | Email from the account's address with subject "Delete my account"; we confirm and delete within 30 days | operator path: `services/api/scripts/delete_user.py` | **promise** (30 days carried from v1.0; Leo confirmed 2026-12-11) |
+| D.2 | An email deletion is the same deletion as in the app | **`debug-dlshared1`** (AD, filed): make `delete_user.py` call `erase_user`. Today it orphans solo books and cascades shared lists/calendars away | merge precondition (Leo's decision 2026-12-11) |
 
 ## Deleted from v1.0 because no code path supports them
 

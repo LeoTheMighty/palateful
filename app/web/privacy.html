@@ -508,19 +508,12 @@
       delete your account.
     </li>
     <li>
-      <strong>Deleted photos</strong> — when a photo is deleted, by you or
-      because you deleted your account, our file storage keeps an earlier
-      copy of the file, and nothing removes those copies automatically
-      yet.
+      <strong>Earlier copies of photos and files</strong> — when a photo,
+      or a file you uploaded to have its text read, is deleted or
+      replaced (by you, or because you deleted your account), our file
+      storage keeps the earlier copy for 30 days and then deletes it.
     </li>
   </ul>
-  <p class="todo">
-    TODO(Leo): deleted photos. Today the photo store keeps the previous
-    version of every deleted file with no expiry (versioned bucket, no
-    noncurrent-version rule). Either add the rule (MANUAL.md, account
-    deletion) and replace the bullet above with "removed from our
-    storage within N days", or sign off the bullet as written.
-  </p>
 
   <h2>5. Children</h2>
   <p>
@@ -589,7 +582,8 @@
     <li>
       The files behind what was deleted — your uploads, the photos of
       deleted recipes, and the results of reading them — shortly after
-      the account itself (but see "Deleted photos" in section 4).
+      the account itself. Our file storage keeps earlier copies for 30
+      more days (section 4).
     </li>
   </ul>
   <p><strong>Stays with other people:</strong></p>
@@ -663,11 +657,10 @@
     of this page always show the current version, and the box under
     them says what changed.
   </p>
-  <p class="todo">
-    TODO(Leo): how material changes are announced. Version 1.0 promised
-    "in the app and/or via email". Palateful's servers cannot send email,
-    so "via email" means you sending it by hand. Pick the mechanism, then
-    replace this box with the sentence that describes it.
+  <p>
+    When we make a material change — collecting a new kind of data,
+    sharing it with a new company, or using it in a new way — the app
+    tells you the next time you open it, with a link to this page.
   </p>
 
   <h2>10. Free forever</h2>

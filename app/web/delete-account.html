@@ -153,16 +153,9 @@
     from the email address on your Palateful account, with the subject
     "Delete my account". Writing from that address is how we find your
     account and know the request is yours. We will reply to confirm, and
-    delete the account within 30 days of your email.
-  </p>
-  <p class="todo">
-    TODO(Leo): the email path. (1) The response time: version 1.0 of the
-    privacy policy promised deletion within 30 days; confirm, or pick
-    another number. (2) Today an email request can only be carried out
-    with services/api/scripts/delete_user.py, which removes less than the
-    app does and harms shared spaces (debug-dlshared1). The list below
-    describes the in-app deletion. Either fix dlshared1 before this page
-    merges, or say here that an email request is handled differently.
+    delete the account within 30 days of your email. It is the same
+    deletion as in the app: it removes and keeps the same things, listed
+    below.
   </p>
 
   <h2>What is deleted</h2>
@@ -186,7 +179,7 @@
       The files behind what was deleted — your uploads, the photos of
       deleted recipes, and the results of reading them — shortly after
       the account itself. Our file storage keeps an earlier copy of each
-      deleted photo, and nothing removes those copies automatically yet.
+      for 30 days, then deletes it.
     </li>
   </ul>
 
