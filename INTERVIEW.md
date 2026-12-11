@@ -1,5 +1,26 @@
 # INTERVIEW — Questions for you
 
+## (from epic-app-store-ios-release, 2026-12-11) Deploy approval: add a real gate, or make the comments honest? — blocks `dgate1`
+
+`ci.yml:8-10` and `force-deploy.yml:11-13` say "nothing reaches AWS without approval", but the `production` environment has **0 protection rules**. The five deploy jobs run on every push to `main` with no approval. Adding a reviewer to `production` would stall `deploy-freshness` (MANUAL.md § "Re-check the `production` environment…").
+
+**Options:**
+- A — a new deploy environment with you as required reviewer; `production` stays ungated for `deploy-freshness`. Every merge to `main` then waits for your click before AWS.
+- B — keep deploys unattended (today's real behaviour) and correct every comment to say so.
+
+**Recommendation:** B, unless you want to approve every deploy. Today's behaviour is B, the App Store release adds several backend deploys, and A puts you on the critical path of each one. Either way, `dgate1` adds a CI check so comments cannot drift from the API again.
+
+- [ ] Pick A or B.
+
+## (from epic-app-store-ios-release, 2026-12-11) Which email is public on the App Store listing and policy pages?
+
+Every page (`/privacy`, `/support`, `/terms`) and the App Store support contact will show it. Today it is `leonid@ac93.org` (locked in the android epics).
+
+**Options:** keep `leonid@ac93.org` / create an alias (e.g. `support@palateful.app`) that forwards to you.
+**Recommendation:** an alias. It is public for the life of the listing, and it can be re-routed without republishing anything.
+
+- [ ] Pick one before `stweb1` merges.
+
 ## (imported from BUGS.md) RDS Performance Insights — keep paying or switch off? Decide before 2026-10-08
 
 Performance Insights on `palateful-db-prod` exits its free tier around 2026-10-08 (day 170).
