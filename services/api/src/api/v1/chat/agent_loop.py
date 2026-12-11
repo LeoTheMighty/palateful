@@ -8,6 +8,11 @@ from typing import Any
 from sqlalchemy import func, select
 from utils.models.chat import Chat
 from utils.models.thread import Thread
+from utils.services.ai_consent import (
+    AI_CONSENT_REQUIRED_CODE,
+    AI_CONSENT_REQUIRED_MESSAGE,
+    ai_consent_scope,
+)
 
 SYSTEM_PROMPT = (
     "You are a helpful cooking assistant for Palateful. "
@@ -49,7 +54,36 @@ async def run_chat_agent(
     database,
     recipe_context: str | None = None,
 ) -> AsyncGenerator[dict[str, Any]]:
-    """Async generator yielding SSE event dicts for the AI chat agent loop."""
+    """Async generator yielding SSE event dicts for the AI chat agent loop.
+
+    aicns1: the whole turn runs inside the user's AI-consent scope, which is
+    what the provider backstop (`require_ai_egress`) checks. `send_message`
+    refuses a user without consent with a typed 403 before this runs; the
+    check here covers callers that do not go through it (the eval harness,
+    tests). It reads the same `user` object, so it is not a fresh read.
+    """
+    with ai_consent_scope(user) as ai_allowed:
+        if not ai_allowed:
+            yield {
+                "type": "error",
+                "code": AI_CONSENT_REQUIRED_CODE,
+                "message": AI_CONSENT_REQUIRED_MESSAGE,
+            }
+            return
+        async for event in _run_chat_agent(
+            thread_id, user_message, user, database, recipe_context
+        ):
+            yield event
+
+
+async def _run_chat_agent(
+    thread_id: str,
+    user_message: str,
+    user,
+    database,
+    recipe_context: str | None,
+) -> AsyncGenerator[dict[str, Any]]:
+    """The agent loop itself. Only `run_chat_agent` calls this."""
     from agent.llm.provider import Message, get_llm_provider
     from agent.tools.recipes import AddNoteToRecipeTool, SearchRecipesTool, SuggestRecipeTool
     from config import settings

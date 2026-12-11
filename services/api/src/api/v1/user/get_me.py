@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+from api.v1._ai_consent import AiConsentState, ai_consent_state
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from utils.api.endpoint import AsyncEndpoint, success
@@ -42,6 +43,7 @@ class GetMe(AsyncEndpoint):
                 created_at=user.created_at,
                 username_changed_at=user.username_changed_at,
                 pending_invitation_count=pending_count,
+                ai_consent=ai_consent_state(user),
             )
         )
 
@@ -60,3 +62,5 @@ class GetMe(AsyncEndpoint):
         created_at: datetime
         username_changed_at: datetime | None = None
         pending_invitation_count: int = 0
+        # aicns1: drives the consent screen and the Settings toggle.
+        ai_consent: AiConsentState

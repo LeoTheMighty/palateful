@@ -20,6 +20,8 @@ import '../../core/services/push_notification_service.dart';
 import '../../providers/theme_mode_provider.dart';
 import '../../core/services/error_reporter.dart';
 import '../../shared/widgets/error_banner.dart';
+import '../ai_consent/ai_consent_gate.dart';
+import '../ai_consent/ai_consent_settings_tile.dart';
 import '../chat/chat_service.dart';
 import 'services/feedback_cache_service.dart';
 import 'services/profile_service.dart';
@@ -597,6 +599,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   }
 
   Future<void> _openAiAssistant() async {
+    // aicns2: a thread exists only to talk to the AI; refuse up front with
+    // the explanation rather than let the server's 403 surface as a
+    // generic failure.
+    if (!await ensureAiConsent(context, feature: 'The AI assistant')) return;
+    if (!mounted) return;
     try {
       final chatService = ChatService(_apiClient.dio);
       final thread = await chatService.createThread();
@@ -605,6 +612,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
       }
     } catch (e) {
       if (mounted) {
+        if (await handleAiConsentError(context, e,
+            feature: 'The AI assistant')) {
+          return;
+        }
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to open AI Assistant: $e')),
         );
@@ -851,6 +863,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
             colorScheme: colorScheme,
             textTheme: textTheme,
           ),
+          const SizedBox(height: 8),
+          // aicns2: grant or withdraw AI consent (Apple 5.1.2(i)).
+          const AiConsentSettingsTile(),
           const SizedBox(height: 8),
           _buildProfileTile(
             icon: Icons.feedback_outlined,

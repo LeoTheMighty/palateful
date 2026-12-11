@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 import httpx
 
 from utils.logging.ingredient_parse_logging import log_ingredient_field_coverage
+from utils.services.ai_consent import AI_CONSENT_REQUIRED_CODE, ai_egress_allowed
 from utils.services.recipe_extractors.ai_extractor import AIExtractor
 from utils.services.recipe_extractors.base import (
     BaseExtractor,
@@ -63,6 +64,10 @@ def _apply_parse_pass(
     the subset was empty / flag off.
     """
     if not _json_ld_parse_enabled() or not recipe.ingredients:
+        return "json_ld"
+    # aicns1: the parse pass sends ingredient lines to OpenAI. Without consent
+    # the JSON-LD recipe keeps its text-only ingredient rows.
+    if not ai_egress_allowed("recipe_extractors.json_ld_parse_pass"):
         return "json_ld"
 
     indices = _text_only_indices(recipe)
@@ -204,6 +209,17 @@ class RecipeExtractorRegistry:
 
         # Fall back to AI extraction
         if use_ai_fallback and self._ai_extractor.can_extract(html_content, url):
+            # aicns1: the fallback sends the page to OpenAI. Without consent,
+            # say so in a code the app renders, not "no extractor succeeded".
+            if not ai_egress_allowed("recipe_extractors.ai_fallback"):
+                return ExtractionResult(
+                    success=False,
+                    error_message=(
+                        "This page has no structured recipe data, and reading it "
+                        "needs AI features, which are turned off for your account."
+                    ),
+                    error_code=AI_CONSENT_REQUIRED_CODE,
+                )
             logger.info("Falling back to AI extraction")
             result = self._ai_extractor.extract(html_content, url)
             if result.success and result.recipe:

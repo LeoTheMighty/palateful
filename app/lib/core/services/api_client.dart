@@ -223,6 +223,19 @@ class ApiClient {
 
   Future<Response> exportRecipes() => _dio.get('/v1/users/me/export');
 
+  /// aicns2: record the answer to the AI-consent screen or Settings toggle.
+  /// `disclosureVersion` is the text the user was shown
+  /// ([kAiConsentDisclosureVersion]); the server refuses a grant of any
+  /// other version with 409 `AI_CONSENT_VERSION_MISMATCH`.
+  Future<Response> setAiConsent({
+    required bool granted,
+    required String disclosureVersion,
+  }) =>
+      _dio.put('/v1/users/me/ai-consent', data: {
+        'granted': granted,
+        'disclosure_version': disclosureVersion,
+      });
+
   // Activity endpoints
   Future<Response> getActivities({int limit = 50, int offset = 0}) {
     return _dio.get('/v1/activities', queryParameters: {

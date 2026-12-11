@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from utils.models.import_item import ImportItem
+from utils.models.user import AI_CONSENT_GRANTED, AI_CONSENT_VERSION, User
 from utils.services.recipe_extractors import ExtractionResult
 from utils.services.recipe_extractors.base import ExtractedRecipe
 from utils.tasks.import_tasks.extract_recipe_task import ExtractRecipeTask
@@ -51,6 +52,14 @@ class _FakeDatabase:
             return self.items[0] if self.items else None
         if model is ImportJob:
             return self.job
+        if model is User:
+            # aicns1: image extraction is vision AI, so the job owner must
+            # have consented; test_ai_consent_import_gates covers the refusal.
+            return SimpleNamespace(
+                id=self.job.user_id,
+                ai_consent_status=AI_CONSENT_GRANTED,
+                ai_consent_version=AI_CONSENT_VERSION,
+            )
         return None
 
     def create(self, row):

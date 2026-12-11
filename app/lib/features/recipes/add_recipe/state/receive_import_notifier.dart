@@ -52,6 +52,11 @@ enum ReceiveErrorCode {
   objectNotReady,
   duplicate,
   rateLimited,
+
+  /// aicns2: 403 `AI_CONSENT_REQUIRED` — the user has not granted AI
+  /// consent, so an AI-only import (image, audio, video, social URL) is
+  /// refused. Not a failure to retry; the fix is in Settings.
+  aiConsentRequired,
   unknown,
 }
 

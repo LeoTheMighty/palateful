@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/services/api_client.dart';
+import '../../../core/ai_consent/ai_consent.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../shared/widgets/error_banner.dart';
+import '../../ai_consent/ai_consent_gate.dart';
 import '../../recipe_books/providers/recipe_books_provider.dart';
 
 class BulkUrlImportScreen extends StatefulWidget {
@@ -601,6 +603,22 @@ class _BulkUrlImportScreenState extends State<BulkUrlImportScreen> {
             ],
           ),
         ),
+
+        // aicns2: pages without structured recipe data need AI to read, and
+        // the server fails those items with `AI_CONSENT_REQUIRED` while the
+        // JSON-LD ones import. Explain the failed ones once, with Settings.
+        if (failedItems.any(
+            (i) => i['error_code'] == kAiConsentRequiredStringCode))
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: AiFeaturesOffCard(
+              feature: 'Importing from these links',
+              message: 'Some of these pages have no structured recipe data, '
+                  'so reading them needs AI — and AI features are off for '
+                  'your account. Turn them on in Settings and retry those '
+                  'from the Activity tab.',
+            ),
+          ),
 
         // Action buttons for items needing review
         if (reviewItems.isNotEmpty)

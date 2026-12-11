@@ -5,11 +5,13 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ai_consent/ai_consent.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../shared/widgets/error_banner.dart';
+import '../../ai_consent/ai_consent_gate.dart';
 
 class AudioImportScreen extends StatefulWidget {
   final String? recipeBookId;
@@ -111,12 +113,22 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
     }
   }
 
+  /// aicns2: the server refused the import for want of AI consent. Renders
+  /// the explanation + Settings in place of the error container.
+  bool _aiConsentRefused = false;
+
+  static const _aiFeature = 'Importing a voice memo';
+
   Future<void> _startImport() async {
     if (_selectedFile == null || _bookId.isEmpty) return;
+    // aicns2: transcription is AI; refuse before the bytes are read.
+    if (!await ensureAiConsent(context, feature: _aiFeature)) return;
+    if (!mounted) return;
 
     setState(() {
       _isImporting = true;
       _error = null;
+      _aiConsentRefused = false;
       _pollCount = 0;
     });
 
@@ -138,6 +150,13 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
       _startPolling();
     } catch (e) {
       if (!mounted) return;
+      if (isAiConsentRequired(e)) {
+        setState(() {
+          _isImporting = false;
+          _aiConsentRefused = true;
+        });
+        return;
+      }
       setState(() {
         _isImporting = false;
         _error = 'Import failed. Please try again.';
@@ -247,6 +266,16 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
                 onPressed: _selectedFile != null ? _startImport : null,
                 icon: const Icon(Icons.download),
                 label: const Text('Import Recipe'),
+              ),
+
+            // aicns2: declined state, up front and after a refusal.
+            if (_aiConsentRefused) ...[
+              const SizedBox(height: 16),
+              const AiFeaturesOffCard(feature: _aiFeature),
+            ] else
+              const AiConsentBlockedBanner(
+                feature: _aiFeature,
+                padding: EdgeInsets.only(top: 16),
               ),
 
             if (_error != null) ...[

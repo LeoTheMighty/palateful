@@ -5,6 +5,11 @@ Usage:
 
 Requires DATABASE_URL and OPENAI_API_KEY environment variables.
 Uses GPT-4o-mini for lightweight vibe assignment (~$0.001 per recipe).
+
+aicns1: only recipes whose book owner has granted AI consent (current
+disclosure version) are sent to OpenAI. Everyone else's recipes are left
+without vibes. Keep AI_CONSENT_VERSION in step with
+`libraries/utils/utils/models/user.py`.
 """
 
 import json
@@ -21,6 +26,10 @@ VALID_VIBES = [
 ]
 
 BATCH_SIZE = 50
+
+# Mirrors utils.models.user.AI_CONSENT_VERSION (this script runs without the
+# utils package installed). A stale value here sends nothing, never more.
+AI_CONSENT_VERSION = "2026-12-11"
 
 
 def get_db_connection():
@@ -39,11 +48,17 @@ def fetch_recipes_without_vibes(engine, batch_size: int):
     with engine.connect() as conn:
         result = conn.execute(
             text(
-                "SELECT id, name, description FROM recipes "
-                "WHERE primary_vibe IS NULL AND archived_at IS NULL "
+                "SELECT r.id, r.name, r.description FROM recipes r "
+                "WHERE r.primary_vibe IS NULL AND r.archived_at IS NULL "
+                "AND EXISTS ("
+                "  SELECT 1 FROM recipe_book_users rbu JOIN users u ON u.id = rbu.user_id "
+                "  WHERE rbu.recipe_book_id = r.recipe_book_id AND rbu.role = 'owner' "
+                "  AND u.ai_consent_status = 'granted' "
+                "  AND u.ai_consent_version = :consent_version"
+                ") "
                 "LIMIT :limit"
             ),
-            {"limit": batch_size},
+            {"limit": batch_size, "consent_version": AI_CONSENT_VERSION},
         )
         return [dict(row._mapping) for row in result]
 

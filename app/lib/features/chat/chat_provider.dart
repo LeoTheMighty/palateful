@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/ai_consent/ai_consent.dart';
 import '../../core/di/injection.dart';
 import '../../core/services/api_client.dart';
 import 'chat_service.dart';
@@ -61,6 +62,11 @@ class ActiveChatMessage {
   final bool isToolActivity;
   final List<RecipeResult>? recipeResults;
 
+  /// aicns2: the server refused this turn for want of AI consent. The
+  /// bubble renders the explanation with a path to Settings instead of an
+  /// error string.
+  final bool aiConsentRequired;
+
   const ActiveChatMessage({
     required this.id,
     required this.role,
@@ -68,6 +74,7 @@ class ActiveChatMessage {
     this.isStreaming = false,
     this.isToolActivity = false,
     this.recipeResults,
+    this.aiConsentRequired = false,
   });
 
   ActiveChatMessage copyWith({
@@ -75,6 +82,7 @@ class ActiveChatMessage {
     bool? isStreaming,
     bool? isToolActivity,
     List<RecipeResult>? recipeResults,
+    bool? aiConsentRequired,
   }) =>
       ActiveChatMessage(
         id: id,
@@ -83,6 +91,7 @@ class ActiveChatMessage {
         isStreaming: isStreaming ?? this.isStreaming,
         isToolActivity: isToolActivity ?? this.isToolActivity,
         recipeResults: recipeResults ?? this.recipeResults,
+        aiConsentRequired: aiConsentRequired ?? this.aiConsentRequired,
       );
 }
 
@@ -204,13 +213,15 @@ class ActiveChatNotifier
             }).toList();
             state = AsyncData((tid, updated));
 
-          case ErrorEvent(:final message):
+          case ErrorEvent(:final message, :final code):
+            final consent = code == kAiConsentRequiredStringCode;
             final updated = msgs.map((m) {
               if (m.id == assistantMsg.id) {
                 return m.copyWith(
-                  content: 'Error: $message',
+                  content: consent ? '' : 'Error: $message',
                   isStreaming: false,
                   isToolActivity: false,
+                  aiConsentRequired: consent,
                 );
               }
               return m;
@@ -222,11 +233,16 @@ class ActiveChatNotifier
       final cur = state.value;
       if (cur != null) {
         final (tid, msgs) = cur;
+        // aicns2: the typed 403 before the stream opens is the declined
+        // state, not a failure; the bubble explains and points at Settings.
+        final consent = isAiConsentRequired(e);
         final updated = msgs.map((m) {
           if (m.id == assistantMsg.id) {
             return m.copyWith(
-              content: 'Error: $e',
+              content: consent ? '' : 'Error: $e',
               isStreaming: false,
+              isToolActivity: false,
+              aiConsentRequired: consent,
             );
           }
           return m;

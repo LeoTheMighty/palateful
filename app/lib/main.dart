@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'firebase_options.dart';
+import 'core/ai_consent/ai_consent.dart';
 import 'core/debug/perf_dio_interceptor.dart';
 import 'core/debug/perf_overlay.dart';
 import 'core/di/injection.dart';
@@ -165,6 +166,7 @@ void main() async {
           previousShoppingListId: response.data['previous_shopping_list_id'],
         );
         authService.updateAdminState(response.data['is_admin'] ?? false);
+        authService.updateAiConsentState(AiConsentState.fromMe(response.data));
       }
     } catch (e) {
       debugPrint('E2E: getMe failed: $e');
@@ -217,6 +219,9 @@ void main() async {
             defaultRecipeBookId: userData['default_recipe_book_id'],
           );
           authService.updateAdminState(userData['is_admin'] ?? false);
+          // aicns2: `ai_consent.needs_prompt` is what shows the one-time
+          // consent screen; the router reads it from AuthService.
+          authService.updateAiConsentState(AiConsentState.fromMe(userData));
 
           // Tag crash reports with user ID
           if (!kE2EMode && userData['id'] != null) {
@@ -239,6 +244,8 @@ void main() async {
                   defaultRecipeBookId: userData['default_recipe_book_id'],
                 );
                 authService.updateAdminState(userData['is_admin'] ?? false);
+                authService.updateAiConsentState(
+                    AiConsentState.fromMe(userData));
               }
             } catch (retryError, retrySt) {
               debugPrint('Retry after refresh also failed: $retryError');

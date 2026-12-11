@@ -25,6 +25,7 @@ void main() {
   testWidgets('home long-press → Create Meal → Meal appears in grid',
       (tester) async {
     app.main();
+    await grantAiConsentIfPrompted(tester);
 
     // Wait for app shell + home.
     await waitFor(tester, find.text('Home'),

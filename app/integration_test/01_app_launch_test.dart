@@ -12,6 +12,7 @@ void main() {
 
   testWidgets('app launches and shows bottom navigation', (tester) async {
     app.main();
+    await grantAiConsentIfPrompted(tester);
 
     // Wait for the bottom nav to appear — proves auth bypass and getMe() worked
     await waitFor(tester, find.text('Home'),

@@ -4,11 +4,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ai_consent/ai_consent.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../shared/widgets/error_banner.dart';
+import '../../ai_consent/ai_consent_gate.dart';
 import '../../recipe_books/providers/recipe_books_provider.dart';
 
 class UrlImportScreen extends StatefulWidget {
@@ -128,6 +130,16 @@ class _UrlImportScreenState extends State<UrlImportScreen> {
       }
     } catch (e) {
       if (mounted) {
+        if (isAiConsentRequired(e)) {
+          // aicns2: a TikTok / Instagram / YouTube link is AI end to end,
+          // so the server refuses up front. Declined state, not a failure.
+          setState(() {
+            _isImporting = false;
+            _errorCode = kAiConsentRequiredStringCode;
+            _error = aiFeaturesOffMessage('Importing from a video link');
+          });
+          return;
+        }
         setState(() {
           _isImporting = false;
           _error = 'Could not start import. Please try again.';
@@ -280,7 +292,13 @@ class _UrlImportScreenState extends State<UrlImportScreen> {
           setState(() {
             _isImporting = false;
             _errorCode = errorCode;
-            _error = errorMsg ?? 'Recipe extraction failed. The URL may not contain a recipe.';
+            _error = errorCode == kAiConsentRequiredStringCode
+                // aicns2: the page had no structured recipe data, so
+                // reading it needs AI, which this account has off.
+                ? kAiConsentPageNeedsAiMessage
+                : errorMsg ??
+                    'Recipe extraction failed. The URL may not contain a '
+                        'recipe.';
           });
         }
         return;
@@ -408,6 +426,22 @@ class _UrlImportScreenState extends State<UrlImportScreen> {
             ),
           ],
 
+          // aicns2: declined state. A page without structured recipe data
+          // needs AI to read; a social-video link is refused up front.
+          // Explanation + Settings (+ the paste-text route), no error box.
+          if (_errorCode == kAiConsentRequiredStringCode) ...[
+            const SizedBox(height: 16),
+            AiFeaturesOffCard(
+              feature: 'Importing from this link',
+              message: _error,
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => context.pushReplacement('/recipes/add/text'),
+              icon: const Icon(Icons.edit_note, size: 18),
+              label: const Text('Paste recipe text instead'),
+            ),
+          ] else
           // Error message with video-specific fallback
           if (_error != null) ...[
             const SizedBox(height: 16),
