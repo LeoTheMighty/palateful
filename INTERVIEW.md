@@ -21,6 +21,18 @@ Every page (`/privacy`, `/support`, `/terms`) and the App Store support contact 
 
 - [ ] Pick one before `stweb1` merges.
 
+## (from ugcrb1, 2026-12-11) Block: two follow-ups the story did not need to decide — neither blocks the App Store submission
+
+`ugcrb1` ships a block that refuses every send path in both directions, hides each user from the other's search, removes their friendship, and leaves shared spaces (books, lists, calendars, meal events) unchanged — the spec's decision; see `docs/BLOCK_AND_REPORT.md`.
+
+1. **Activity inside a shared space still notifies across a block.** If both belong to a book, the blocked user adding a recipe or note, forking, or cooking still pushes to the blocker until one of them leaves. Options: leave as is (leaving the space is the remedy) / mute pushes between a blocked pair everywhere (touches every notification helper; a new story).
+   **Recommendation:** leave as is for v1 — the blocker has a one-tap remedy, and Apple 1.2 asks for the ability to block, not for shared spaces to dissolve.
+2. **Blocks are rate-limited to 20 per rolling 24h** (the spec: "match the friend-request endpoint"). Someone targeted by many accounts at once would hit it. Options: keep / exempt blocks (keep the limit on reports only).
+   **Recommendation:** exempt blocks — a block is defensive and cheap, and the limit protects nobody.
+
+- [ ] Shared-space activity: leave / mute.
+- [ ] Block rate limit: keep / exempt.
+
 ## (imported from BUGS.md) RDS Performance Insights — keep paying or switch off? Decide before 2026-10-08
 
 Performance Insights on `palateful-db-prod` exits its free tier around 2026-10-08 (day 170).
