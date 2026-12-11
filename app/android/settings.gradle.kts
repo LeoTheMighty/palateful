@@ -19,12 +19,15 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "8.7.3" apply false
+    // andbld1 layer 2: androidx browser 1.9.0 / core 1.17.0 require AGP >= 8.9.1.
+    // 8.11.1 + Gradle 8.14 + Kotlin 2.2.20 is the triple Flutter 3.41.7's own
+    // app template generates (flutter_tools/lib/src/android/gradle_utils.dart).
+    id("com.android.application") version "8.11.1" apply false
     // START: FlutterFire Configuration
     id("com.google.gms.google-services") version("4.3.15") apply false
     id("com.google.firebase.crashlytics") version("3.0.3") apply false
     // END: FlutterFire Configuration
-    id("org.jetbrains.kotlin.android") version "2.1.0" apply false
+    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
 }
 
 include(":app")

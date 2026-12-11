@@ -65,7 +65,7 @@ dependencies:
   receive_sharing_intent: ^1.8.0
   flutter_local_notifications: ^18.0.0
   timezone: ^0.9.4
-  flutter_timezone: ^1.0.4
+  flutter_timezone: ^5.1.1
   shared_preferences: ^2.3.4
   # Web-only URL strategy (usePathUrlStrategy). Imported behind a
   # `dart.library.html` conditional so mobile builds never see it.
