@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Served web pages check (stweb1): /privacy, /support, /terms.
+"""Served web pages check (stweb1, pvpol1): /privacy, /support, /terms, /delete-account.
 
 WHY THIS EXISTS
 ---------------
@@ -60,12 +60,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # The page table. One row per page that must exist on palateful.app as a real
-# page. Add `/delete-account` here when pvpol1 ships it.
+# page. /delete-account (pvpol1) is linked from the app's deletion-unavailable
+# message (PR #152) and is Play's account-deletion URL, so a soft 404 there
+# is as bad as one at /privacy.
 PAGES = [
     # (URL path, file under app/web/, marker id)
     ("/privacy", "privacy.html", "privacy"),
     ("/support", "support.html", "support"),
     ("/terms", "terms.html", "terms"),
+    ("/delete-account", "delete-account.html", "delete-account"),
 ]
 
 MARKER_RE = re.compile(r'<meta\s+name="palateful-page"\s+content="([^"]*)"\s*/?>')

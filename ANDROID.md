@@ -21,15 +21,25 @@ forms, use these exact values. They must match the content of
 | --------------------------- | ------------------------------------------- |
 | **Privacy Policy URL**      | `https://palateful.app/privacy`             |
 | **Developer contact email** | `support@palateful.app`                     |
+| **Delete account URL**      | `https://palateful.app/delete-account`      |
 
 ### Where these values must also be consistent
 
-- `app/web/privacy.html`, `support.html`, `terms.html` — the pages at
-  `/privacy`, `/support`, `/terms`. Every address on them must be this
-  contact email, inside `<!--email_off-->…<!--/email_off-->` so Cloudflare
-  does not replace it with JavaScript. `python3 tools/web-pages-check.py
-  static` enforces both against the row above; CI runs it on every PR, and
+- `app/web/privacy.html`, `support.html`, `terms.html`,
+  `delete-account.html` — the pages at `/privacy`, `/support`, `/terms`,
+  `/delete-account`. Every address on them must be this contact email,
+  inside `<!--email_off-->…<!--/email_off-->` so Cloudflare does not
+  replace it with JavaScript. `python3 tools/web-pages-check.py static`
+  enforces both against the row above; CI runs it on every PR, and
   `deploy-web` checks the live pages after each deploy.
+- The Data safety blocks in Section 15 below say what `privacy.html`
+  says, sentence for sentence where they overlap. Each policy sentence
+  and its code path are listed in `docs/PRIVACY_POLICY_CLAIMS.md`; when
+  a claim there changes, re-read the block that repeats it.
+- Play Console **Data Safety** form → "Delete account URL" field (the
+  row above). The app's deletion-unavailable message links to the same
+  page (`kAccountDeletionWebUrl`,
+  `app/lib/features/profile/delete_account_screen.dart`).
 - Play Console **Store Listing** → Privacy Policy URL field (pasted
   manually during apl-1 / apl-3).
 - Play Console **Data Safety** form → the "Privacy policy" link field
@@ -526,162 +536,191 @@ check first. You can skip Block 8 (Play Billing — Palateful is free,
 no in-app purchases, and committed to staying that way); the form
 accepts "not currently collected" for that data type.
 
-Block 7 (Diagnostic performance data) was added by cla-13 for the
-`epic-perf-client-analytics` rollout. Paste it alongside the
-existing blocks before submitting the Data Safety form — the new
-telemetry collected post-cla-epic-perf-client-analytics pushes
-the app into the Play-form "Diagnostics" data-type bucket, so
-ship the block even if you otherwise copy-pasted from a
-pre-cla-epic-perf-client-analytics revision.
+**Re-read against the policy before pasting.** Blocks 1–7 were rewritten
+by `pvpol1` (2026-12-11) to match privacy policy v1.1, whose sentences
+are each tied to a code path in `docs/PRIVACY_POLICY_CLAIMS.md`. The
+earlier blocks said diagnostics were anonymous, that no PII reached
+Crashlytics, that deletion was by email only, and that AI meant only the
+chat assistant; none of that was true of the code. A block here may only
+say what a claim in that file says.
+
+Account deletion (all blocks): in the app, **Profile → Delete account**
+(`DELETE /v1/users/me`, feat/account-deletion), or by email via the
+**Delete account URL** `https://palateful.app/delete-account`. What it
+deletes, hands over and keeps is privacy policy section 7.
 
 ### Block 1 — Firebase Crashlytics (crash diagnostics)
 
 ```
-Data type:            Crash logs + Device or other IDs + Approximate IP address
+Data type:            Crash logs + User IDs (Palateful account ID) + Device or other IDs
 Collected:            Yes
 Shared:               No
 Optional / Required:  Required (app functionality — crash reporting)
 Purpose(s):           Analytics
 Encrypted in transit: Yes
-Deletion request:     Not directly user-initiated. Collection stops
-                      when the user uninstalls the app. Per-user
-                      deletion can be requested via support@palateful.app;
-                      Crashlytics supports app-scoped data purge.
+Deletion request:     Not deleted by account deletion. Firebase keeps
+                      crash reports for up to 90 days; the policy says
+                      so (section 7) rather than promising deletion.
 Notes:                Firebase Crashlytics SDK (Google LLC) captures
-                      uncaught exceptions, native crashes, and
-                      breadcrumb logs. No PII is intentionally
-                      collected — device model + OS version + app
-                      version + approximate IP derived from the
-                      network request are implicit.
+                      uncaught exceptions, native crashes and
+                      breadcrumb logs. Each report carries the user's
+                      Palateful account ID (setUserIdentifier,
+                      app/lib/main.dart), device model, OS and app
+                      version, the error and stack trace, the current
+                      screen, recent navigation and app-event
+                      breadcrumbs, and the failing request's method,
+                      path and status (custom keys,
+                      app/lib/core/services/error_reporter.dart).
 ```
 
 ### Block 2 — Firebase Messaging (push notification delivery)
 
 ```
-Data type:            App interactions + Device or other IDs (FCM installation ID)
+Data type:            Device or other IDs (FCM registration token)
 Collected:            Yes
 Shared:               No
 Optional / Required:  Optional (user must grant POST_NOTIFICATIONS)
 Purpose(s):           App functionality
 Encrypted in transit: Yes
-Deletion request:     Stops on app uninstall. Per-user deletion via
-                      account deletion (cascades to push_tokens row
-                      via the backend).
-Notes:                FCM installation ID tokens are used only to
-                      deliver push notifications (import-complete,
-                      meal reminders, household activity). No ad
-                      targeting. No third-party sharing.
+Deletion request:     Account deletion deletes the stored push tokens
+                      (users.push_tokens). Logging out unregisters the
+                      device's token.
+Notes:                Tokens are used only to deliver push
+                      notifications (shared list/book activity,
+                      invitations, friend requests, meal events,
+                      import results). The notification text — names of
+                      people, lists, items and recipe books — passes
+                      through Firebase Cloud Messaging (and APNs for
+                      iPhones). No ad targeting.
 ```
 
 ### Block 3 — Auth0 (authentication + account management)
 
 ```
-Data type:            Personal info — email address, name, User ID (sub)
+Data type:            Personal info — Email address, Name, User IDs
 Collected:            Yes
 Shared:               Yes — with Auth0, Inc. / Okta, Inc. (identity provider)
 Optional / Required:  Required (account creation)
 Purpose(s):           Account management
 Encrypted in transit: Yes
-Deletion request:     Yes — email support@palateful.app; 30-day SLA per
-                      privacy policy at https://palateful.app/privacy.
-Notes:                Auth0 acts as our OIDC identity provider. The
-                      user's email + name + Auth0 sub claim are
-                      stored both in Auth0's directory and mirrored
-                      into Palateful's Postgres users table.
+Deletion request:     Yes — in the app (Profile → Delete account): the
+                      Auth0 identity and the Palateful account are
+                      deleted immediately. Or by email, per
+                      https://palateful.app/delete-account.
+Notes:                Auth0 is our OIDC identity provider. Its token's
+                      sub, email, name, picture URL and email_verified
+                      are mirrored into Palateful's users table, plus a
+                      snapshot of the token's other profile claims
+                      (users.auth0_profile). Palateful never receives a
+                      password. A SHA-256 of the deleted identity's sub
+                      is kept (deleted_identities) so a pre-deletion
+                      token cannot re-create the account.
 ```
 
 ### Block 4 — S3 user-uploaded media (photos, audio, video)
 
 ```
-Data type:            Photos + Audio files + Video files
+Data type:            Photos + Videos + Audio files (voice or sound recordings, other audio files)
 Collected:            Yes
-Shared:               Yes — with Amazon Web Services (storage processor, not downstream data-recipient)
-Optional / Required:  Optional (user chooses to attach media to a recipe)
+Shared:               Yes — with Amazon Web Services (storage processor). With
+                      OpenAI only when the user has granted AI consent (Block 6).
+Optional / Required:  Optional (recipe photos, and files the user imports)
 Purpose(s):           App functionality
 Encrypted in transit: Yes
-Encrypted at rest:    Yes (S3 SSE-S3 / KMS)
-Deletion request:     Yes — per-recipe deletion via the in-app edit
-                      flow; full-account deletion via
-                      support@palateful.app with 30-day SLA.
-Notes:                User media is stored in private AWS S3 buckets
-                      (recipe photos, OCR inputs, voice memos), read
-                      via signed URLs. AWS is a storage processor
-                      under our DPA; they do not access or further
-                      share customer media.
+Encrypted at rest:    Yes (S3 SSE, AES-256)
+Deletion request:     Import uploads expire 30 days after upload. Recipe
+                      photos and OCR files: deleted with the recipe or
+                      the account, but the parser buckets are versioned
+                      with no noncurrent-version expiry, so earlier
+                      copies persist. Keep this line and policy
+                      section 4 in step with MANUAL.md's
+                      noncurrent-expiry item.
+Notes:                Private buckets: parser inputs (recipe photos,
+                      photos uploaded to import), parser outputs (text
+                      recognised from those photos, on our own AWS
+                      Batch), imports (raw import uploads: photos,
+                      PDFs, audio, video). Audio and video are import
+                      sources only; recipes do not store them.
 ```
 
 ### Block 5 — Google / Apple Sign-In (federated OAuth)
 
 ```
-Data type:            Personal info — email address, name, User ID
-Collected:            Yes (via Google Sign-In / Sign in with Apple SDKs)
+Data type:            Personal info — Email address, Name, User IDs
+Collected:            Yes (through Auth0's hosted sign-in, google-oauth2 and apple connections)
 Shared:               No (beyond the provider's own use per their policies)
-Optional / Required:  Required when user chooses social sign-in
-                      (email/password is also offered via Auth0).
+Optional / Required:  Optional — Auth0's own sign-in page is also offered.
 Purpose(s):           Account management
 Encrypted in transit: Yes
-Deletion request:     Yes — same flow as Block 3 (Auth0). Social
-                      sign-in tokens are not separately retained;
-                      only the resulting Auth0 user.
-Notes:                Google Sign-In (Google LLC) and Sign in with
-                      Apple (Apple Inc.) SDKs surface an OAuth token
-                      that Palateful exchanges with Auth0. Apple's
-                      "Hide My Email" is supported transparently.
+Deletion request:     Yes — same as Block 3. Palateful stores only the
+                      resulting Auth0 user.
+Notes:                The app opens Auth0's hosted sign-in with the
+                      google-oauth2 or apple connection
+                      (app/lib/features/auth/login_screen.dart); no
+                      Google or Apple sign-in SDK is embedded. Whether
+                      deleting the Auth0 user revokes Sign in with Apple
+                      tokens is unverified (MANUAL.md, account deletion).
 ```
 
-### Block 6 — OpenAI / Anthropic LLM chat (AI assistant)
+### Block 6 — OpenAI / Anthropic — AI features (with consent)
 
 ```
-Data type:            Messages — other in-app messages (user prompts + assistant responses)
+Data type:            Messages (other in-app messages) + Photos + Videos +
+                      Audio files + App activity (in-app search history,
+                      other user-generated content: recipe text)
 Collected:            Yes
-Shared:               Yes — with OpenAI, L.L.C. and Anthropic, PBC (LLM subprocessors)
-Optional / Required:  Optional — AI assistant is user-initiated; no
-                      message is sent unless the user sends one.
+Shared:               Yes — with OpenAI, L.L.C. (every AI feature today). The
+                      assistant and suggestions can be switched to
+                      Anthropic, PBC; it is not configured in production.
+Optional / Required:  Optional — nothing is sent until the user grants AI
+                      consent (one switch, Profile → AI features; aicns1/2).
 Purpose(s):           App functionality + Personalization
 Encrypted in transit: Yes
-Deletion request:     Yes — in-app "clear chat history" clears
-                      server-side copies; account deletion cascades.
-                      Upstream subprocessors retain per their zero-
-                      retention endpoints (OpenAI: 30-day abuse
-                      monitoring; Anthropic: similar).
-Notes:                User prompts are forwarded to OpenAI (gpt-4o-
-                      mini primary) or Anthropic (Claude fallback /
-                      eval) for inference. The assistant may
-                      reference user-specific recipe context to
-                      personalize responses — hence Personalization.
-                      Subprocessor terms prohibit training on our
-                      data.
+Deletion request:     Assistant conversations: deleted per conversation in
+                      the app, or with the account. Copies the providers
+                      kept are not deleted by Palateful.
+Notes:                What is sent, per feature, is docs/AI_CONSENT.md's
+                      inventory (17 paths): imported photos (as OCR
+                      text), shared images, audio/video files, video
+                      links, web pages without JSON-LD (32 kB), JSON-LD
+                      ingredient lines, PDF text (16 kB); recipe name +
+                      description (vibes) and + tags/vibe (embeddings);
+                      search queries; assistant messages, history and
+                      looked-up recipes; pantry/expiring items/
+                      preferences for suggestions. Personalization =
+                      suggestions from the user's pantry and
+                      preferences. Photo OCR runs on our own AWS Batch.
 ```
 
 ### Block 7 — Diagnostic performance data (cla-epic-perf-client-analytics)
 
 ```
-Data type:            Diagnostics — Crash logs + App performance data
+Data type:            App info and performance — Diagnostics + Other app
+                      performance data; Device or other IDs
 Collected:            Yes
-Shared:               Yes — with Google Firebase (Performance Monitoring — secondary)
+Shared:               Yes — with Google Firebase (Performance Monitoring)
 Optional / Required:  Required (app functionality — diagnostics)
 Purpose(s):           Analytics
 Encrypted in transit: Yes
-Deletion request:     Stops on app uninstall. Custom pipeline aggregates
-                      age out after 30 days automatically (see
-                      `services/api/src/jobs/prune_latencies.py`).
-                      Firebase-side data: per-user deletion via
-                      support@palateful.app; Firebase Performance supports
-                      app-scoped data purge.
-Notes:                Palateful measures cold-start time, per-screen
-                      paint duration, network-request latency, and
-                      frame jank to detect app-wide slowdowns. Data
-                      is anonymous aggregates — route/URL identifiers
-                      are redacted to templates
-                      (`/recipes/:id/edit`, not the literal ID);
-                      recipe content / photos / messages are never
-                      sampled. The same metrics are also sampled by
-                      Firebase Performance as a secondary cross-check.
-                      iOS additionally reports MetricKit daily roll-
-                      ups (launch time, CPU time, disk writes, memory
-                      usage); Android reports JankStats per-minute
-                      frame aggregates. The OS generates these
-                      on-device; we forward the aggregate.
+Deletion request:     Linked to the account while it exists; account
+                      deletion unlinks it (client_latencies.user_id SET
+                      NULL, error_logs.user_id nulled). Rows are purged
+                      30 days after they are recorded
+                      (cleanup_latency_samples, cleanup_error_logs).
+                      Firebase Performance data is not deleted by
+                      account deletion.
+Notes:                Not anonymous. Client samples (cold start, screen
+                      paint, request latency, frame jank, MetricKit and
+                      JankStats raw payloads, web timings) carry the
+                      account's user_id when signed in, plus app
+                      version, platform and device class; routes and
+                      endpoints are redacted to templates
+                      (/recipes/:id). App-side error records
+                      (service="client") also carry user_id. Firebase
+                      Performance receives the FULL request URL,
+                      including query strings such as search text
+                      (firebase_http_metric_interceptor.dart) — not
+                      the redacted template.
 ```
 
 ### Block 8 — Play Billing (reserved; not currently collected)

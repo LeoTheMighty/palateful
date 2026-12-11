@@ -70,3 +70,8 @@ Conventions: `[ ]` ready · `[/]` in-progress · `[-]` blocked · `[x]` done. St
 ## Found during ipadf1 (2026-12-11)
 
 - [ ] `debug/debug-ttlflk1-2026-12-11T14:40-provider-ttl-test-wall-clock-flake.md` — `provider_ttl_test.dart` "timer fires revalidate on every maxAge interval" flakes under load: real 20 ms timer + wall-clock 80 ms wait got 1 tick instead of ≥3 during a full suite run (2026-12-11, ipadf1 worktree); green on isolated re-run. Status: ready. From: ipadf1 phase 5.
+
+## Found during /devx pvpol1 (2026-12-11)
+
+- [ ] `debug/debug-fbpurl1-2026-12-11T19:30-firebase-performance-gets-unredacted-urls.md` — Firebase Performance receives the full request URL (`options.uri.toString()`, `firebase_http_metric_interceptor.dart:49`), including search text and record ids; Palateful's own samples are templated. Privacy policy v1.1 discloses it; the fix narrows it (mobile release). Status: ready. From: pvpol1.
+- [ ] `debug/debug-clmlog1-2026-12-11T19:31-api-logs-every-token-claims-at-info.md` — `dependencies.py:145,363` log `f"Claims: {claims}"` at INFO on every authenticated request; prod is INFO, so every request puts the Auth0 `sub` in CloudWatch for 30 days. Privacy policy v1.1 discloses it. Status: ready. From: pvpol1.

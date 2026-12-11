@@ -34,6 +34,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECK = ROOT / "tools/web-pages-check.py"
+
+
+def _page_table():
+    """The check's own PAGES table, so the positive control's page count
+    follows the table instead of pinning today's length (a pinned count
+    goes stale the day a page is added, and then fails for the wrong
+    reason)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("web_pages_check", CHECK)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.PAGES
+
+
+PAGES = _page_table()
 WEB = ROOT / "app/web"
 ANDROID_MD = ROOT / "ANDROID.md"
 
@@ -133,17 +148,12 @@ def case(name, got_rc, out, want_rc, want_text=None):
 
 def sandbox(tmp, name):
     """A copy of app/web as it will be when it merges: unsigned TODO(
-    markers neutralised, and a stub for any linked page another story
-    still owes (today /delete-account, from pvpol1). So the static
-    positive control does not depend on sign-off or on another story's
-    progress; the real tree is checked by its own CI step."""
+    markers neutralised, so the static positive control does not depend on
+    sign-off; the real tree is checked by its own CI step."""
     dst = Path(tmp) / name
     shutil.copytree(WEB, dst)
     for page in dst.glob("*.html"):
         page.write_text(page.read_text(encoding="utf-8").replace("TODO(", "SIGNED("), encoding="utf-8")
-    owed = dst / "delete-account.html"
-    if not owed.exists():
-        owed.write_text("<html><body>stub for a page pvpol1 owes</body></html>", encoding="utf-8")
     return dst
 
 
@@ -169,7 +179,7 @@ def main():
         print("== live mode")
         with PagesLike(WEB) as srv:
             rc, out = run_check("live", srv.url, "--sleep", "0")
-            case("positive control: the real app/web pages", rc, out, 0, "live OK (3 page(s)")
+            case("positive control: the real app/web pages", rc, out, 0, f"live OK ({len(PAGES)} page(s)")
             rc, out = run_check("live", srv.url, "--page", "/=privacy", "--attempts", "1")
             case("negative control: `/` (the SPA shell) claimed as privacy", rc, out, 1, "not found exactly once")
             rc, out = run_check("live", srv.url, "--page", "/no-such-page=terms", "--attempts", "1")
@@ -182,6 +192,15 @@ def main():
         with PagesLike(gone) as srv:
             rc, out = run_check("live", srv.url, "--attempts", "2", "--sleep", "0")
             case("support.html not deployed: /support is a soft 404", rc, out, 1, "FAIL " + srv.url + "/support")
+
+        # pvpol1: the app's deletion-unavailable message sends people to
+        # /delete-account, so its row must bite on its own.
+        no_del = sandbox(tmp, "no-delete-account")
+        (no_del / "delete-account.html").unlink()
+        with PagesLike(no_del) as srv:
+            rc, out = run_check("live", srv.url, "--attempts", "1")
+            case("delete-account.html not deployed: /delete-account is a soft 404", rc, out, 1,
+                 "FAIL " + srv.url + "/delete-account")
 
         with PagesLike(WEB, obfuscate=True) as srv:
             rc, out = run_check("live", srv.url, "--attempts", "1")
@@ -223,6 +242,12 @@ def main():
         (d / "terms.html").unlink()
         rc, out = run_check("static", "--web-dir", str(d))
         case("a page file is missing", rc, out, 1, "terms.html: missing")
+
+        d = sandbox(tmp, "missing-delete-account")
+        (d / "delete-account.html").unlink()
+        rc, out = run_check("static", "--web-dir", str(d))
+        case("delete-account.html missing: the page, and the links to it, fail", rc, out, 1,
+             "links to /delete-account, which has no page here")
 
         d = sandbox(tmp, "shell-marker")
         edit(d / "index.html", "<head>", '<head>\n  <meta name="palateful-page" content="privacy">')
