@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<!--
+  Palateful — delete your account. Served at https://palateful.app/delete-account
+
+  ⚠️  This URL is load-bearing; do not remove, rename or move this file:
+    - The app links here when in-app deletion is unavailable
+      (kAccountDeletionWebUrl, app/lib/features/profile/delete_account_screen.dart,
+      feat/account-deletion / PR #152).
+    - Google Play's Data safety form asks for an account-deletion URL
+      (ANDROID.md, Section 15 and the consistency table at the top).
+    - support.html and privacy.html section 7 link here.
+
+  Static, zero JavaScript, same look as privacy.html. Cloudflare Pages
+  strips `.html`, so /delete-account serves this file; do not add a
+  rewrite in _redirects (it loops). Every email address must sit between
+  an email_off and a /email_off comment. tools/web-pages-check.py enforces
+  the marker below, the address and the wrapping on every PR, and checks
+  the live page after every deploy.
+
+  Same facts as privacy.html section 7 and the in-app Delete account
+  screen; each sentence is listed with its code path in
+  docs/PRIVACY_POLICY_CLAIMS.md. Change them together.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How to delete your Palateful account, in the app or by email, and what deletion removes and keeps.">
+  <meta name="robots" content="index,follow">
+  <!-- Page marker: the deploy smoke (tools/web-pages-check.py) requires it.
+       The SPA shell served for unknown paths never carries it. -->
+  <meta name="palateful-page" content="delete-account">
+
+  <meta property="og:title" content="Delete your account — Palateful">
+  <meta property="og:description" content="How to delete your Palateful account, in the app or by email, and what deletion removes and keeps.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://palateful.app/delete-account">
+
+  <title>Delete your account — Palateful</title>
+
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #222;
+      background: #fff;
+    }
+    .breadcrumb { margin-bottom: 24px; }
+    .breadcrumb a {
+      color: #666;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .breadcrumb a:hover { color: #1a73e8; text-decoration: underline; }
+    h1 {
+      font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+      font-weight: 600;
+      font-size: 2.25rem;
+      margin: 0 0 0.25rem;
+      line-height: 1.2;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 2.25rem 0 0.75rem;
+      line-height: 1.3;
+    }
+    p, ul, ol { margin: 0 0 1rem; }
+    ul, ol { padding-left: 1.5rem; }
+    li { margin-bottom: 0.5rem; }
+    a { color: #1a73e8; }
+    .lede {
+      font-size: 1.05rem;
+      margin: 0 0 1.5rem;
+    }
+    /* Visible on purpose: an unsigned decision must not be easy to miss.
+       None may remain when this page merges (tools/web-pages-check.py). */
+    .todo {
+      background: #fff4d6;
+      border-left: 4px solid #e0a800;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.95rem;
+    }
+    .footer-meta {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e5e5e5;
+      color: #666;
+      font-size: 0.9rem;
+    }
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.95em;
+      background: #f3f3f3;
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+    }
+    @media (max-width: 420px) {
+      body { padding: 24px 16px 48px; }
+      h1 { font-size: 1.875rem; }
+      h2 { font-size: 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+  <p class="breadcrumb"><a href="https://palateful.app">← Palateful</a></p>
+
+  <h1>Delete your account</h1>
+  <p class="lede">
+    You can delete your Palateful account in the app, or ask us to do it
+    by email. Deletion cannot be undone. Shared recipe books, pantries,
+    shopping lists and calendars stay with the people you share them
+    with.
+  </p>
+
+  <h2>In the app</h2>
+  <ol>
+    <li>Open the <strong>Profile</strong> tab.</li>
+    <li>
+      Under <strong>Account</strong>, tap <strong>Delete account</strong>
+      (below Logout).
+    </li>
+    <li>
+      Read what will be deleted, type <code>DELETE</code>, and tap
+      <strong>Delete my account</strong>.
+    </li>
+  </ol>
+  <p>
+    Your account is deleted straight away and you are signed out. To keep
+    a copy of your recipes, use <strong>Profile → Export Collection</strong>
+    first.
+  </p>
+  <p>
+    If the app says account deletion isn't available right now, nothing
+    was deleted. Ask us by email instead.
+  </p>
+
+  <h2>Without the app</h2>
+  <p>
+    Email
+    <!--email_off--><a href="mailto:support@palateful.app?subject=Delete%20my%20account">support@palateful.app</a><!--/email_off-->
+    from the email address on your Palateful account, with the subject
+    "Delete my account". Writing from that address is how we find your
+    account and know the request is yours. We will reply to confirm, and
+    delete the account within 30 days of your email. It is the same
+    deletion as in the app: it removes and keeps the same things, listed
+    below.
+  </p>
+
+  <h2>What is deleted</h2>
+  <ul>
+    <li>
+      Your account: your profile, username, settings, push tokens, your
+      answer about AI features, and your sign-in identity at our sign-in
+      provider, Auth0.
+    </li>
+    <li>
+      Every recipe book, pantry, shopping list and calendar that only you
+      use, and everything in it.
+    </li>
+    <li>
+      Your conversations with the AI assistant, imports, favorites,
+      friends, friend requests, the invitations and invite links you
+      sent, your blocks, the feedback and reports you sent, and your
+      notifications.
+    </li>
+    <li>
+      The files behind what was deleted — your uploads, the photos of
+      deleted recipes, and the results of reading them — shortly after
+      the account itself. Our file storage keeps an earlier copy of each
+      for 30 days, then deletes it.
+    </li>
+  </ul>
+
+  <h2>What stays with other people</h2>
+  <ul>
+    <li>
+      A recipe book, pantry, shopping list or calendar you share stays
+      with its other members, and one of them becomes its owner. The
+      recipes, notes, photos, list items, edits and cooking history you
+      added to it stay, no longer linked to your account. Your meal plans
+      on a shared calendar pass to the calendar's owner.
+    </li>
+    <li>
+      Notifications and activity other members received about what you
+      did keep the name you had then.
+    </li>
+    <li>
+      Invitations other people sent you stay in their accounts, and one
+      sent to your email address keeps that address.
+    </li>
+    <li>
+      A report someone made about you, or about a recipe or book of
+      yours, stays with us, with your account ID and the username or name
+      you had when it was made.
+    </li>
+  </ul>
+
+  <h2>What we keep, and for how long</h2>
+  <ul>
+    <li>
+      Performance samples, request timings and error records, with your
+      account removed from them — deleted 30 days after they were
+      recorded. The same goes for a record that an account was deleted:
+      its ID and how many things were removed, never your email or name.
+    </li>
+    <li>Server logs — up to 30 days.</li>
+    <li>Database backups — up to 7 days.</li>
+    <li>
+      Crash reports held by Firebase, which carry your account ID — until
+      Firebase deletes them, within 90 days.
+    </li>
+    <li>
+      A one-way fingerprint of your sign-in identifier, with no email or
+      name, so that a sign-in from before the deletion cannot bring the
+      account back. Signing in again with the same identity within an
+      hour is refused; after that you get a new, empty account. We keep
+      this fingerprint.
+    </li>
+    <li>
+      Copies kept by Auth0, Firebase, OpenAI and Anthropic under their
+      own terms. Deleting your Palateful account does not delete them.
+    </li>
+  </ul>
+  <p>
+    The <a href="/privacy">Privacy Policy</a> (section 7) has the full
+    detail. Questions:
+    <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->.
+  </p>
+
+  <p class="footer-meta">
+    Palateful · Delete your account · Last updated TODO(release): the date this page goes live
+  </p>
+</body>
+</html>
