@@ -121,6 +121,15 @@ The app is built with `--dart-define=E2E_MODE=true`, which sets
 `kE2EMode = true` in `main.dart`: Auth0 is skipped and the fixed token
 `e2e-test-token` is injected.
 
+The e2e user is provisioned with no AI-consent answer (aicns1: `NULL` =
+not asked = AI off), so the first flow against a fresh stack meets the
+AI-consent screen before Home. Every flow calls
+`grantAiConsentIfPrompted(tester)` right after `app.main()`, which taps
+**Allow AI features** when the screen is there and is a no-op otherwise;
+the answer is stored server-side, so later flows in the run go straight to
+Home. `07_ai_chat` needs that grant: without it the chat endpoints return
+the typed 403 `AI_CONSENT_REQUIRED`.
+
 The API is started with `E2E_TEST_MODE=true` **and**
 `ENVIRONMENT=development` (`docker-compose.e2e.yml`) — the gate in
 `services/api/src/dependencies.py` requires both, plus the matching token,

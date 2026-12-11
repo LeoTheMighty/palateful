@@ -4,6 +4,7 @@ import json
 import logging
 from typing import Any
 
+from utils.services.ai_consent import require_ai_egress
 from utils.services.recipe_extractors.base import (
     ExtractedIngredient,
     ExtractedRecipe,
@@ -252,6 +253,9 @@ def extract_recipe_from_text(
             error_code="TEXT_TOO_SHORT",
             extractor_used="text_ai",
         )
+
+    # aicns1 backstop: raises before any text is sent.
+    require_ai_egress("recipe_extractors.text_extractor")
 
     try:
         if openai_client is None:

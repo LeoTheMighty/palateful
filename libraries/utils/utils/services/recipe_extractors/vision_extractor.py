@@ -9,6 +9,7 @@ from typing import Any
 from PIL import Image
 
 from utils.schemas.recipe_extraction_schema import validate_extraction_result
+from utils.services.ai_consent import require_ai_egress
 from utils.services.recipe_extractors.base import (
     ExtractedIngredient,
     ExtractedRecipe,
@@ -189,6 +190,9 @@ def extract_recipe_from_image(
     Returns:
         ExtractionResult with the extracted recipe or error information.
     """
+    # aicns1 backstop: raises before the image is sent.
+    require_ai_egress("recipe_extractors.vision_extractor")
+
     try:
         # Convert to base64
         if isinstance(image, Image.Image):

@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../services/client_latency_ingest.dart';
 import '../services/error_reporter.dart';
 import '../services/perf_navigator_observer.dart';
+import '../../features/ai_consent/ai_consent_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_welcome_screen.dart';
@@ -182,6 +183,9 @@ String? resolveAuthRedirect({
   required bool isAuthenticated,
   required bool hasCompletedOnboarding,
   required bool isAdmin,
+  // aicns2: `ai_consent.needs_prompt` from `/v1/users/me`. Optional so the
+  // pre-consent call sites and tests read unchanged.
+  bool aiConsentNeedsPrompt = false,
 }) {
   final isOnLoginPage = location == '/login';
   final isOnOnboardingPage = location.startsWith('/onboarding');
@@ -227,7 +231,35 @@ String? resolveAuthRedirect({
     return '/';
   }
 
+  // aicns2: an onboarded user the server has not asked yet (or who granted
+  // an older disclosure) sees the one AI-consent screen at launch. The
+  // server's `needs_prompt` is the whole "have we asked?" state: it flips
+  // false on ANY answer, so this cannot fire again after Allow or Not now,
+  // and the device keeps no flag of its own. New users get the same screen
+  // as an onboarding step instead (`/onboarding/ai-consent`), which the
+  // `!hasCompletedOnboarding` rule above routes to first. Where they were
+  // going rides along in `return`, so answering lands them there, not on
+  // Home — the same loss the pending-deep-link code above guards against.
+  if (isAuthenticated &&
+      hasCompletedOnboarding &&
+      aiConsentNeedsPrompt &&
+      location != '/ai-consent' &&
+      !isOnPublicSharePage) {
+    return aiConsentLaunchPath(returnTo: fullUri);
+  }
+
   return null;
+}
+
+/// `/ai-consent`, carrying [returnTo] (a full in-app URI) when it is
+/// somewhere other than Home. Shared with the tests so the encoding is
+/// asserted in one place.
+@visibleForTesting
+String aiConsentLaunchPath({String? returnTo}) {
+  if (returnTo == null || returnTo.isEmpty || returnTo == '/') {
+    return '/ai-consent';
+  }
+  return '/ai-consent?return=${Uri.encodeQueryComponent(returnTo)}';
 }
 
 GoRouter get appRouter {
@@ -256,6 +288,7 @@ GoRouter get appRouter {
         isAuthenticated: authService.isAuthenticated,
         hasCompletedOnboarding: authService.hasCompletedOnboarding,
         isAdmin: authService.isAdmin,
+        aiConsentNeedsPrompt: authService.aiConsentNeedsPrompt,
       );
       debugPrint('Router redirect: location=${state.matchedLocation}, '
           'isAuthenticated=${authService.isAuthenticated}, '
@@ -283,6 +316,24 @@ GoRouter get appRouter {
           final name = extra?['name'] as String? ?? '';
           return OnboardingNotificationPermissionScreen(name: name);
         },
+      ),
+      // aicns2: the one AI-consent screen, as an onboarding step. Reached
+      // from the notifications step; continues to `/onboarding/start`.
+      GoRoute(
+        path: '/onboarding/ai-consent',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => aiConsentScreenFromRouteState(
+          state,
+          mode: AiConsentScreenMode.onboarding,
+        ),
+      ),
+      // aicns2: the same screen for an already-onboarded user — once at
+      // launch via `resolveAuthRedirect` (`?return=` carries where they
+      // were going), or from the Settings toggle (`?from=settings`).
+      GoRoute(
+        path: '/ai-consent',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => aiConsentScreenFromRouteState(state),
       ),
       GoRoute(
         path: '/onboarding/start',

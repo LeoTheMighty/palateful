@@ -13,6 +13,7 @@ void main() {
 
   testWidgets('AI assistant opens and responds to a message', (tester) async {
     app.main();
+    await grantAiConsentIfPrompted(tester);
     await waitFor(tester, find.text('Home'),
         timeout: const Duration(seconds: 20));
 

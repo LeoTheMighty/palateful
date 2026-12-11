@@ -157,7 +157,14 @@ class BaseEvaluator(ABC):
         Returns:
             Tuple of (result, duration_ms)
         """
+        from utils.services.ai_consent import operator_ai_scope
+
         start = time.perf_counter()
-        result = func(*args, **kwargs)
+        # aicns1: the eval harness sends fixtures, not user content, so it runs
+        # the production extractors under an operator scope. Entered here, per
+        # call, because the runner fans out on a ThreadPoolExecutor, which does
+        # not carry context into its threads.
+        with operator_ai_scope("eval harness"):
+            result = func(*args, **kwargs)
         duration_ms = (time.perf_counter() - start) * 1000
         return result, duration_ms

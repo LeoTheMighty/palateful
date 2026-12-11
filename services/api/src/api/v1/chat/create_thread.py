@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+from api.v1._ai_consent import require_ai_consent
 from pydantic import BaseModel
 from utils.api.endpoint import AsyncEndpoint, success
 from utils.models.thread import Thread
@@ -13,6 +14,8 @@ class CreateThread(AsyncEndpoint):
 
     async def execute(self, params: "CreateThread.Params"):
         user: User = self.user
+        # aicns1: a thread exists only to talk to the AI, so refuse up front.
+        require_ai_consent(user)
         thread = Thread(user_id=user.id, title=params.title)
         await self.database.create(thread)
         return success(

@@ -12,6 +12,7 @@ void main() {
 
   testWidgets('create a new recipe book and verify it appears', (tester) async {
     app.main();
+    await grantAiConsentIfPrompted(tester);
     await waitFor(tester, find.text('Home'),
         timeout: const Duration(seconds: 20));
 

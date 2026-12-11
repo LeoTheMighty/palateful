@@ -12,6 +12,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/theme.dart';
+import '../../ai_consent/ai_consent_gate.dart';
 import 'state/import_batches_provider.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../shared/widgets/error_banner.dart';
@@ -385,7 +386,14 @@ class _PhotoCaptureScreenState extends ConsumerState<PhotoCaptureScreen> {
     await _submitBatch(items);
   }
 
+  static const _aiFeature = 'Importing from photos';
+
   Future<void> _submitBatch(List<Map<String, dynamic>> items) async {
+    // aicns2: OCR runs on our own servers, but turning the text into a
+    // recipe is AI, so without consent every photo would fail later in
+    // the Activity hub. Refuse here, with the explanation, instead.
+    if (!await ensureAiConsent(context, feature: _aiFeature)) return;
+    if (!mounted) return;
     setState(() {
       _phase = _Phase.submitting;
       _error = null;
@@ -450,6 +458,11 @@ class _PhotoCaptureScreenState extends ConsumerState<PhotoCaptureScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // aicns2: declined state, visible before anything is picked.
+          const AiConsentBlockedBanner(
+            feature: _aiFeature,
+            padding: EdgeInsets.only(bottom: 16),
+          ),
           _buildImageSection(),
           const SizedBox(height: 16),
           _buildBookSelector(),

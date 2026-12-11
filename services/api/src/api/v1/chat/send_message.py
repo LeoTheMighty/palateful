@@ -2,6 +2,7 @@
 
 import json
 
+from api.v1._ai_consent import require_ai_consent
 from api.v1.chat.agent_loop import run_chat_agent
 from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
@@ -20,7 +21,10 @@ async def send_message_stream(
     user,
     database,
 ) -> StreamingResponse:
-    """Validate ownership and return an SSE StreamingResponse."""
+    """Validate consent and ownership, then return an SSE StreamingResponse."""
+    # aicns1: refuse with a typed 403 before the stream opens, so the app gets
+    # an error it can render rather than an `error` event mid-stream.
+    require_ai_consent(user)
     thread = database.find_by(Thread, id=thread_id)
     if not thread or str(thread.user_id) != str(user.id):
         raise HTTPException(status_code=404, detail="Thread not found")

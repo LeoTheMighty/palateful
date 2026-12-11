@@ -4,6 +4,7 @@ import logging
 import os
 import tempfile
 
+from utils.services.ai_consent import require_ai_egress
 from utils.services.recipe_extractors.base import ExtractionResult
 from utils.services.recipe_extractors.text_extractor import extract_recipe_from_text
 from utils.services.recipe_extractors.video_extractor import has_recipe_content
@@ -65,6 +66,9 @@ def transcribe_audio(audio_path: str) -> tuple[str, int]:
 
     Returns (transcript_text, cost_cents).
     """
+    # aicns1 backstop: raises before the audio is uploaded.
+    require_ai_egress("recipe_extractors.audio_extractor.transcribe_audio")
+
     from openai import OpenAI
 
     client = OpenAI()

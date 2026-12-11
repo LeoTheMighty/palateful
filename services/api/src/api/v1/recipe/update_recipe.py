@@ -16,6 +16,7 @@ from utils.models.recipe_note import RecipeNote
 from utils.models.recipe_step import RecipeStep
 from utils.models.recipe_version import RecipeVersion
 from utils.models.user import User
+from utils.services.ai_consent import ai_consent_scope
 from utils.services.recipe_extractors.inference_prompt import INFERABLE_FIELDS
 from utils.services.units import normalize_unit_display
 from utils.services.units.conversion import normalize_quantity
@@ -159,12 +160,16 @@ class UpdateRecipe(AsyncEndpoint):
                 or recipe.description != old_desc
                 or recipe.tags != old_tags
             )
-            if content_changed:
-                from api.v1.search.generate_recipe_embedding import generate_recipe_embedding
-                embedding = await generate_recipe_embedding(recipe.name, recipe.description, recipe.tags, recipe.primary_vibe)
-                if embedding is not None:
-                    recipe.embedding = embedding
-                    await self.database.db.commit()
+            # aicns1: re-embedding sends the edited text to OpenAI. Without
+            # consent the old embedding stays (it is local data; nothing new
+            # leaves) until a consenting edit replaces it.
+            with ai_consent_scope(user) as ai_allowed:
+                if content_changed and ai_allowed:
+                    from api.v1.search.generate_recipe_embedding import generate_recipe_embedding
+                    embedding = await generate_recipe_embedding(recipe.name, recipe.description, recipe.tags, recipe.primary_vibe)
+                    if embedding is not None:
+                        recipe.embedding = embedding
+                        await self.database.db.commit()
 
         # Update ingredients if provided
         if params.ingredients is not None:

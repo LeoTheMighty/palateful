@@ -3,6 +3,31 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 
+from utils.services.ai_consent import operator_ai_scope
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers",
+        "no_ai_scope: run without the default operator AI scope (aicns1).",
+    )
+
+
+@pytest.fixture(autouse=True)
+def _operator_ai_scope(request):
+    """aicns1: provider unit tests call the providers directly, as an operator.
+
+    Every provider call refuses outside a consent scope. Entry points (the
+    suggestion runner, SuggestRecipeTool) open their own scope from the user,
+    which nests over this one. Tests marked `no_ai_scope` run with none, which
+    is how test_ai_consent proves those entry points open it themselves.
+    """
+    if request.node.get_closest_marker("no_ai_scope"):
+        yield
+        return
+    with operator_ai_scope("agent test suite"):
+        yield
+
 
 @pytest.fixture
 def mock_db():

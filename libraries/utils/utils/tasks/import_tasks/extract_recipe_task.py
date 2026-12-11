@@ -10,6 +10,12 @@ from utils.constants import STAGE_EXTRACTED
 from utils.logging import log_stage_transition
 from utils.models.import_item import ImportItem
 from utils.models.import_job import ImportJob
+from utils.models.user import User
+from utils.services.ai_consent import (
+    AI_CONSENT_REQUIRED_CODE,
+    AI_CONSENT_REQUIRED_MESSAGE,
+    ai_consent_scope,
+)
 from utils.services.aws import AWSService
 from utils.services.celery import celery_app
 from utils.services.recipe_extractors import (
@@ -178,43 +184,12 @@ class ExtractRecipeTask(BaseTask):
         )
 
         try:
-            if item.source_type == "photo":
-                # Extract from OCR text using AI
-                ocr_text = (item.raw_data or {}).get("text", "")
-                result = extract_recipe_from_text(ocr_text)
-                self._update_item_from_result(item, result)
-            elif item.source_type == "image":
-                # share-img-1: iOS share-extension photos. Bytes live in
-                # S3 (`imports/{user_id}/<uuid>.<ext>`); fetch and pass
-                # straight to gpt-4o-mini vision. ParseSourceTask is a
-                # no-op for `image`, so this is the first place the
-                # bytes are read. s3_key is stored both on the dedicated
-                # column and inside raw_data (start_import writes both);
-                # prefer the column.
-                s3_key = item.s3_key or (item.raw_data or {}).get("s3_key")
-                if not s3_key:
-                    raise ValueError("image ImportItem missing s3_key")
-                bucket = constants.S3_IMPORTS_BUCKET
-                aws = self._aws_service()
-                image_bytes = aws.read_object(s3_key, bucket)
-                result = extract_recipe_from_image(image_bytes)
-                self._update_item_from_result(item, result)
-            elif item.source_url and is_social_media_url(item.source_url):
-                # Extract from social media video metadata
-                result = extract_recipe_from_video(item.source_url)
-                self._update_item_from_result(item, result)
-            elif item.source_url:
-                # Extract from URL
-                result = asyncio.run(
-                    extract_recipe_from_url(
-                        item.source_url,
-                        use_ai_fallback=True,
-                    )
-                )
-                self._update_item_from_result(item, result)
-            else:
-                # Extract from raw_data (spreadsheet row)
-                self._extract_from_raw_data(item)
+            # aicns1: consent is read from the job's owner now, at execution
+            # time, not when the job was queued. A withdrawal stops items that
+            # were already waiting, and an item queued before the user
+            # answered the prompt is not run on their behalf.
+            with ai_consent_scope(self._import_owner(item)) as ai_allowed:
+                self._extract_by_source(item, ai_allowed)
 
             # Stage-transition audit (irrd-2): extraction produced a
             # parsed_recipe. Preview is the pretty-printed JSON (truncation
@@ -269,6 +244,76 @@ class ExtractRecipeTask(BaseTask):
                 "status": "failed",
                 "error": str(e),
             }
+
+    def _import_owner(self, item: ImportItem) -> User | None:
+        """The user whose consent governs this item: the import job's owner.
+
+        None when the job or user row is gone, which `ai_consent_scope`
+        treats as no consent.
+        """
+        job = self.database.find_by(ImportJob, id=item.import_job_id)
+        if job is None:
+            return None
+        return self.database.find_by(User, id=job.user_id)
+
+    def _extract_by_source(self, item: ImportItem, ai_allowed: bool) -> None:
+        """Route one item to its extractor. Every branch updates `item`.
+
+        Photo, shared-image and social-video items have no extractor without
+        AI, so without consent they fail with `AI_CONSENT_REQUIRED` before
+        any bytes are read. Web URLs still import from structured recipe data
+        (JSON-LD); the AI fallback and the ingredient parse pass skip
+        themselves inside the extractor registry. Raw-data items never use AI.
+        """
+        needs_ai = item.source_type in ("photo", "image") or bool(
+            item.source_url and is_social_media_url(item.source_url)
+        )
+        if needs_ai and not ai_allowed:
+            self._update_item_from_result(
+                item,
+                ExtractionResult(
+                    success=False,
+                    error_message=AI_CONSENT_REQUIRED_MESSAGE,
+                    error_code=AI_CONSENT_REQUIRED_CODE,
+                ),
+            )
+        elif item.source_type == "photo":
+            # Extract from OCR text using AI
+            ocr_text = (item.raw_data or {}).get("text", "")
+            result = extract_recipe_from_text(ocr_text)
+            self._update_item_from_result(item, result)
+        elif item.source_type == "image":
+            # share-img-1: iOS share-extension photos. Bytes live in
+            # S3 (`imports/{user_id}/<uuid>.<ext>`); fetch and pass
+            # straight to gpt-4o-mini vision. ParseSourceTask is a
+            # no-op for `image`, so this is the first place the
+            # bytes are read. s3_key is stored both on the dedicated
+            # column and inside raw_data (start_import writes both);
+            # prefer the column.
+            s3_key = item.s3_key or (item.raw_data or {}).get("s3_key")
+            if not s3_key:
+                raise ValueError("image ImportItem missing s3_key")
+            bucket = constants.S3_IMPORTS_BUCKET
+            aws = self._aws_service()
+            image_bytes = aws.read_object(s3_key, bucket)
+            result = extract_recipe_from_image(image_bytes)
+            self._update_item_from_result(item, result)
+        elif item.source_url and is_social_media_url(item.source_url):
+            # Extract from social media video metadata
+            result = extract_recipe_from_video(item.source_url)
+            self._update_item_from_result(item, result)
+        elif item.source_url:
+            # Extract from URL
+            result = asyncio.run(
+                extract_recipe_from_url(
+                    item.source_url,
+                    use_ai_fallback=True,
+                )
+            )
+            self._update_item_from_result(item, result)
+        else:
+            # Extract from raw_data (spreadsheet row)
+            self._extract_from_raw_data(item)
 
     def _update_item_from_result(self, item: ImportItem, result: ExtractionResult):
         """Update import item from extraction result.
