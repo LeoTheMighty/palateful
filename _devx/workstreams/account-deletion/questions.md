@@ -71,3 +71,27 @@
 - **Resolution:** _devx/workstreams/account-deletion/decisions/2026-12-11-design-verify.md
 
 ---
+
+## Q-6: E-5 A new blocking foreign key fails the build, not a deletion
+
+- **Kind:** gate-concern
+- **Severity:** concern
+- **Blocks:** gate-evals
+- **Origin:** devx gate evals · _devx/workstreams/account-deletion/expectations.md
+- **Recommendation:** E-5 expected RED but 'python3 ../../tools/api-pytest-targeted.py tests/test_account_erasure.py' exited 0 — the artifact does not test the missing behavior
+- **Status:** open
+- **Resolution:** —
+
+---
+
+## Q-7: E-9 Re-signup after the guard window gets a fresh account
+
+- **Kind:** gate-concern
+- **Severity:** concern
+- **Blocks:** gate-evals
+- **Origin:** devx gate evals · _devx/workstreams/account-deletion/expectations.md
+- **Recommendation:** E-9 expected RED but 'python3 ../../tools/api-pytest-targeted.py tests/test_account_deletion_reprovision.py' exited 0 — the artifact does not test the missing behavior
+- **Status:** open
+- **Resolution:** —
+
+---

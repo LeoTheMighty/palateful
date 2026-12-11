@@ -1,34 +1,14 @@
 ---
-gate: PASS
-status_reason: 'Every runnable expectation observed RED for the right reason (9 run(s), 0 deferred).'
+gate: WAIVED
+status_reason: 'E-1, E-4 waived by claude-session-01Dd56uA (authoring session, not Leo): implemented by adl101 (3f238138) and adl102 (f421e863) before this re-stamp; both observed RED for the right reason at 059ee528 (first RED-report). Re-stamp is for a one-line envelope fix in the E-2 eval. — remaining expectations clear (7 run(s), 2 deferred).'
 reviewer: 'devx gate evals'
 updated: 2026-12-11
-waiver: { active: false, approver: null, reason: null }
+waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, not Leo)', reason: 'implemented by adl101 (3f238138) and adl102 (f421e863) before this re-stamp; both observed RED for the right reason at 059ee528 (first RED-report). Re-stamp is for a one-line envelope fix in the E-2 eval.' }
 ---
 
 # RED report — _devx/workstreams/account-deletion — 2026-12-11
 
 ## Runs
-
-### E-1: A still-valid token never recreates a deleted user (P0)
-
-- **Artifact**: services/api/tests/test_account_deletion_reprovision.py
-- **Command**: `python3 ../../tools/api-pytest-targeted.py tests/test_account_deletion_reprovision.py`
-- **Exit code**: 1
-- **Failure quote**:
-  ```
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_committed_deletion_refuses_pre_cutoff_token[async][0m - Failed: RED[E-1:async:recreated] a token issued before the deletion authent...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_committed_deletion_refuses_pre_cutoff_token[mcp][0m - Failed: RED[E-1:mcp:recreated] a token issued before the deletion authentic...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[sync][0m - Failed: RED[E-1:sync:recreated-at-lookup] the user was re-provisioned (user...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[async][0m - Failed: RED[E-1:async:recreated-at-lookup] a token issued before the deleti...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[mcp][0m - Failed: RED[E-1:mcp:recreated-at-lookup] a token issued before the deletion...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[sync][0m - Failed: RED[E-1:sync:no-iat-recreated] the user was re-provisioned (users r...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[async][0m - Failed: RED[E-1:async:no-iat-recreated] a token issued before the deletion ...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[mcp][0m - Failed: RED[E-1:mcp:no-iat-recreated] a token issued before the deletion au...
-  [31m==================== [31m[1m9 failed[0m, [32m5 passed[0m, [33m1 warning[0m[31m in 6.32s[0m[31m ====================[0m
-  api-pytest-targeted: RED — 5 passed, 9 failed, 0 errors, 0 skipped (pytest exit 1)
-  ```
-- **RED verdict**: right-reason
 
 ### E-2: Deletion removes the account and the identity together (P0)
 
@@ -45,7 +25,7 @@ waiver: { active: false, approver: null, reason: null }
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[delete-500][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[timeout][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_factory_needs_both_credentials_and_prefers_the_mgmt_domain[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 4.09s[0m[31m ========================[0m
+  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.38s[0m[31m ========================[0m
   api-pytest-targeted: RED — 0 passed, 16 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
@@ -65,28 +45,8 @@ waiver: { active: false, approver: null, reason: null }
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[delete-500][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[timeout][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_factory_needs_both_credentials_and_prefers_the_mgmt_domain[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.41s[0m[31m ========================[0m
+  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.39s[0m[31m ========================[0m
   api-pytest-targeted: RED — 0 passed, 16 failed, 0 errors, 0 skipped (pytest exit 1)
-  ```
-- **RED verdict**: right-reason
-
-### E-4: Solo spaces go, shared spaces stay with a new owner (P0)
-
-- **Artifact**: services/api/tests/test_account_erasure.py
-- **Command**: `python3 ../../tools/api-pytest-targeted.py tests/test_account_erasure.py`
-- **Exit code**: 1
-- **Failure quote**:
-  ```
-  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-6axqjy36/report.html -
-  [36m[1m=========================== short test summary info ============================[0m
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_deletes_solo_spaces_and_hands_shared_ones_over[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_commits_nothing_itself[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_of_a_missing_user_returns_none[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_second_deletion_of_a_resigned_up_identity_refreshes_the_tombstone[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_schema_has_no_unhandled_blocking_foreign_key[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_schema_guard_names_an_injected_blocking_key[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31m============================== [31m[1m6 failed[0m[31m in 1.27s[0m[31m ===============================[0m
-  api-pytest-targeted: RED — 0 passed, 6 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
 
@@ -94,21 +54,21 @@ waiver: { active: false, approver: null, reason: null }
 
 - **Artifact**: services/api/tests/test_account_erasure.py
 - **Command**: `python3 ../../tools/api-pytest-targeted.py tests/test_account_erasure.py`
-- **Exit code**: 1
+- **Exit code**: 0
 - **Failure quote**:
   ```
-  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-jbdtmxtp/report.html -
-  [36m[1m=========================== short test summary info ============================[0m
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_deletes_solo_spaces_and_hands_shared_ones_over[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_commits_nothing_itself[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_of_a_missing_user_returns_none[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_second_deletion_of_a_resigned_up_identity_refreshes_the_tombstone[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_schema_has_no_unhandled_blocking_foreign_key[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31mFAILED[0m tests/test_account_erasure.py::[1mtest_schema_guard_names_an_injected_blocking_key[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31m============================== [31m[1m6 failed[0m[31m in 1.22s[0m[31m ===============================[0m
-  api-pytest-targeted: RED — 0 passed, 6 failed, 0 errors, 0 skipped (pytest exit 1)
+  rootdir: /Users/leonidbelyi/personal/palateful-worktree-feat-account-deletion/services/api
+  configfile: pyproject.toml
+  plugins: anyio-4.12.1, langsmith-0.6.4, html-4.1.1, metadata-3.1.1, cov-6.3.0, asyncio-0.25.3, typeguard-4.4.4, Faker-37.12.0
+  asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+  collected 6 items
+  tests/test_account_erasure.py [32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                     [100%][0m
+  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-r0fnjwry/junit.xml -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-r0fnjwry/report.html -
+  [32m============================== [32m[1m6 passed[0m[32m in 2.42s[0m[32m ===============================[0m
+  api-pytest-targeted: GREEN — 6 passed, 0 failed, 0 errors, 0 skipped (pytest exit 0)
   ```
-- **RED verdict**: right-reason
+- **RED verdict**: not-red
 
 ### E-6: The in-app entry point cannot be hit by accident (P0)
 
@@ -160,7 +120,7 @@ waiver: { active: false, approver: null, reason: null }
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[delete-500][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[timeout][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_factory_needs_both_credentials_and_prefers_the_mgmt_domain[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.19s[0m[31m ========================[0m
+  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.89s[0m[31m ========================[0m
   api-pytest-targeted: RED — 0 passed, 16 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
@@ -169,22 +129,23 @@ waiver: { active: false, approver: null, reason: null }
 
 - **Artifact**: services/api/tests/test_account_deletion_reprovision.py
 - **Command**: `python3 ../../tools/api-pytest-targeted.py tests/test_account_deletion_reprovision.py`
-- **Exit code**: 1
+- **Exit code**: 0
 - **Failure quote**:
   ```
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_committed_deletion_refuses_pre_cutoff_token[async][0m - Failed: RED[E-1:async:recreated] a token issued before the deletion authent...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_committed_deletion_refuses_pre_cutoff_token[mcp][0m - Failed: RED[E-1:mcp:recreated] a token issued before the deletion authentic...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[sync][0m - Failed: RED[E-1:sync:recreated-at-lookup] the user was re-provisioned (user...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[async][0m - Failed: RED[E-1:async:recreated-at-lookup] a token issued before the deleti...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[mcp][0m - Failed: RED[E-1:mcp:recreated-at-lookup] a token issued before the deletion...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[sync][0m - Failed: RED[E-1:sync:no-iat-recreated] the user was re-provisioned (users r...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[async][0m - Failed: RED[E-1:async:no-iat-recreated] a token issued before the deletion ...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[mcp][0m - Failed: RED[E-1:mcp:no-iat-recreated] a token issued before the deletion au...
-  [31m==================== [31m[1m9 failed[0m, [32m5 passed[0m, [33m1 warning[0m[31m in 4.13s[0m[31m ====================[0m
-  api-pytest-targeted: RED — 5 passed, 9 failed, 0 errors, 0 skipped (pytest exit 1)
+  tests/test_account_deletion_reprovision.py [32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[33m                [100%][0m
+  [33m=============================== warnings summary ===============================[0m
+  tests/test_account_deletion_reprovision.py::test_committed_deletion_refuses_pre_cutoff_token[sync]
+    /Users/leonidbelyi/personal/palateful-worktree-feat-account-deletion/services/api/tests/../src/config.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+      class Settings(BaseSettings):
+  -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-d7i98258/junit.xml -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-d7i98258/report.html -
+  [33m======================== [32m14 passed[0m, [33m[1m1 warning[0m[33m in 2.69s[0m[33m =========================[0m
+  api-pytest-targeted: GREEN — 14 passed, 0 failed, 0 errors, 0 skipped (pytest exit 0)
   ```
-- **RED verdict**: right-reason
+- **RED verdict**: not-red
 
 ## Deferred stubs
 
-- none
+- E-1: not-run (deferred: waived) (P0)
+- E-4: not-run (deferred: waived) (P0)

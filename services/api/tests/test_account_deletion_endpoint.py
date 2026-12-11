@@ -192,7 +192,8 @@ def test_second_request_after_a_won_deletion_reports_already_deleted(acct_db):
         second = _delete(client)
     assert first.status_code == 200
     assert second.status_code == 200, second.text
-    assert second.json()["data"]["already_deleted"] is True
+    body = second.json()
+    assert body.get("data", body)["already_deleted"] is True
     assert auth0.calls == [a["auth0_id"]]
 
 

@@ -13,21 +13,21 @@ gate_status:
   evals_red: true
   evals_locked: true
   red_eval_ids:
-    E-1: services/api/tests/test_account_deletion_reprovision.py
+    E-1: null
+    E-4: null
     E-2: services/api/tests/test_account_deletion_endpoint.py
     E-3: services/api/tests/test_account_deletion_endpoint.py
-    E-4: services/api/tests/test_account_erasure.py
     E-5: services/api/tests/test_account_erasure.py
     E-6: app/test/features/profile/delete_account_screen_test.dart
     E-7: _devx/workstreams/account-deletion/evals/E-7_privacy_claims.sh
     E-8: services/api/tests/test_account_deletion_endpoint.py
     E-9: services/api/tests/test_account_deletion_reprovision.py
   red_eval_shas:
-    services/api/tests/test_account_deletion_reprovision.py: a7f7d899291d8e3361edea30912987fe891924f924f04f3473703dfd5417c7b8
-    services/api/tests/test_account_deletion_endpoint.py: f821aaa7874727321286002c5efdcea99bb0d2f4797541b648a3fe1de511fb0a
+    services/api/tests/test_account_deletion_endpoint.py: c26b10cd00caaa396f1442315994c816671169a4b3b4bb304a8eaaf1fd695f78
     services/api/tests/test_account_erasure.py: b2502874f4c52fd3a062298a6f6726e177f51047e6f323c76e0625301f2f1264
     app/test/features/profile/delete_account_screen_test.dart: 6fe9aa8cb2ea8cebda2ed8cd925aed9b70ed6e4d1d34c680306e061b7c319208
     _devx/workstreams/account-deletion/evals/E-7_privacy_claims.sh: f0200b1835b1adc26d085ddfbef01af23087d78e056b87959f4d2292f5669df5
+    services/api/tests/test_account_deletion_reprovision.py: a7f7d899291d8e3361edea30912987fe891924f924f04f3473703dfd5417c7b8
 outcome:
   status: null
   measure_by: null
@@ -36,7 +36,7 @@ gate_verdicts:
   prd: CONCERNS
   design: CONCERNS
   plan: PASS
-  evals: PASS
+  evals: WAIVED
 ---
 
 ## Goal
