@@ -6,6 +6,7 @@ from api.v1.invitations.helpers import (
     create_membership,
     get_resource_name,
 )
+from api.v1.user_blocks import guard
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -67,6 +68,10 @@ class AcceptInvitation(AsyncEndpoint):
                 detail="This invitation has expired",
                 code=ErrorCode.INVITATION_EXPIRED,
             )
+
+        # Blocking revokes pending invitations; this also covers an email
+        # invitation claimed after the block, and one that raced it.
+        await guard.ensure_not_blocked(self.db, user.id, invitation.from_user_id)
 
         # Create membership (idempotent)
         await create_membership(

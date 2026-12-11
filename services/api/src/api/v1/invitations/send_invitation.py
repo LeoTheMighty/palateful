@@ -8,6 +8,7 @@ from api.v1.invitations.helpers import (
     get_resource_name,
     validate_resource_and_role,
 )
+from api.v1.user_blocks import guard
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import func, select
@@ -91,6 +92,10 @@ class SendInvitation(AsyncEndpoint):
                 detail="You cannot invite yourself",
                 code=ErrorCode.INVITATION_SELF_INVITE,
             )
+
+        # An email with no account behind it cannot be in a block yet.
+        if target_user:
+            await guard.ensure_not_blocked(self.db, user.id, target_user.id)
 
         # Check if target is already a member
         if target_user and await check_existing_membership(
