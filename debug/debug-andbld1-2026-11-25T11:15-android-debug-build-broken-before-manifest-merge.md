@@ -194,3 +194,21 @@ SDK component for this bug.
   status at all. So the open question is whether Xcode Cloud is still
   alive, and this PR's merge is the test. A merge with no status is
   information, not success.
+- 2026-12-11 — **flutter_timezone 5.1.1 compiles for iOS: FIXED, not
+  unknown.** Built twice on the `app/` tree `3166a4bf`
+  (`6f62172d` = `b1e2bad2`):
+  - by the orchestrator tab, relayed: `flutter build ios --no-codesign`,
+    `pod install` 4.6s, Xcode 125.5s, exit 0;
+  - first-hand by this session at `b1e2bad2`: `pod install` 4.1s, Xcode
+    92.5s, `✓ Built build/ios/iphoneos/Runner.app (35.7MB)`, exit 0, no
+    codesign.
+  That `pod install` rewrote `app/ios/Podfile.lock`: the
+  `flutter_timezone` SPEC CHECKSUM changed from `ffb07bda…` to `ac3da59a…`.
+  The committed lock still described the 1.0.4 podspec, so every iOS build
+  of this branch dirtied the tree. The regenerated lock is committed with
+  this entry. Xcode Cloud's `ci_post_clone.sh` runs a plain `pod install`,
+  so the stale lock would not have broken it, but `main` would have carried
+  a Podfile.lock out of step with pubspec.lock.
+  The build also printed Apple's UIScene-lifecycle deprecation
+  (flutter.dev/to/uiscene-migration). That is not andbld1's; the
+  orchestrator routed it to the App Store release work.
