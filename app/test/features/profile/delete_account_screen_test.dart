@@ -60,7 +60,7 @@ class _Backend {
             'email': 'ana@example.test',
             'name': 'Ana',
             'username': 'ana',
-            'created_at': '2026-01-01T00:00:00Z',
+            'created_at': DateTime.now().toUtc().toIso8601String(),
           }));
         }
         if (options.method == 'DELETE' && options.path == '/v1/users/me') {
@@ -137,10 +137,10 @@ bool _enabled(WidgetTester tester) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
     final gi = GetIt.instance;
-    gi.reset();
+    await gi.reset();
     setupDependencies();
     _auth = _SignedInAuthService();
     gi.unregister<AuthService>();
@@ -155,10 +155,10 @@ void main() {
     resetPerfNavigatorObserver();
   });
 
-  tearDown(() {
+  tearDown(() async {
     resetRouter();
     resetPerfNavigatorObserver();
-    GetIt.instance.reset();
+    await GetIt.instance.reset();
   });
 
   testWidgets('Profile → Delete account opens a typed confirmation', (tester) async {
@@ -208,7 +208,7 @@ void main() {
     expect(find.text('Your account has been deleted.'), findsOneWidget);
   });
 
-  testWidgets('not provisioned (503 / 46): stays signed in, shows the email route',
+  testWidgets('not provisioned (503 / 46): stays signed in, points at the web route',
       (tester) async {
     _backend.answer = _Answer.unavailable;
     await _openDeleteAccount(tester);
@@ -218,7 +218,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_auth.logoutCalls, 0);
-    expect(find.textContaining('leonid@ac93.org'), findsOneWidget);
+    expect(find.textContaining('palateful.app/delete-account'), findsOneWidget);
     expect(appRouter.state.matchedLocation, '/profile/delete-account');
   });
 

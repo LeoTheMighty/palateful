@@ -71,3 +71,11 @@ In scope: every passage about what is stored, linked, deleted or kept —
 §2 AI chat, §2 diagnostics, §2 crash data, §4 retention, §7 deletion. Out of
 scope: "OpenAI processes recipe content" (APP_STORE_RELEASE B4 row 4) and the
 AI-consent prompt (B5) — not deletion, and they need their own decisions.
+
+**D-7 superseded (2026-12-11, later the same day).** The orchestrating session
+relayed that story `pvpol1` owns `app/web/privacy.html` and the public
+`/delete-account` page, and that the public contact address is moving to an
+alias that cannot receive mail yet. So this workstream does not edit the
+policy: it hands `pvpol1` the facts (design/research.md RQ5–RQ6 and the
+in-app copy) and E-7 as the acceptance check, and the in-app 503 fallback
+points at `palateful.app/delete-account` instead of naming a mailbox.

@@ -49,6 +49,12 @@ class ProfileService {
     ));
   }
 
+  /// Deletes the account on the server. No mutation is emitted: on success
+  /// the caller ends the session, so there is no state left to reconcile.
+  Future<void> deleteAccount() async {
+    await _api.deleteAccount();
+  }
+
   Future<Map<String, dynamic>> exportRecipes() async {
     final response = await _api.exportRecipes();
     return _asMap(response.data);

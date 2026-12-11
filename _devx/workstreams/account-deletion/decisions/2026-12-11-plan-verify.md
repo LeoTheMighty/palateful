@@ -38,7 +38,7 @@ waiver: { active: false, approver: null, reason: null }
 | 2 | 1 | yes | services/api/src/account_deletion/erasure.py, services/api/tests/test_account_erasure.py |
 | 3 | 2 | yes | services/api/src/account_deletion/auth0_management.py, services/api/src/account_deletion/media.py, services/api/src/api/v1/user/delete_account.py, services/api/src/api/v1/user/__init__.py, services/api/src/routers/v1/user_router.py, services/api/src/config.py, services/api/tests/test_account_deletion_endpoint.py |
 | 4 | 3 | yes | app/lib/core/services/api_client.dart, app/lib/features/profile/services/profile_service.dart, app/lib/features/profile/services/session_end.dart, app/lib/features/profile/delete_account_screen.dart, app/lib/features/profile/profile_screen.dart, app/lib/core/router/app_router.dart, app/test/features/profile/delete_account_screen_test.dart |
-| 5 | 3 | yes | app/web/privacy.html, _devx/workstreams/account-deletion/evals/E-7_privacy_claims.sh, MANUAL.md, CLAUDE.md, DEBUG.md, debug/debug-<hash>-…-delete-user-script-shared-spaces.md |
+| 5 | 3 | yes | MANUAL.md, CLAUDE.md, DEBUG.md, debug/debug-<hash>-…-delete-user-script-shared-spaces.md |
 
 ## Verdict detail
 

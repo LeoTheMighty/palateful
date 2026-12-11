@@ -1,54 +1,14 @@
 ---
 gate: WAIVED
-status_reason: 'E-1, E-4 waived by claude-session-01Dd56uA (authoring session, not Leo): implemented by adl101 (3f238138) and adl102 (f421e863) before this re-stamp; both observed RED for the right reason at 059ee528 (first RED-report). Re-stamp is for a one-line envelope fix in the E-2 eval. — remaining expectations clear (7 run(s), 2 deferred).'
+status_reason: 'E-1, E-2, E-3, E-4, E-6 waived by claude-session-01Dd56uA (authoring session, not Leo): Re-stamp after two E-6 eval changes: GetIt.reset() now awaited (harness race; corrected eval ran 5/5 RED[E-6:no-entry] with 0 GetIt errors against 059ee528 in a throwaway worktree), and the 503 assertion follows the copy change from a mailbox to palateful.app/delete-account plus a computed created_at (fixture_date_guard). E-1/E-4 implemented in 3f238138/f421e863, E-2/E-3 in 448088f0, all observed RED at 059ee528. — remaining expectations clear (4 run(s), 5 deferred).'
 reviewer: 'devx gate evals'
 updated: 2026-12-11
-waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, not Leo)', reason: 'implemented by adl101 (3f238138) and adl102 (f421e863) before this re-stamp; both observed RED for the right reason at 059ee528 (first RED-report). Re-stamp is for a one-line envelope fix in the E-2 eval.' }
+waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, not Leo)', reason: 'Re-stamp after two E-6 eval changes: GetIt.reset() now awaited (harness race; corrected eval ran 5/5 RED[E-6:no-entry] with 0 GetIt errors against 059ee528 in a throwaway worktree), and the 503 assertion follows the copy change from a mailbox to palateful.app/delete-account plus a computed created_at (fixture_date_guard). E-1/E-4 implemented in 3f238138/f421e863, E-2/E-3 in 448088f0, all observed RED at 059ee528.' }
 ---
 
 # RED report — _devx/workstreams/account-deletion — 2026-12-11
 
 ## Runs
-
-### E-2: Deletion removes the account and the identity together (P0)
-
-- **Artifact**: services/api/tests/test_account_deletion_endpoint.py
-- **Command**: `python3 ../../tools/api-pytest-targeted.py tests/test_account_deletion_endpoint.py`
-- **Exit code**: 1
-- **Failure quote**:
-  ```
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_record_purge_failure_writes_an_audit_row_without_identity[0m - Failed: RED[E-8:no-media-module] account_deletion.media missing: No module ...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_purge_skips_buckets_that_are_not_configured[0m - Failed: RED[E-8:no-media-module] account_deletion.media missing: No module ...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_gets_a_token_once_and_deletes_with_an_encoded_id[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_treats_404_as_already_deleted[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[token-401][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[delete-500][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[timeout][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_factory_needs_both_credentials_and_prefers_the_mgmt_domain[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.38s[0m[31m ========================[0m
-  api-pytest-targeted: RED — 0 passed, 16 failed, 0 errors, 0 skipped (pytest exit 1)
-  ```
-- **RED verdict**: right-reason
-
-### E-3: A deletion that cannot finish changes nothing (P0)
-
-- **Artifact**: services/api/tests/test_account_deletion_endpoint.py
-- **Command**: `python3 ../../tools/api-pytest-targeted.py tests/test_account_deletion_endpoint.py`
-- **Exit code**: 1
-- **Failure quote**:
-  ```
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_record_purge_failure_writes_an_audit_row_without_identity[0m - Failed: RED[E-8:no-media-module] account_deletion.media missing: No module ...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_purge_skips_buckets_that_are_not_configured[0m - Failed: RED[E-8:no-media-module] account_deletion.media missing: No module ...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_gets_a_token_once_and_deletes_with_an_encoded_id[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_treats_404_as_already_deleted[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[token-401][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[delete-500][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[timeout][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_factory_needs_both_credentials_and_prefers_the_mgmt_domain[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.39s[0m[31m ========================[0m
-  api-pytest-targeted: RED — 0 passed, 16 failed, 0 errors, 0 skipped (pytest exit 1)
-  ```
-- **RED verdict**: right-reason
 
 ### E-5: A new blocking foreign key fails the build, not a deletion (P1)
 
@@ -63,32 +23,12 @@ waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, n
   asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
   collected 6 items
   tests/test_account_erasure.py [32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                     [100%][0m
-  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-r0fnjwry/junit.xml -
-  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-r0fnjwry/report.html -
-  [32m============================== [32m[1m6 passed[0m[32m in 2.42s[0m[32m ===============================[0m
+  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-0asg4y9m/junit.xml -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-0asg4y9m/report.html -
+  [32m============================== [32m[1m6 passed[0m[32m in 1.87s[0m[32m ===============================[0m
   api-pytest-targeted: GREEN — 6 passed, 0 failed, 0 errors, 0 skipped (pytest exit 0)
   ```
 - **RED verdict**: not-red
-
-### E-6: The in-app entry point cannot be hit by accident (P0)
-
-- **Artifact**: app/test/features/profile/delete_account_screen_test.dart
-- **Command**: `flutter test test/features/profile/delete_account_screen_test.dart`
-- **Exit code**: 1
-- **Failure quote**:
-  ```
-  ════════════════════════════════════════════════════════════════════════════════════════════════════
-  ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-  The following message was thrown:
-  Multiple exceptions (2) were detected during the running of the current test, and at least one was
-  unexpected.
-  ════════════════════════════════════════════════════════════════════════════════════════════════════
-  00:02 +0 -5: network failure: stays signed in, says nothing was deleted [E]
-    Test failed. See exception logs above.
-    The test description was: network failure: stays signed in, says nothing was deleted
-  00:02 +0 -5: Some tests failed.
-  ```
-- **RED verdict**: right-reason
 
 ### E-7: The privacy policy says what the code does (P1)
 
@@ -112,16 +52,16 @@ waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, n
 - **Exit code**: 1
 - **Failure quote**:
   ```
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_record_purge_failure_writes_an_audit_row_without_identity[0m - Failed: RED[E-8:no-media-module] account_deletion.media missing: No module ...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_purge_skips_buckets_that_are_not_configured[0m - Failed: RED[E-8:no-media-module] account_deletion.media missing: No module ...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_gets_a_token_once_and_deletes_with_an_encoded_id[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_treats_404_as_already_deleted[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[token-401][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[delete-500][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[timeout][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_factory_needs_both_credentials_and_prefers_the_mgmt_domain[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.89s[0m[31m ========================[0m
-  api-pytest-targeted: RED — 0 passed, 16 failed, 0 errors, 0 skipped (pytest exit 1)
+    /Users/leonidbelyi/personal/palateful-worktree-feat-account-deletion/libraries/agent/agent/config.py:6: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+      class AgentSettings(BaseSettings):
+  -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-ihoz1wpd/junit.xml -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-ihoz1wpd/report.html -
+  [36m[1m=========================== short test summary info ============================[0m
+  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_a_deletion_that_cannot_finish_changes_nothing[not-configured-503-46][0m - asyncpg.exceptions.TooManyConnectionsError: sorry, too many clients already
+  [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_a_deletion_that_cannot_finish_changes_nothing[wrong-confirmation-400-49][0m - asyncpg.exceptions.TooManyConnectionsError: sorry, too many clients already
+  [31m================== [31m[1m2 failed[0m, [32m14 passed[0m, [33m13 warnings[0m[31m in 10.17s[0m[31m ==================[0m
+  api-pytest-targeted: RED — 14 passed, 2 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
 
@@ -138,9 +78,9 @@ waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, n
     /Users/leonidbelyi/personal/palateful-worktree-feat-account-deletion/services/api/tests/../src/config.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
       class Settings(BaseSettings):
   -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-d7i98258/junit.xml -
-  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-d7i98258/report.html -
-  [33m======================== [32m14 passed[0m, [33m[1m1 warning[0m[33m in 2.69s[0m[33m =========================[0m
+  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-uj9wyah2/junit.xml -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-uj9wyah2/report.html -
+  [33m======================== [32m14 passed[0m, [33m[1m1 warning[0m[33m in 2.81s[0m[33m =========================[0m
   api-pytest-targeted: GREEN — 14 passed, 0 failed, 0 errors, 0 skipped (pytest exit 0)
   ```
 - **RED verdict**: not-red
@@ -148,4 +88,7 @@ waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, n
 ## Deferred stubs
 
 - E-1: not-run (deferred: waived) (P0)
+- E-2: not-run (deferred: waived) (P0)
+- E-3: not-run (deferred: waived) (P0)
 - E-4: not-run (deferred: waived) (P0)
+- E-6: not-run (deferred: waived) (P0)

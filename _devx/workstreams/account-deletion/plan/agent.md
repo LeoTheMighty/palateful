@@ -20,6 +20,7 @@
 ## What we're NOT doing
 
 - `/delete-account` web page, AI-consent prompt, OpenAI recipe-content policy line (APP_STORE_RELEASE B2/B5/B4).
+- `app/web/privacy.html` — owned by story **pvpol1** (privacy rewrite + `/delete-account` page; coordinated across sessions 2026-12-11). This workstream hands it the facts (design/research.md RQ5–RQ6, the screen copy) and E-7 as its acceptance check; E-7 stays RED here until pvpol1 lands.
 - Any terraform change (secret keys, task-definition `secrets`, S3 noncurrent expiry) — Leo's, listed in `MANUAL.md`.
 - Changing `services/api/scripts/delete_user.py` — its gaps are filed as a debug item.
 - `app/pubspec.yaml` version bump (owned by the release that carries this), anything under `app/android/` or `app/ios/`.
@@ -175,19 +176,17 @@ waivers: []
 
 ### 5. Phase: Privacy policy and operator docs
 
-**Overview**: make the published promise match phases 1–4, and tell Leo exactly what to provision.
+**Overview**: tell Leo exactly what to provision, file what was found, and hand the policy facts to pvpol1 (which owns `privacy.html`; E-7 is its acceptance check).
 
 **Files**:
-- `app/web/privacy.html` — §2 AI chat, diagnostics, crash data; §4 retention; §7 deletion; version line.
-- `_devx/workstreams/account-deletion/evals/E-7_privacy_claims.sh` — E-7.
 - `MANUAL.md` — Leo's provisioning steps.
 - `CLAUDE.md` — note beside `delete_user.py`: self-service path exists, the script differs.
 - `DEBUG.md`, `debug/debug-<hash>-…-delete-user-script-shared-spaces.md` — the ops script's gaps.
 
 **Verification plan**:
 - Type: tests-first
-- Success criteria: E-7 passes; the policy's retention numbers equal the code's (30-day purges, 7-day backups ≤ 30, 90-day Crashlytics).
+- Success criteria: E-7 is RED only for the policy text pvpol1 owns (3 phrases missing, 2 contradictions), never for an eval error; `MANUAL.md` names every provisioning step; the in-app copy's retention numbers equal the code's (30-day purges, 7-day backups ≤ 30, 90-day Crashlytics).
 
 **Tasks**:
-- [ ] T5.1 privacy text
+- [ ] T5.1 hand policy facts + E-7 to pvpol1 (report)
 - [ ] T5.2 MANUAL/CLAUDE/DEBUG entries

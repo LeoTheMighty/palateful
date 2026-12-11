@@ -223,6 +223,12 @@ class ApiClient {
 
   Future<Response> exportRecipes() => _dio.get('/v1/users/me/export');
 
+  /// Delete the signed-in user's account, Auth0 identity and data
+  /// (account-deletion workstream). The server refuses anything but this
+  /// exact confirmation string.
+  Future<Response> deleteAccount() =>
+      _dio.delete('/v1/users/me', data: {'confirmation': 'DELETE'});
+
   // Activity endpoints
   Future<Response> getActivities({int limit = 50, int offset = 0}) {
     return _dio.get('/v1/activities', queryParameters: {
