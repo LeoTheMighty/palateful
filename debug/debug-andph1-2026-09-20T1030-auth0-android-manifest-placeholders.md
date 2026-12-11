@@ -84,3 +84,28 @@ about whether Android can receive the redirect at all.
 ## Status log
 - 2026-09-20T10:30 — filed from lgort1 Phase 8 gap-filing; placeholder absence
   verified by grep, build impact NOT verified
+- 2026-11-25T11:15 — `flutter build apk --debug` run on `b677da27` (Android/iOS/
+  pubspec files identical to `origin/main` `588445f5`) by shk103: it fails
+  **before** the manifest merger, on a build-script error and then AGP 8.7.3
+  being too old for the resolved AndroidX — filed as `andbld1`. This item's
+  placeholder question is still unanswered; it is next in line once andbld1
+  lands.
+- 2026-12-11 — answered by andbld1 (branch `fix/andbld1-android-build`).
+  AC1: the build stopped earlier than the manifest merge on `main` (andbld1
+  layers 1-3); with those fixed the merger failed on the unset placeholders,
+  so the theory was right. That failure was observed by the andbld1 session
+  that wrote layer 4, not re-run by this one. AC2: `manifestPlaceholders` set
+  to `auth.palateful.app` / `com.palateful.app`, but **re-typed**, not sourced
+  from `Environment` (Gradle cannot read Dart constants); drift is guarded by
+  `app/test/core/config/android_auth0_placeholders_test.dart` instead. AC3:
+  merged debug manifest inspected after a green `flutter build apk --debug`.
+  `RedirectActivity` carries two filters. The one that takes these values
+  is from the Auth0.Android SDK AAR (`com.auth0.android:auth0:2.11.0`,
+  `autoVerify`): `com.palateful.app://auth.palateful.app/android/com.palateful.palateful/callback`.
+  The other comes from auth0_flutter's own module manifest, which its
+  `defaultConfig` pre-fills with test values: `test://test-domain/android/com.palateful.palateful/callback`.
+  Harmless: no real redirect uses it. But the filter is upstream, so the
+  earlier "auth0_flutter's library manifest" attribution was wrong. AC4
+  (MainActivity's catch-all `com.palateful.app` filter): not decided, still
+  open. AC5: `android-build` job added to `ci.yml`. Status unchanged (AC4 is
+  open).

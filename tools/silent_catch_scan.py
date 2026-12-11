@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Find catch blocks that neither surface nor report their exception.
 
-Used by `tools/no-silent-catch-check.sh`. Prints one `path:lineno` per
-offending catch block (path relative to the repo root), sorted, to stdout.
+Used by both sections of `tools/no-silent-catch-check.sh`. Prints one
+`path:lineno` per offending catch block (path relative to the repo root),
+sorted, to stdout.
 
-Why a scanner instead of the shell guard's `sed`-window: the window takes
-the 40 lines after a catch header and accepts any safe token in them, so a
-catch that swallows silently passes whenever the *next* function happens to
-report (measured: `app/lib/features/shopping_cart/services/shopping_cart_service.dart`
-passes on an `ErrorReporter.report(` 30 lines below, in a different method).
-This walks the catch body's own braces instead, so a token only counts when
-it is inside the block that caught.
+Why a scanner instead of the shell guard's old `sed`-window: the window took
+the 40 lines after a catch header and accepted any safe token in them, so a
+catch that swallows silently passed whenever the *next* function happened to
+report (measured: `shopping_cart_service.dart:358` passed on an
+`ErrorReporter.report(` 30 lines below, in a different method; on shk102 the
+window missed 2 of `feedback_launcher.dart`'s 3 catches). This walks the
+catch body's own braces instead, so a token only counts when it is inside
+the block that caught.
 
 Brace-matching is done on a version of the line with comments, string
 literals and character escapes blanked out, because a `{` inside a string or
@@ -32,8 +34,8 @@ import os
 import re
 import sys
 
-# The union of acceptable recovery paths. Kept byte-identical in meaning to
-# SAFE_TOKENS in tools/no-silent-catch-check.sh — change both together.
+# The union of acceptable recovery paths — the only definition. The shell
+# guard has no token list of its own any more; both its sections call this.
 SAFE_TOKEN = re.compile(
     r"(rethrow|[^A-Za-z_]throw\s|showMutationFailureSnackbar\(|emitMutation\(|"
     r"ErrorReporter\.(report|reportPreAuth)\()"

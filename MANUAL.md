@@ -1,5 +1,24 @@
 # MANUAL — Things only you can do
 
+## App Store (iOS) public release — filed 2026-12-11 (epic-app-store-ios-release, top priority)
+
+Context: `docs/APP_STORE_RELEASE.md` (PR #140) §1 and §9. Android is on hold.
+
+- [ ] **Read App Store Connect before anything else (≈15 min, one visit).** Everything is a read except the Xcode pin in (f):
+  (a) membership active, renewal date, and whether it is an individual or organization account (Q-A1);
+  (b) any agreement waiting under Business (Q-A2);
+  (c) **App Store Connect → Xcode Cloud → Builds: is there a build for `bff0ea2b` (2026-11-25)?** It changed `app/pubspec.yaml` and got no status. If a build is listed, only status reporting broke. If not, check the workflow's Start Conditions + enable toggle, Settings → repository connection and usage, and any top-of-page agreement banner (Q-A3);
+  (d) highest TestFlight build number, and whether Xcode Cloud overrides it (Q-A4);
+  (e) the app record's name/SKU (Q-A5);
+  (f) **URGENT — same visit, same screen as (c):** which Xcode version the "Prod Deploy" workflow uses, and its TestFlight post-action (Q-A8). **If it is Xcode 27 or "Latest Release", pin it to Xcode 26.x now.** Palateful still uses the legacy app lifecycle, and Xcode 27 builds without UIScene **do not launch**; TestFlight will not flag it. Also don't update the Mac that runs `bin/prod-ios-deploy` to Xcode 27. Keep the pin until `uiscn1` lands and is device-verified, then lift it;
+  (g) any ITMS-91053 warning on the last upload email (Q-A9).
+  `iship1` cannot start until (c) is answered.
+- [ ] **Declare EU Digital Services Act trader status** (App Store Connect → Business). Required for EU distribution; "In Review" can take weeks.
+- [ ] **Auth0: check the `apple` connection** has a Sign in with Apple key configured, and whether deleting an Auth0 user revokes Apple tokens (Q-A6). The M2M app for deletion belongs to `feat/account-deletion`.
+- [ ] **Create the App Review demo account in prod** and seed it: a few recipes, a planned week, a shared book. Keep it alive through review. Its content should match the `asshot` screenshots.
+- [ ] **Sign off legal text before merge:** Terms (`stweb1`) and privacy policy v1.1 (`pvpol1`). Also decide how policy §9's "material changes announced in the app and/or via email" promise is kept for v1.1.
+- [ ] **After `iship1`: fill App Store Connect from `docs/APP_STORE_LISTING.md` (`aslist`), Submit for Review, then Release manually.** Add the released version name to the record `iosrel` creates.
+
 ## Imported from BMAD backlog (2026-07-27)
 
 - [ ] **Play Console launch runbook** — execute `ANDROID.md` (single operator, Day 1 signup → Day 3 first tag). Code + store assets landed under `epic-android-play-console-launch` (apl-1..4); the Play Console account, listing paste-ins, Data Safety form, and tester recruitment are human-only steps. Source: legacy DEV.md "MANUAL DOCS" + epic-android-play-console-launch.

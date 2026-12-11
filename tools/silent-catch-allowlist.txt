@@ -1,25 +1,32 @@
-# rp-5 — silent-catch allowlist.
+# rp-5 — silent-catch allowlist for feature services
+# (every .dart under app/lib/features/**/services/).
 #
-# Format: file:lineno:rationale (colon-separated; trailing rationale is
-# free-form). Lines starting with `#` are comments.
+# Format: path.dart:lineno:rationale. The path ends at the first `.dart:`,
+# so a colon on either side is safe. The rationale is required and must say
+# WHY swallowing that exception is safe — "pre-existing" is not a reason.
+# Lines starting with `#` are comments.
 #
 # Entries require a code-review comment on the PR that adds them
 # (enforced by the checklist in `.claude/commands/review.md`).
 #
-# Line numbers drift across refactors. If the grep-guard flags an
-# existing file:lineno because the block moved, re-verify the catch
-# body still satisfies the allowlist rationale, then update the line
-# number here.
-
-# Malformed-message recovery — dropping a single bad WS frame is the
-# correct behavior; a single bad frame is not actionable to the user.
-# (Parallel pattern in shopping_cart_service.dart which DOES call
-# debugPrint, which we already allow implicitly via `throw` patterns.)
-app/lib/features/recipe_books/services/recipe_book_sync_service.dart:156:malformed-WS-frame recovery
+# An entry exempts a LINE, not a catch, so tools/no-silent-catch-check.sh
+# fails on an entry that no longer marks a silent catch. If the block
+# moved, re-verify its body still fits the rationale, then update the line
+# number; if it was fixed, delete the entry.
 
 # SharedPreferences best-effort queue ops. Feedback queue is an
 # offline-first affordance; a failed local persist is informational
 # only (the user can retry; we log via debugPrint).
+#
+# AUDIT 2026-12-11 (fix/silent-catch-guard): that claim does not hold for
+# :38. Both callers in widgets/feedback_sheet.dart go on to tell the user
+# "Saved — we'll send it when you're back online." whether or not this
+# write succeeded, so a failed queue write loses the feedback behind a
+# false confirmation, and the user has no reason to retry. Still listed —
+# NOT because it is safe: a report-only patch would turn this guard green
+# while the false "Saved" stays. The fix is for the sheet to learn the
+# write failed. (Reachability is low: a SharedPreferences write that
+# throws, e.g. web storage refused.)
 app/lib/features/profile/services/feedback_cache_service.dart:38:shared_prefs queue persist — log and swallow
 app/lib/features/profile/services/feedback_cache_service.dart:53:shared_prefs queue read — log and swallow
 app/lib/features/profile/services/feedback_cache_service.dart:64:shared_prefs queue clear — log and swallow
