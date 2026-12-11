@@ -227,8 +227,11 @@ briefly; links to Export Collection; requires typing `DELETE` before the
 destructive button enables; shows progress while the request runs and blocks
 a second submit; on success clears the session (as Logout does) and lands on
 the login screen with a "Your account has been deleted" message; on failure
-shows the reason (with the support email for 503 `ACCOUNT_DELETION_UNAVAILABLE`)
-and leaves the user signed in.
+shows the reason and leaves the user signed in — saying "nothing was deleted"
+only where the server refused before any change or rolled back (a timeout or
+500 can follow a commit, so those say it couldn't be confirmed), and naming no
+fallback path that does not do what the screen describes (D-8). Every sentence
+on the screen is a claim with a code path (`decisions/2026-12-11-screen-copy-claims.md`).
 
 ### FR-11: Privacy policy matches the code
 

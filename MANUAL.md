@@ -645,21 +645,29 @@ submission. In order:
   unverified for this tenant. Check the connection, then test with a
   throwaway Apple ID: delete in the app → iOS Settings → Apple ID → Sign in
   with Apple must no longer list Palateful.
-- [ ] **S3 noncurrent versions.** `parser_inputs` (recipe photos, uploads)
-  is versioned with no noncurrent-version expiry
-  (`terraform/modules/s3/main.tf:25-30`), so a deleted photo's previous
-  version persists forever. Add `noncurrent_version_expiration` (e.g. 30
-  days) to `parser_inputs` and `parser_outputs`; the privacy policy says
-  deleted photos are gone.
-- [ ] **Confirm celery beat runs in prod** (`cleanup_error_logs`,
-  `cleanup_latency_samples`, `libraries/utils/utils/services/celery.py:41-65`).
-  The policy's "deleted within 30 days" for unlinked logs depends on it.
+- [ ] **S3 noncurrent versions — PR #160, then the screen copy.** `parser_inputs`
+  and `parser_outputs` are versioned with no prod lifecycle, and the purge
+  deletes without `VersionId`, so **every** purged photo/upload/OCR file
+  survives as a noncurrent version, forever. PR #160 adds a 30-day
+  `noncurrent_version_expiration`; it needs a terraform apply. The Delete
+  account screen says copies are kept "with no set date for deleting those
+  copies yet" (D-8). After #160 is applied, change that sentence to the
+  30-day version in the next app release, along with its row in
+  `_devx/workstreams/account-deletion/decisions/2026-12-11-screen-copy-claims.md`.
+- [x] **Celery beat runs in prod — configured.** The prod worker task runs
+  `celery … worker --beat` (`terraform/modules/ecs/main.tf`, desired count 1),
+  and the beat schedule includes `cleanup_error_logs` and
+  `cleanup_latency_samples`. Read from Terraform, not checked against the
+  live cluster.
 - [ ] **The privacy policy must match before submission** — owned by story
   `pvpol1`, not this PR. Facts it needs: chats are stored until the user
   deletes them or the account; latency/error rows carry the account id while
   it exists and are unlinked at deletion, then purged at 30 days; Crashlytics
   is keyed by the account's internal id (≤ 90 days at Firebase); deletion is
-  immediate in-app, shared spaces pass to another member. Acceptance check:
+  immediate in-app, shared spaces pass to another member. Every sentence on
+  the in-app screen, with its code path, is in
+  `_devx/workstreams/account-deletion/decisions/2026-12-11-screen-copy-claims.md`;
+  the policy and `/delete-account` page should say the same. Acceptance check:
   `bash _devx/workstreams/run-eval.sh account-deletion/evals/E-7_privacy_claims.sh`
   (from `_devx/workstreams`) exits 0.
 - [ ] **Prod smoke test with a throwaway account**, after the secret is

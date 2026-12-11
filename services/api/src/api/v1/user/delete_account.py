@@ -67,7 +67,10 @@ class DeleteAccount(AsyncEndpoint):
             await self._record_failure("auth0", user, str(exc))
             raise APIException(
                 status_code=503,
-                detail="Couldn't delete your account. Nothing was deleted — please try again.",
+                # Every row change is rolled back. The identity may still be
+                # gone (a timeout after Auth0 acted); a retry then finishes
+                # the deletion, because Auth0 answers 404 and that counts.
+                detail="Couldn't finish deleting your account. Your data hasn't been deleted — please try again.",
                 code=ErrorCode.ACCOUNT_DELETION_FAILED,
                 retryable=True,
             ) from None

@@ -23,13 +23,13 @@ all three user-creating auth paths refuses any token issued before the
 deletion (+1 h) — E-1 is the test that fails if that guard is missing or in
 the wrong place.
 
-**What "deleted" means (decisions D-1…D-7):**
+**What "deleted" means (decisions D-1…D-8):**
 
 | | |
 |---|---|
-| Deleted now | account, profile, sign-in, solo books/pantries/lists/calendars and everything in them, chats, imports, favorites, friends, invitations, feedback |
-| Stays with others | shared spaces (another member becomes owner) and the user's plans on a shared calendar |
-| Kept briefly | error/perf logs unlinked, purged ≤ 30 d; Crashlytics ≤ 90 d; backups |
+| Deleted | account, profile, sign-in, solo books/pantries/lists/calendars and what is in them, chats, imports, favorites, friends, sent invitations, notifications, feedback |
+| Stays with others | shared spaces (another member becomes owner) and what you added — recipes, notes, photos, items, cooking history; your plans on a shared calendar; your name in their notifications; invitations sent to you |
+| Kept | file copies in versioned storage (no set date until PR #160); unlinked error/perf records ~30 d; server logs ~30 d; backups ~7 d; Firebase crash reports 90 d; the sub fingerprint; third-party copies |
 | Refused | admin accounts (403); deletion when Auth0 creds are missing (503) |
 
 **Leo must provision:** an Auth0 M2M app with `delete:users`, its id/secret

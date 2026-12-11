@@ -35,4 +35,4 @@ test fails when a new one appears.
 5 error codes (45–49), `DeleteAccountScreen` at `/profile/delete-account`.
 
 **Ships dark:** with `AUTH0_MGMT_*` unset the endpoint answers 503 and the
-app shows the email fallback; Leo's secret turns it on.
+app says deletion isn't available and nothing was deleted; Leo's secret turns it on.

@@ -79,3 +79,29 @@ alias that cannot receive mail yet. So this workstream does not edit the
 policy: it hands `pvpol1` the facts (design/research.md RQ5–RQ6 and the
 in-app copy) and E-7 as the acceptance check, and the in-app 503 fallback
 points at `palateful.app/delete-account` instead of naming a mailbox.
+
+## D-8: The screen says what the code does — conservative now, not conditional
+
+Added 2026-12-11, after `pvpol1` checked the screen against the code while
+writing the privacy policy. It found three overclaims:
+- "including photos" was in the deleted list;
+- cooking history was listed as deleted, but in shared spaces it stays;
+- the 503 pointer led to the email path, which runs `delete_user.py`.
+
+Re-checking every sentence found more:
+- The photo bucket is versioned, so the purge's plain delete keeps even the
+  latest version as a hidden copy. The API role cannot delete versions.
+- "Nothing was deleted" was shown on a timeout or a 500, either of which can
+  follow a commit.
+- Others' notifications keep the user's name, and invitations keep their
+  email. Neither was mentioned.
+
+**Decision: say the conservative version now, never copy conditional on
+infra.** An app release cannot know whether PR #160's lifecycle rule has been
+applied, so a conditional sentence would be guessed. The storage sentence
+says copies are kept with no set date. That stays true until #160 is applied
+and then understates deletion, never overstates it. The 503 fallback pointer
+is **cut**: nothing can make it true until `debug-dlshared1` is fixed. Failure
+copy says "nothing was deleted" only where the server refused before any
+change or rolled back. A 401 `ACCOUNT_DELETED` on retry counts as success.
+Claim-by-claim paths: `2026-12-11-screen-copy-claims.md`.

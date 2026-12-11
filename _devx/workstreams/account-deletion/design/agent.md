@@ -141,7 +141,16 @@ Modules (new): `services/api/src/account_deletion/{__init__,guard,erasure,auth0_
 
 #### The screen
 
-Title "Delete account". Body: "This permanently deletes your Palateful account. It can't be undone." Sections — *Deleted now*: your profile and sign-in; recipe books, pantries, shopping lists and calendars only you use, with everything in them; your AI chats, imports, favorites, friends and invitations. *Stays with other people*: spaces you share stay with the other members and one of them becomes the owner; the recipes, items and meal plans you added to them stay too. *Kept for a short time*: error and performance logs, disconnected from your account, deleted within 30 days; crash reports held by Firebase for up to 90 days; database backups age out within 30 days. A link "Export your recipes first" → the Export Collection action. A text field "Type DELETE to confirm"; a destructive "Delete my account" button enabled only on an exact `DELETE` and while no request is in flight. Success → `endSession(ref, unregisterPushToken: false)`, snackbar "Your account has been deleted.", `context.go('/login')`. 503 `ACCOUNT_DELETION_UNAVAILABLE` → "Account deletion isn't available in the app right now. Nothing was deleted. You can request deletion at palateful.app/delete-account." (pvpol1's page — no mailbox named, decision D-7 superseded). Other failure → "Couldn't delete your account. Nothing was deleted — please try again." User stays signed in.
+Title "Delete account". Body: "This permanently deletes your Palateful account. It can't be undone." Sections, each sentence a claim with a code path in `decisions/2026-12-11-screen-copy-claims.md` (D-8):
+- *Deleted*: profile, settings and sign-in; every space only you use and what is in it, apart from the file copies; AI chats, imports, favorites, friends and requests, sent invitations, notifications, feedback.
+- *Stays with other people*: shared spaces, with another member as owner; the recipes, notes, photos, list items and cooking history you added, unlinked; meal plans on a shared calendar pass to its owner; others' notifications and activity keep your name; invitations sent to you, including to your email; shared meal plans lose recipes from your solo books.
+- *What we keep*: copies of uploads and deleted recipes' photos in versioned storage, no set deletion date yet (PR #160 pending); unlinked error/perf records and the deletion record, about 30 days; server logs about 30 days, backups about 7; Firebase crash reports with the account ID, 90 days; the sub fingerprint, kept; copies at Auth0/OpenAI/Anthropic under their terms.
+
+A link "Want a copy? Go back and use Export Collection first". A text field "Type DELETE to confirm"; a destructive "Delete my account" button enabled only on an exact `DELETE` and while no request is in flight. Success, or a 401 `ACCOUNT_DELETED` on retry → `endSession(ref, unregisterPushToken: false)`, snackbar "Your account has been deleted.", `go('/login')`. Failures keep the user signed in:
+- 46 → isn't available, nothing was deleted, try later. No fallback link: its only path, `delete_user.py`, does not do what the screen describes (`debug-dlshared1`).
+- 47 → couldn't finish, your data hasn't been deleted, try again.
+- 48 / 49 → nothing was deleted.
+- Anything else (500, timeout) → couldn't confirm whether it was deleted, try again.
 
 ### Data
 
@@ -151,7 +160,7 @@ Title "Delete account". Body: "This permanently deletes your Palateful account. 
 ## Migration plan
 
 1. Migration `deletedids01` adds the table (additive; old code ignores it). Downgrade drops it.
-2. Deploy with `AUTH0_MGMT_*` unset: the guard is live (no tombstones yet, so it refuses nothing), the endpoint answers 503 and the app shows the email fallback. Safe on its own.
+2. Deploy with `AUTH0_MGMT_*` unset: the guard is live (no tombstones yet, so it refuses nothing), the endpoint answers 503 and the app says deletion isn't available and nothing was deleted. Safe on its own.
 3. Leo creates the M2M app, adds the two keys to the `auth0` secret, then adds the two `secrets` lines to the API task definition and deploys; the endpoint becomes live.
 4. Mobile release carrying the screen (version bump owned by that release).
 
