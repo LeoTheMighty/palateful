@@ -19,10 +19,12 @@ import '../../core/services/auth_service.dart';
 import '../../core/services/push_notification_service.dart';
 import '../../providers/theme_mode_provider.dart';
 import '../../core/services/error_reporter.dart';
+import '../../core/shake/shake_host.dart';
 import '../../shared/widgets/error_banner.dart';
 import '../chat/chat_service.dart';
 import 'services/feedback_launcher.dart';
 import 'services/profile_service.dart';
+import 'widgets/shake_switch_tile.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -603,6 +605,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   }
 
   Widget _buildProfileContent(ColorScheme colorScheme, TextTheme textTheme) {
+    // Shake to report: the switch row (FR-11) and the hint (FR-12).
+    final shake = ShakeHost.maybeOf(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -760,7 +764,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           _buildProfileTile(
             icon: Icons.feedback_outlined,
             label: 'Send Feedback',
-            value: 'Tell us what to build or fix',
+            // FR-12: the hint, for a non-admin whom a shake would offer it.
+            value: (shake?.offersFeedback ?? false)
+                ? 'Tell us what to build or fix — or shake your phone on any screen'
+                : 'Tell us what to build or fix',
             onTap: () => FeedbackLauncher.instance.open(
               context,
               trigger: FeedbackTrigger.profile,
@@ -769,6 +776,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
             colorScheme: colorScheme,
             textTheme: textTheme,
           ),
+          if (shake != null && shake.supported) ...[
+            const SizedBox(height: 8),
+            ShakeSwitchTile(settings: shake.settings),
+          ],
 
           const SizedBox(height: 32),
 

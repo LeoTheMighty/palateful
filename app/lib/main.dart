@@ -31,6 +31,7 @@ import 'core/services/jankstats_bridge.dart';
 import 'core/services/metrickit_bridge.dart';
 import 'core/services/perf_flags_service.dart';
 import 'core/shake/shake_host.dart';
+import 'core/shake/shake_settings.dart';
 import 'core/config/environment.dart';
 import 'core/theme/app_theme.dart';
 import 'features/home/recipe_list_view.dart';
@@ -298,6 +299,9 @@ void main() async {
 
   final appearance = await loadSavedAppearance();
   final savedRecipeListView = await loadSavedRecipeListView();
+  // Before the first frame, like the theme: a device that turned shake off
+  // must not listen for even a frame after a restart (FR-11).
+  await getIt<ShakeSettings>().load();
   runApp(
     ProviderScope(
       overrides: [

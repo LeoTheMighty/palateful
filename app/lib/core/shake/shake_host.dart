@@ -12,16 +12,28 @@ import '../services/error_reporter.dart';
 import '../services/perf_flags_service.dart';
 import 'motion_source.dart';
 import 'shake_recognizer.dart';
+import 'shake_settings.dart';
 
-/// PRD FR-8 (with FR-1, FR-2 and FR-4's mute) as one rule: may this app,
-/// right now, listen for motion at all?
+/// PRD FR-1's platform rule: shake exists only in the iOS and Android app
+/// builds. Where this is false there is no shake, no switch (FR-11) and no
+/// hint (FR-12).
+///
+/// [platform] is meant to be `defaultTargetPlatform`, never `dart:io`'s
+/// `Platform`, which does not exist on web and cannot be overridden in a
+/// test. On web `defaultTargetPlatform` reports the browser's OS, so [isWeb]
+/// is checked first.
+bool shakePlatformSupported({
+  required TargetPlatform platform,
+  required bool isWeb,
+}) =>
+    !isWeb &&
+    (platform == TargetPlatform.iOS || platform == TargetPlatform.android);
+
+/// PRD FR-8 (with FR-1, FR-2, FR-4's mute and FR-11's switch) as one rule:
+/// may this app, right now, listen for motion at all?
 ///
 /// Pure, so it can be tested for every platform without a device
-/// (`test/core/shake/shake_eligibility_test.dart`, E-5). [platform] is
-/// meant to be `defaultTargetPlatform`, never `dart:io`'s `Platform`, which
-/// does not exist on web and cannot be overridden in a test. On web
-/// `defaultTargetPlatform` reports the browser's OS, so [isWeb] is checked
-/// first.
+/// (`test/core/shake/shake_eligibility_test.dart`, E-5).
 bool shakeEligible({
   required TargetPlatform platform,
   required bool isWeb,
@@ -30,20 +42,64 @@ bool shakeEligible({
   required bool onboarded,
   required ShakeRing ring,
   required bool isAdmin,
+  required bool switchedOn,
   required bool muted,
   required bool motionAvailable,
   required bool resumed,
 }) {
-  if (isWeb || isE2E) return false;
-  if (platform != TargetPlatform.iOS && platform != TargetPlatform.android) {
+  if (isE2E || !shakePlatformSupported(platform: platform, isWeb: isWeb)) {
     return false;
   }
   return signedIn &&
       onboarded &&
       ring.admits(isAdmin: isAdmin) &&
+      switchedOn &&
       !muted &&
       motionAvailable &&
       resumed;
+}
+
+/// What [ShakeHost] tells the screens under it, for Profile's switch row
+/// (FR-11) and its Send Feedback hint (FR-12). Read with [ShakeHost.maybeOf].
+@immutable
+class ShakeStatus {
+  const ShakeStatus({
+    required this.settings,
+    required this.supported,
+    required this.offersFeedback,
+  });
+
+  /// The device switch the host listens to.
+  final ShakeSettings settings;
+
+  /// FR-1's platform rule ([shakePlatformSupported]). Where false, there is
+  /// no switch to show.
+  final bool supported;
+
+  /// FR-12: shake is eligible for this user in the foreground and they are
+  /// not an admin, so a shake would offer the feedback sheet. Admins get no
+  /// hint.
+  final bool offersFeedback;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShakeStatus &&
+      identical(other.settings, settings) &&
+      other.supported == supported &&
+      other.offersFeedback == offersFeedback;
+
+  @override
+  int get hashCode =>
+      Object.hash(identityHashCode(settings), supported, offersFeedback);
+}
+
+class _ShakeScope extends InheritedWidget {
+  const _ShakeScope({required this.status, required super.child});
+
+  final ShakeStatus status;
+
+  @override
+  bool updateShouldNotify(_ShakeScope oldWidget) => oldWidget.status != status;
 }
 
 /// Opens the feedback sheet for a shake, over [context]'s navigator.
@@ -56,10 +112,11 @@ typedef ShakeFeedbackOpener = Future<void> Function(
 /// It sits in `MaterialApp.router(builder:)`, so it is below the app's
 /// `ScaffoldMessenger` and above the router's navigators. It owns:
 ///
-/// - **Eligibility** ([shakeEligible]), recomputed when auth, the ring or
-///   the app lifecycle changes. The motion subscription follows it: it
-///   exists only while eligible and is cancelled the moment eligibility
-///   ends (FR-2).
+/// - **Eligibility** ([shakeEligible]), recomputed when auth, the ring, the
+///   device switch or the app lifecycle changes. The motion subscription
+///   follows it: it exists only while eligible and is cancelled the moment
+///   eligibility ends (FR-2, FR-11). The screens under it read what it
+///   decided through [ShakeHost.maybeOf] (FR-11's row, FR-12's hint).
 /// - **Suppression** (FR-6): a recognition shows nothing, and is not
 ///   queued, while a text field has focus, a dialog or sheet is topmost on
 ///   any navigator, the prompt or the sheet it opened is up, or another
@@ -86,6 +143,7 @@ class ShakeHost extends StatefulWidget {
     required this.modalOnTop,
     this.auth,
     this.ring,
+    this.settings,
     this.motion,
     this.openFeedback,
     this.isWeb = kIsWeb,
@@ -115,6 +173,10 @@ class ShakeHost extends StatefulWidget {
   /// Defaults to `PerfFlagsService.shakeRing`.
   final ValueListenable<ShakeRing>? ring;
 
+  /// Defaults to the app's [ShakeSettings], which `main` loads before the
+  /// first frame.
+  final ShakeSettings? settings;
+
   /// Defaults to a [MotionSource] held for the life of this widget, which
   /// is the app session: a sensor that errors stays off until the next
   /// cold start (FR-1).
@@ -139,6 +201,12 @@ class ShakeHost extends StatefulWidget {
   /// the session.
   static const ignoredPromptsToMute = 2;
 
+  /// What the nearest host above [context] decided, or null where there is
+  /// none (a screen pumped on its own in a test). Rebuilds [context] when it
+  /// changes.
+  static ShakeStatus? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ShakeScope>()?.status;
+
   @override
   State<ShakeHost> createState() => _ShakeHostState();
 }
@@ -146,7 +214,14 @@ class ShakeHost extends StatefulWidget {
 class _ShakeHostState extends State<ShakeHost> with WidgetsBindingObserver {
   late final AuthService _auth;
   late final ValueListenable<ShakeRing> _ring;
+  late final ShakeSettings _settings;
   late final MotionSource _motion;
+
+  /// Set once `initState` is done; before that, `_sync` may not `setState`.
+  bool _initialized = false;
+
+  /// FR-12's hint condition, as last handed down through [_ShakeScope].
+  bool _offersFeedback = false;
 
   AppLifecycleState? _lifecycle;
   StreamSubscription<MotionSample>? _samples;
@@ -168,6 +243,7 @@ class _ShakeHostState extends State<ShakeHost> with WidgetsBindingObserver {
     super.initState();
     _auth = widget.auth ?? getIt<AuthService>();
     _ring = widget.ring ?? getIt<PerfFlagsService>().shakeRing;
+    _settings = widget.settings ?? getIt<ShakeSettings>();
     _motion = widget.motion ?? MotionSource();
     // An app that resumed before this widget mounted sends no further
     // event, so the current state is read, not waited for.
@@ -175,7 +251,9 @@ class _ShakeHostState extends State<ShakeHost> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _auth.addListener(_sync);
     _ring.addListener(_sync);
+    _settings.addListener(_sync);
     _sync();
+    _initialized = true;
   }
 
   @override
@@ -183,6 +261,7 @@ class _ShakeHostState extends State<ShakeHost> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _auth.removeListener(_sync);
     _ring.removeListener(_sync);
+    _settings.removeListener(_sync);
     _cancel();
     super.dispose();
   }
@@ -193,7 +272,10 @@ class _ShakeHostState extends State<ShakeHost> with WidgetsBindingObserver {
     _sync();
   }
 
-  bool get _eligible => shakeEligible(
+  bool get _eligible =>
+      _eligibleWhen(resumed: _lifecycle == AppLifecycleState.resumed);
+
+  bool _eligibleWhen({required bool resumed}) => shakeEligible(
         platform: defaultTargetPlatform,
         isWeb: widget.isWeb,
         isE2E: widget.isE2E,
@@ -201,9 +283,10 @@ class _ShakeHostState extends State<ShakeHost> with WidgetsBindingObserver {
         onboarded: _auth.hasCompletedOnboarding,
         ring: _ring.value,
         isAdmin: _auth.isAdmin,
+        switchedOn: _settings.value,
         muted: _muted,
         motionAvailable: _motion.available && !_streamEnded,
-        resumed: _lifecycle == AppLifecycleState.resumed,
+        resumed: resumed,
       );
 
   /// Brings the subscription in line with eligibility. Cancelling happens
@@ -212,7 +295,12 @@ class _ShakeHostState extends State<ShakeHost> with WidgetsBindingObserver {
   /// whatever notified us, and a burst of changes subscribes once.
   void _sync() {
     if (!mounted) return;
-    if (!_eligible) {
+    final eligible = _eligible;
+    // The hint describes the screen the user is looking at, which is only
+    // ever seen resumed. Read with the lifecycle, it would flip behind
+    // iOS's Notification Center (`inactive`) and back.
+    _publish(offersFeedback: _eligibleWhen(resumed: true) && !_auth.isAdmin);
+    if (!eligible) {
       _cancel();
       return;
     }
@@ -224,6 +312,18 @@ class _ShakeHostState extends State<ShakeHost> with WidgetsBindingObserver {
       _subscribe();
     });
     SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  /// Rebuilds the scope when FR-12's hint condition changes, so Profile's
+  /// subtitle follows the switch, the ring, the role and the mute.
+  void _publish({required bool offersFeedback}) {
+    if (offersFeedback == _offersFeedback) return;
+    if (_initialized) {
+      setState(() => _offersFeedback = offersFeedback);
+    } else {
+      // From initState: the first build reads the field.
+      _offersFeedback = offersFeedback;
+    }
   }
 
   void _subscribe() {
@@ -357,5 +457,15 @@ class _ShakeHostState extends State<ShakeHost> with WidgetsBindingObserver {
           .open(context, trigger: FeedbackTrigger.shake, route: route);
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => _ShakeScope(
+        status: ShakeStatus(
+          settings: _settings,
+          supported: shakePlatformSupported(
+            platform: defaultTargetPlatform,
+            isWeb: widget.isWeb,
+          ),
+          offersFeedback: _offersFeedback,
+        ),
+        child: widget.child,
+      );
 }
