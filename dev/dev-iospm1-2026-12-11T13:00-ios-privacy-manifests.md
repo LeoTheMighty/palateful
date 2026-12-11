@@ -121,3 +121,13 @@ tightening and a review comment, not a known blocker. It is cheap.
   `tools/stale-pointer-check.py` exit 0 (1514 files, 0 stale); `plutil
   -lint` OK ×2; `plutil -lint project.pbxproj` OK. Coverage gate: YOLO,
   informational. No Dart/API change.
+- 2026-12-11T15:30 — phase 6/7: commit 2cd6ac32 pushed to
+  `origin/feat/dev-iospm1`; PR #157
+  https://github.com/LeoTheMighty/palateful/pull/157 against `main`, hold in
+  the body (Leo merges; this run was told not to). `devx pr-body` rendered
+  with no unresolved placeholders. First probe at 2cd6ac32: `in-progress` —
+  `devx-ci` run 48886815587 and `CI & Deploy` run 48886815534. phase 7.5:
+  tour unavailable — installed devx has no `tour` subcommand (same as
+  ipadf1); fail-soft, PR body carries the unavailable line. This line is the
+  one follow-up commit on the branch; CI re-runs at its sha.
+
