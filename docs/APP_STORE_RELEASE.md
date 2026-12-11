@@ -29,8 +29,8 @@ says what would verify it).
 1. **Neither store lists the app.** Apple lookup for bundle id
    `com.palateful.palateful` returns 0 results; `play.google.com/store/apps/details?id=com.palateful.palateful`
    returns 404 (both checked 2026-12-11).
-2. **iOS is close.** Apple account, App Store Connect record and a working
-   TestFlight pipeline exist. What is missing is store compliance, not plumbing:
+2. **iOS is close.** Apple account, App Store Connect record and a TestFlight
+   pipeline exist (it last reported a build 2026-09-25 — see Q-A3). What is missing is store compliance, not plumbing:
    **in-app account deletion**, a support page, a corrected privacy policy,
    screenshots, and the review forms.
 3. **Android has never produced a build.** No Play Console account is known to
@@ -57,11 +57,11 @@ shorten, so they go first even before any code lands.
 | L1 | **Decide Play account type, then create it.** Personal: $25, government ID, identity verification. Organization: needs a legal entity and a D-U-N-S number, but is **exempt from the 12-tester/14-day gate**. Only worth it if an entity with a D-U-N-S already exists. | Identity, payment, legal entity | Personal: a few days for ID verification. Org: new D-U-N-S can take weeks | 30 min |
 | L2 | **Get a physical Android phone (Android 10+, not rooted).** Google requires new *personal* accounts to verify access to a real device through the Play Console mobile app before publishing. `ANDROID.md` assumes "operator has no Android device". | Device, owner sign-in | Buy/borrow: 1–3 days | 5 min to verify |
 | L3 | **Recruit ≥ 15 Android testers** (to land 12 who stay opted in for 14 days). They need an Android phone and a Google account. Start asking now; installs happen later. | Personal network | 1–2 weeks of asking | 2 h + follow-ups |
-| L4 | **Apple: confirm membership is active and no agreement is pending.** Xcode Cloud reported on every `app/pubspec.yaml` commit through 2026-09-25 and **did not report on `bff0ea2b` (2026-11-25)**, which also changed `pubspec.yaml`. An unsigned updated agreement or a lapsed membership blocks uploads silently. See Q-A1–A3. | Account holder | Minutes, or a renewal | 10 min |
+| L4 | **Apple: confirm membership is active and no agreement is pending.** Xcode Cloud reported on every `app/pubspec.yaml` commit through 2026-09-25 and **did not report on `bff0ea2b` (2026-11-25)**, which also changed `pubspec.yaml`. A pending agreement or lapsed membership is one of six possible causes, and ⚠️ NOT VERIFIED; Q-A3 lists all six and the one screen that tells them apart. See Q-A1–A3. | Account holder | Minutes, or a renewal | 10 min |
 | L5 | **Apple: declare EU Digital Services Act trader status** (App Store Connect → Business). Required for every account; apps without it are not distributed in the EU. A free, no-revenue hobby app is plausibly "non-trader" — Leo's legal call. | Legal declaration | Verification can sit "In Review" for weeks (forum reports) | 10 min |
 | L6 | **Auth0 dashboard:** (a) create a Machine-to-Machine app with `delete:users` on the Management API for in-app deletion ([§3.2](#32-account-deletion--blocks-both-stores)); (b) confirm the `apple` connection is configured with an Apple key (needed for Sign in with Apple and for token revocation); (c) confirm whether a username/password connection exists, for the review demo account. | Dashboard access | — | 30 min |
 | L7 | **Secrets.** Generate the Android upload keystore, create the GCP service account, and paste six GitHub secrets (`ANDROID.md` §4–§7, with the corrections in §8.2). Put the Auth0 M2M secret into prod config. | Secrets | — | 1 h |
-| L8 | **Approve the prod backend deploy** that carries account deletion. Apple tests against prod, so the endpoint must be live before submission. | `production` deploy approval / `bin/prod-deploy` | Same day | 10 min |
+| L8 | **Merge, then confirm, the prod backend deploy** that carries account deletion. Apple tests against prod, so the endpoint must be live before submission. Note: there is **no approval prompt** — merging to `main` deploys unattended (§8.2). | Merge rights; reading prod | Same day | 10 min |
 | L9 | **Create the App Review demo account** in prod, seed it with recipes/meals/a shared book, and keep it alive through review. Both stores ask for credentials (Apple "Sign-in required", Play "App access"). | Prod identity | — | 45 min |
 | L10 | **Fill every store form** — App Privacy label, age rating, App Review contact (needs a phone number), content rights, export compliance on Apple; Data safety, content rating, target audience, ads, app access on Play. Drafts are in §3 and `ANDROID.md`. | Console access | — | Apple ~2 h, Play ~2 h |
 | L11 | **Press the buttons:** push the first `v*.*.*` tag, roll out the closed test, click *Apply for production*, *Submit for Review*, and *Release*. | Console access, tags | — | minutes each |
@@ -91,7 +91,7 @@ in this repo; "Leo" = §1.
 | A3 | Fix the tag pipeline (`mobile-builds.yml` + `Fastfile`) | ❌ Four defects, [§6.2](#62-android--tag--play-internal). One change fixes the worst two: build with `flutter build appbundle --release` instead of Fastlane's raw `gradle` action. | Agent | 0.5 d |
 | A4 | Fix `promote-android.yml` track name + its fictional approval gate | ❌ [§6.3](#63-android--promotion). | Agent | 1 h |
 | A5 | Exact-alarm handling on Android 14+ | ❌ `cook_timer_notification_service.dart:129` schedules with `exactAllowWhileIdle`; `SCHEDULE_EXACT_ALARM` is **denied by default** for fresh installs on Android 14+, and the `catch` at line 134 only `debugPrint`s. Cook-timer notifications will silently not fire for most new Android users. Needs `canScheduleExactNotifications()` + a settings prompt or an inexact fallback. ⚠️ NOT VERIFIED on a device. | Agent | 0.5 d |
-| A6 | iOS: confirm Xcode Cloud still fires | ⚠️ Last status: `c1d17843`, 2026-09-25, success. None on `bff0ea2b`. | Leo (Q-A3) | 10 min |
+| A6 | iOS: confirm Xcode Cloud still fires | ⚠️ NOT VERIFIED. Last status: `c1d17843`, 2026-09-25, success. None on `bff0ea2b`, which does touch `app/pubspec.yaml`. Six possible causes, one screen to separate them (Q-A3). | Leo (Q-A3) | 10 min |
 
 ### Phase B — compliance features (blocks submission on both stores)
 
@@ -312,23 +312,37 @@ script submits for review.
 (`mobile-builds.yml:163-167`); nothing checks that it matches `pubspec.yaml`,
 and nothing bumps either.
 
-**Defects that would fail the first run, even with a green build** (traced in
-source, not run — the build has never been green):
+**Defects that would fail the first run, even with a green build.** The job
+never calls `flutter build`. Its steps, in order: `flutter pub get`
+(`mobile-builds.yml:96-98`) → `flutter analyze` (`:100-104`) → `flutter test`
+(`:106-108`) → `bundle exec fastlane android internal` (`:117-125`), whose
+`gradle(task: "bundle", build_type: "Release", project_dir: "android/")`
+(`app/fastlane/Fastfile:77-87`) runs `android/gradlew bundleRelease` **directly**,
+not through `flutter`. That one fact causes defects 1 and 2.
 
-1. **`gradlew` is not in the repo.** `app/android/.gitignore:4-5` ignores
-   `/gradlew` and `/gradlew.bat`, and `git ls-files app/android` confirms
-   they are not tracked. Flutter generates the wrapper only when it invokes
-   Gradle itself (`flutter_tools/lib/src/android/gradle_utils.dart:227-230`,
-   reached from `flutter build`). The workflow runs only `pub get`, `analyze`
-   and `test` before Fastlane's `gradle` action (`app/fastlane/Fastfile:77-87`),
-   which needs `android/gradlew`. Expected failure: Fastlane cannot find gradlew.
-2. **Every CI AAB would be `versionCode 1`.** `build.gradle.kts:48`
-   reads `flutter.versionCode`. The Flutter Gradle plugin takes it from
-   `local.properties` and defaults to `"1"` (`FlutterPlugin.kt:129-130`).
-   Only `flutter build` writes `flutter.versionCode` there
-   (`gradle_utils.dart:1162-1168`); `flutter pub get` writes only the SDK
-   paths. So the first upload collides with the manual first upload (`92`),
-   and the second CI upload duplicates the first.
+**Measured 2026-12-11** on a clean copy of `origin/main`'s `app/` (`git archive`,
+then `flutter pub get`, Flutter 3.41.7): exit 0, **no `android/gradlew`**, and
+`android/local.properties` holds only `sdk.dir` and `flutter.sdk` — no
+`flutter.versionCode`, no `flutter.versionName`.
+
+1. **`gradlew` is not in the repo, and nothing in the job creates it.**
+   `app/android/.gitignore:4-5` ignores `/gradlew` and `/gradlew.bat`;
+   `git ls-files app/android` confirms neither (nor `gradle-wrapper.jar`) is
+   tracked. `flutter build` *does* regenerate the wrapper — but only on its
+   Gradle-invoking paths: `injectGradleWrapperIfNeeded` runs from
+   `GradleUtils.getExecutable` (`flutter_tools/lib/src/android/gradle_utils.dart:227-230`),
+   whose only callers are `buildGradleApp`, `buildGradleAar` and
+   `getBuildVariants` in `android/gradle.dart`. `pub get`, `analyze` and `test`
+   reach none of them (measured above for `pub get`). Expected failure:
+   Fastlane's `gradle` action cannot find `android/gradlew` (⚠️ the exact
+   Fastlane error text is NOT VERIFIED — Fastlane is not installed here).
+2. **Even with a wrapper, every CI AAB would be `versionCode 1`.**
+   `build.gradle.kts:48` reads `flutter.versionCode`; the Flutter Gradle
+   plugin takes it from `local.properties` and defaults to `"1"`
+   (`FlutterPlugin.kt:129-130`). Only `flutter build` writes it there
+   (`gradle_utils.dart:1162-1168`, called from `buildGradleApp`). So the first
+   CI upload collides with the manual first upload (`92`), and the second CI
+   upload duplicates the first.
    **Fix for 1 and 2 together:** build with `flutter build appbundle --release`,
    sign via a `key.properties` written from the secrets (the form
    `build.gradle.kts:52-63` already reads), and give Fastlane the `aab:` path
@@ -365,7 +379,8 @@ and Crashlytics symbol upload. A2 covers both.
   `production` with **no protection rules**, and `MANUAL.md` § "Re-check the
   `production` environment before adding any reviewer to it" explains why
   adding one would break `deploy-freshness`. Today, anyone with write access
-  can promote to production in one click. Use a separate environment
+  can promote to production in one click. The same false claim covers every
+  backend deploy (`ci.yml:8-10`, `force-deploy.yml:11-13` — §8.2). Use a separate environment
   (e.g. `play-production`) with Leo as the required reviewer.
 - The lane promotes "the latest AAB on the source track" with no
   `version_code`. Pin it.
@@ -469,6 +484,25 @@ Apply these before following it.
 | §17 (line 718) | Testers go on the **Internal** testing track "so the 14-day gate starts accruing". Internal testing does not count; the gate needs a **closed** test | Closed track (F4) |
 | §18 | Tag → internal "within ~10 minutes" | Will fail as written (§6.2) |
 | §20 (line 950) | "GitHub prompts for `production` environment approval" | It does not (§6.3) |
+
+**The same false gate is claimed outside `ANDROID.md`, and there it covers
+every backend deploy.** `gh api repos/LeoTheMighty/palateful/environments/production`
+returns `"protection_rules": []` (re-read 2026-12-11). These sentences are
+therefore false, and have been for every deploy the repo has run:
+
+| Where | Claim (verbatim) | Reality |
+|---|---|---|
+| `.github/workflows/ci.yml:8-10` | "every deploy-touching job sets `environment: production`, so GitHub's required-reviewer gate on that environment applies — nothing reaches AWS without approval." | The five deploy jobs (`deploy-web` :586, `deploy-images` :745, `terraform-prod` :798, `run-migrator` :953, `deploy-services` :1022) run on every push to `main` once CI passes, with no approval |
+| `.github/workflows/force-deploy.yml:11-13` | "Every deploy-touching job sets environment: production, so GitHub's required-reviewer approval gate applies to each one — nothing reaches AWS without human approval." | Same |
+| `.github/workflows/promote-android.yml:13-15` | "Gated by `environment: production` — GitHub prompts for reviewer approval" | Same |
+| `docs/DEPLOYMENT.md:14-16, 23` | Deploy is `.github/workflows/deploy.yml`, "gated by manual approval in the GitHub 'production' environment"; "approve in GitHub when prompted" | `deploy.yml` does not exist (deploy jobs live in `ci.yml`); there is no prompt |
+
+A comment asserting a gate that does not exist is worse than no comment: it is
+what a reader checks *instead of* the environment. The fix is not simply
+adding a reviewer to `production` — `MANUAL.md` § "Re-check the `production`
+environment before adding any reviewer to it" explains that would stall
+`deploy-freshness`. Either give deploys their own gated environment, or
+correct the four comments to say deploys are unattended. Leo's call.
 | `play-store-assets/README.md` | Calls the store-listing section "Section 12"; it is §13 | Cosmetic |
 
 The other `ANDROID.md` content — the keystore commands, IARC answer key,
@@ -483,7 +517,18 @@ Leo, these are reads, not actions. Each one changes the plan.
 **Apple / App Store Connect**
 - **Q-A1** Membership: active? Renewal date? Individual or organization (this decides the seller name shown on the store)? → developer.apple.com/account → Membership.
 - **Q-A2** Any agreement waiting for acceptance? → App Store Connect → Business.
-- **Q-A3** Did Xcode Cloud start a build for `bff0ea2b` (2026-11-25)? If not: is the workflow disabled, out of compute hours, or blocked by Q-A2? → ASC → Xcode Cloud → Builds.
+- **Q-A3** Why is there no Xcode Cloud status on `bff0ea2b` (2026-11-25)? ⚠️ NOT VERIFIED — the silence is consistent with at least six causes, and they lead to different fixes. What *is* verified: `bff0ea2b` does change `app/pubspec.yaml` (GitHub's commit API lists it among the 53 files; the diff adds `sensors_plus`), so under the start condition DEPLOYMENT.md recorded on 2026-09-20 it should have fired. It has 0 commit statuses and only `github-actions` check-runs.
+
+  | Cause | What it means |
+  |---|---|
+  | Start condition changed in ASC since 2026-09-20 | Nothing is broken; the rule moved |
+  | Workflow disabled | Re-enable it |
+  | GitHub repository connection dropped / app access revoked | Reconnect in ASC → Xcode Cloud → Settings |
+  | Build ran, but status reporting to GitHub broke | Builds may be fine; only the signal is gone |
+  | Pending agreement or lapsed membership (Q-A1/A2) | Blocks builds and uploads |
+  | Monthly compute hours exhausted | Waits for the reset |
+
+  **One glance to tell them apart:** App Store Connect → Xcode Cloud → **Builds**. If a build for `bff0ea2b` is listed, it is the status-reporting cause (read its result there). If none is listed, open the workflow: the *Start Conditions* panel and an enable toggle are on that screen; an agreement or membership problem shows as a banner across the top of App Store Connect; the repository connection and usage are under Xcode Cloud → *Settings*. **Why it is near-term:** the `andbld1` merge edits `app/pubspec.yaml` (`flutter_timezone`), so whether that merge fires a build is the next real test.
 - **Q-A4** Highest TestFlight build number, and does Xcode Cloud override `CFBundleVersion` with its own number? → ASC → TestFlight; Xcode Cloud → Settings.
 - **Q-A5** App record name (is "Palateful" reserved?), primary language, SKU.
 - **Q-A6** Auth0 `apple` connection configured with a Sign in with Apple key? Does deleting an Auth0 user revoke Apple tokens? → Auth0 dashboard.
@@ -521,8 +566,8 @@ review is a range, because review time is Apple's and Google's.
 **Leo's hands-on time** end to end: roughly 12–16 hours spread over 6–8 weeks,
 most of it in console forms, screenshots and tester follow-up.
 
-**What would move the dates most:** (1) a pending Apple agreement or lapsed
-membership (Q-A1/A2) — quick to fix once known, invisible until checked;
+**What would move the dates most:** (1) whatever silenced Xcode Cloud (Q-A3) —
+most of its six causes are quick to fix once known, and all are invisible until checked;
 (2) the Play account type — an existing organization with a D-U-N-S removes
 the 14-day gate entirely; (3) account deletion slipping, since both stores
 wait on it.
