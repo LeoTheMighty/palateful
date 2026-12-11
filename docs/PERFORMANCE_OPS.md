@@ -406,6 +406,12 @@ first, then the server.
 - Endpoint: `services/api/src/api/v1/flags/get_perf_flags.py`
 - Feedback context: `services/api/src/api/v1/user/create_user_feedback.py` (`FeedbackContext.trigger`)
 - Tests: `services/api/tests/test_shake_flags_and_trigger.py` (E-6)
+- Client (shk104): `app/lib/core/services/perf_flags_service.dart`
+  (`PerfFlagsService.shakeRing`; the last value is stored under the
+  SharedPreferences key `shake_report_ring`). The flags fetch opts out of
+  request dedup, so a refresh always reaches the server rather than joining
+  an earlier, abandoned request. The listener is
+  `app/lib/core/shake/shake_host.dart`.
 
 ---
 

@@ -40,6 +40,9 @@ class _StaticFlags implements PerfFlagsService {
   Future<void> initialize() async {}
   @override
   void dispose() {}
+
+  @override
+  final ValueNotifier<ShakeRing> shakeRing = ValueNotifier(ShakeRing.admins);
 }
 
 ClientLatencyIngest _ingestFor(_StubAdapter adapter) {

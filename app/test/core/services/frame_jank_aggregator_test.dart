@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/services/client_latency_ingest.dart';
 import 'package:palateful/core/services/frame_jank_aggregator.dart';
@@ -40,6 +41,9 @@ class _StaticFlags implements PerfFlagsService {
   Future<void> initialize() async {}
   @override
   void dispose() {}
+
+  @override
+  final ValueNotifier<ShakeRing> shakeRing = ValueNotifier(ShakeRing.admins);
 }
 
 ClientLatencyIngest _ingestFor(_StubAdapter adapter) {
