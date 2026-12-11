@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	Privacy manifest for the Runner (app) target. iospm1, 2026-12-11.
+
+	Runner's own sources (AppDelegate.swift, MetricKitReceiver.swift, the
+	bridging header) were searched for every required-reason API category:
+	user defaults, file timestamp, disk space, system boot time, active
+	keyboards. None found.
+
+	The built Runner executable nevertheless references NSUserDefaults
+	standardUserDefaults (nm -u / strings on build/ios/iphoneos/Runner.app/
+	Runner), because two CocoaPods plugins are static frameworks linked into
+	it: firebase_messaging (FLTFirebaseMessagingPlugin.m) and
+	permission_handler_apple (LocationPermissionStrategy.m). Apple attributes
+	required-reason API use per binary ("in the Runner file"), and
+	firebase_messaging 15.2.10's own manifest never reaches the bundle under
+	CocoaPods (its podspec resource_bundles path does not exist in the pod;
+	the built firebase_messaging_Privacy.bundle holds only Info.plist). So
+	CA92.1 (user defaults private to the app) is declared here for the Runner
+	executable. See debug/plgpm1 for the plugin-side gaps.
+
+	Flutter.framework and the dynamic plugin frameworks ship their own
+	manifests inside their own bundles and are not duplicated here.
+	NSPrivacyCollectedDataTypes is deliberately absent: App Store Connect's
+	App Privacy form is the authoritative list (aslist).
+	-->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

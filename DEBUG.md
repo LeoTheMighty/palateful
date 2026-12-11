@@ -71,6 +71,11 @@ Conventions: `[ ]` ready · `[/]` in-progress · `[-]` blocked · `[x]` done. St
 
 - [ ] `debug/debug-ttlflk1-2026-12-11T14:40-provider-ttl-test-wall-clock-flake.md` — `provider_ttl_test.dart` "timer fires revalidate on every maxAge interval" flakes under load: real 20 ms timer + wall-clock 80 ms wait got 1 tick instead of ≥3 during a full suite run (2026-12-11, ipadf1 worktree); green on isolated re-run. Status: ready. From: ipadf1 phase 5.
 
+## Found during iospm1 (2026-12-11)
+
+- [ ] `debug/debug-shgen1-2026-12-11T15:10-share-extension-generator-drift.md` — `app/ios/scripts/add_share_extension.rb` re-run writes `IPHONEOS_DEPLOYMENT_TARGET = 14.0` for PalatefulShare (pbxproj and Podfile floor are 15.0 since iosdt1) and omits `FailureNotifier.swift` from `SOURCE_FILES`; proven on a scratch copy. Status: ready. From: iospm1 phase 4 (noticed, not fixed — pbxproj-owning PR kept to scope).
+- [ ] `debug/debug-plgpm1-2026-12-11T15:10-plugins-without-privacy-manifests.md` — in the built `Runner.app`, `home_widget` 0.7.0+1, `live_activities` 2.4.7, `receive_sharing_intent` 1.8.1 (all `UserDefaults(suiteName:)`) and `FirebasePerformance`/`FirebaseSessions` (`standardUserDefaults`) are dynamic frameworks with no `PrivacyInfo.xcprivacy`; `firebase_messaging` 15.2.10's manifest never reaches its resource bundle under CocoaPods. The app manifest cannot cover another binary. Status: ready. From: iospm1 phase 3.
+
 ## Found during /devx pvpol1 (2026-12-11)
 
 - [ ] `debug/debug-fbpurl1-2026-12-11T19:30-firebase-performance-gets-unredacted-urls.md` — Firebase Performance receives the full request URL (`options.uri.toString()`, `firebase_http_metric_interceptor.dart:49`), including search text and record ids; Palateful's own samples are templated. Privacy policy v1.1 discloses it; the fix narrows it (mobile release). Status: ready. From: pvpol1.
