@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../services/client_latency_ingest.dart';
 import '../services/error_reporter.dart';
 import '../services/perf_navigator_observer.dart';
+import '../shake/modal_route_tracker.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_welcome_screen.dart';
@@ -83,10 +84,19 @@ final _profileNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'profile');
 /// App router configuration - lazily initialized
 GoRouter? _router;
 
+/// Whether a dialog or sheet is topmost on any of the router's navigators
+/// (shake-to-report FR-6). Built with the router: [appRouter] gives each
+/// navigator its own observer from it, and [resetRouter] drops it along
+/// with the router, so it never asks a disposed navigator.
+ModalRouteTracker get modalRouteTracker =>
+    _modalRouteTracker ??= ModalRouteTracker();
+ModalRouteTracker? _modalRouteTracker;
+
 /// Reset the router singleton (useful for hot restart in debug mode).
 void resetRouter() {
   _router?.dispose();
   _router = null;
+  _modalRouteTracker = null;
   // Static, so it survives between tests and between hot restarts: a
   // leftover pending link would redirect the next boot somewhere nobody
   // asked for.
@@ -245,7 +255,11 @@ GoRouter get appRouter {
     // mobile — which is the correct behaviour on both. Nothing else here
     // depended on starting at '/login': the `redirect` below sends an
     // unauthenticated user there from wherever they land.
-    observers: [CrashlyticsNavObserver(), _newPerfObserver()],
+    observers: [
+      CrashlyticsNavObserver(),
+      _newPerfObserver(),
+      modalRouteTracker.observer(),
+    ],
     refreshListenable: getIt<AuthService>(),
     redirect: (context, state) {
       final authService = getIt<AuthService>();
@@ -728,7 +742,7 @@ GoRouter get appRouter {
           // Home tab (index 0)
           StatefulShellBranch(
             navigatorKey: _homeNavigatorKey,
-            observers: [_newPerfObserver()],
+            observers: [_newPerfObserver(), modalRouteTracker.observer()],
             routes: [
               GoRoute(
                 path: '/',
@@ -762,7 +776,7 @@ GoRouter get appRouter {
           // Cart tab (index 1)
           StatefulShellBranch(
             navigatorKey: _cartNavigatorKey,
-            observers: [_newPerfObserver()],
+            observers: [_newPerfObserver(), modalRouteTracker.observer()],
             routes: [
               GoRoute(
                 path: '/cart',
@@ -780,7 +794,7 @@ GoRouter get appRouter {
           // Activity tab (index 2)
           StatefulShellBranch(
             navigatorKey: _activityNavigatorKey,
-            observers: [_newPerfObserver()],
+            observers: [_newPerfObserver(), modalRouteTracker.observer()],
             routes: [
               GoRoute(
                 path: '/activity',
@@ -817,7 +831,7 @@ GoRouter get appRouter {
           // Calendar tab (index 3)
           StatefulShellBranch(
             navigatorKey: _calendarNavigatorKey,
-            observers: [_newPerfObserver()],
+            observers: [_newPerfObserver(), modalRouteTracker.observer()],
             routes: [
               GoRoute(
                 path: '/calendar',
@@ -839,7 +853,7 @@ GoRouter get appRouter {
           // Profile tab (index 4)
           StatefulShellBranch(
             navigatorKey: _profileNavigatorKey,
-            observers: [_newPerfObserver()],
+            observers: [_newPerfObserver(), modalRouteTracker.observer()],
             routes: [
               GoRoute(
                 path: '/profile',

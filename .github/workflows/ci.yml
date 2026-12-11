@@ -446,6 +446,23 @@ jobs:
         working-directory: app
         run: flutter test
 
+      # shake-to-report P0 evals (plan f89791, phase 4). They live outside
+      # app/ so they were not collected while RED; each boots the real app
+      # and drives it through sensors_plus's channel. Exit 0 GREEN, 1 RED, 3
+      # the eval itself is broken or edited (pinned by sha256) — a 3 is
+      # `devx revise`, never a softened assertion.
+      - name: Shake-to-report eval E-1 — a deliberate shake opens feedback
+        working-directory: _devx/workstreams
+        run: bash run-eval.sh shake-to-report/evals/E-1_user_path.sh
+
+      - name: Shake-to-report eval E-2 — everyday motion never prompts
+        working-directory: _devx/workstreams
+        run: bash run-eval.sh shake-to-report/evals/E-2_everyday_motion.sh
+
+      - name: Shake-to-report eval E-3 — a shake never interrupts
+        working-directory: _devx/workstreams
+        run: bash run-eval.sh shake-to-report/evals/E-3_no_interruption.sh
+
       # ─── ptd-4.5 / ptd-5 / ptd-8 — perf audit guards ─────────────────
       #
       # Order of execution:

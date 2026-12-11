@@ -30,6 +30,7 @@ import 'core/services/firebase_http_metric_interceptor.dart';
 import 'core/services/jankstats_bridge.dart';
 import 'core/services/metrickit_bridge.dart';
 import 'core/services/perf_flags_service.dart';
+import 'core/shake/shake_host.dart';
 import 'core/config/environment.dart';
 import 'core/theme/app_theme.dart';
 import 'features/home/recipe_list_view.dart';
@@ -418,6 +419,10 @@ class _PalatefulAppState extends ConsumerState<PalatefulApp>
   ShareIntentHandler? _shareHandler;
   VoidCallback? _authListener;
 
+  /// The app's messenger, so the shake prompt can show on whatever
+  /// `Scaffold` is current from above the router.
+  final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
   @override
   void initState() {
     super.initState();
@@ -573,11 +578,18 @@ class _PalatefulAppState extends ConsumerState<PalatefulApp>
       darkTheme: AppTheme.dark(fontStyle),
       themeMode: themeMode,
       routerConfig: appRouter,
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
+      // Shake to report sits above every route, outside the perf overlay.
       // ptd-1: debug-only overlay listing recent HTTP requests.
       // Returns child unwrapped in release — zero cost off-debug.
-      builder: (context, child) =>
-          PerfOverlay(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => ShakeHost(
+        messengerKey: _scaffoldMessengerKey,
+        navigatorKey: rootNavigatorKey,
+        location: () => appRouter.routerDelegate.currentConfiguration.uri.path,
+        modalOnTop: () => modalRouteTracker.modalOnTop,
+        child: PerfOverlay(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }
