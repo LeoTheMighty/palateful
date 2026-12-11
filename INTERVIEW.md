@@ -19,7 +19,7 @@ Every page (`/privacy`, `/support`, `/terms`) and the App Store support contact 
 **Options:** keep `leonid@ac93.org` / create an alias (e.g. `support@palateful.app`) that forwards to you.
 **Recommendation:** an alias. It is public for the life of the listing, and it can be re-routed without republishing anything.
 
-- [ ] Pick one before `stweb1` merges.
+- [x] Pick one before `stweb1` merges. — **Leo, 2026-12-11: alias `support@palateful.app`.** `stweb1` switches the pages and the `ANDROID.md` pin. palateful.app had no MX records (`dig MX`, 2026-12-11), so the alias bounces until Email Routing is on: see `MANUAL.md`.
 
 ## (imported from BUGS.md) RDS Performance Insights — keep paying or switch off? Decide before 2026-10-08
 
