@@ -6,6 +6,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/services/api_client.dart';
+import '../../../core/services/error_reporter.dart';
 import '../../../core/state/mutation_bus.dart';
 
 /// WebSocket connection state.
@@ -93,7 +94,17 @@ class RecipeBookSyncService {
 
       _updateState(RecipeBookWebSocketState.connected);
       _startPingTimer();
-    } catch (e) {
+    } catch (e, st) {
+      // Mirrors ShoppingCartService._doConnect. The error state alone told
+      // the UI, never us: a connect that throws every time (a bad ws base
+      // URL) retried forever with nothing in Crashlytics or error_logs.
+      ErrorReporter.report(
+        e,
+        st,
+        area: 'recipe_books.websocket',
+        operation: 'connect',
+        extras: {'book_id': _currentBookId},
+      );
       _updateState(RecipeBookWebSocketState.error);
       _scheduleReconnect();
     }
@@ -153,8 +164,19 @@ class RecipeBookSyncService {
           // Keepalive response — no-op
           break;
       }
-    } catch (e) {
-      // Ignore malformed messages
+    } catch (e, st) {
+      // Drop the frame — one bad frame must not take down the socket — but
+      // report it. This block covers more than malformed JSON: the casts,
+      // the stream adds and the MutationBus emit are all inside it, so a
+      // server payload change would stop realtime recipe sync for every
+      // user with nothing to show for it.
+      ErrorReporter.report(
+        e,
+        st,
+        area: 'recipe_books.websocket',
+        operation: 'message',
+        extras: {'book_id': _currentBookId},
+      );
     }
   }
 

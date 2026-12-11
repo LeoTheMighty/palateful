@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/services/api_client.dart';
+import 'package:palateful/core/services/error_reporter.dart';
 import 'package:palateful/features/recipe_books/services/recipe_book_sync_service.dart';
 
 /// Minimal stub — only provides the wsBaseUrl and authToken needed by the service.
@@ -13,7 +14,57 @@ class _StubApiClient extends Fake implements ApiClient {
   String? get authToken => 'test-token';
 }
 
+/// A ws base URL that makes `Uri.parse` throw, so `_doConnect`'s catch runs.
+class _BadUrlApiClient extends Fake implements ApiClient {
+  @override
+  String get wsBaseUrl => 'ws://[';
+
+  @override
+  String? get authToken => 'test-token';
+}
+
 void main() {
+  group('RecipeBookSyncService reports what its catches drop', () {
+    late List<String> reports;
+
+    setUp(() {
+      reports = [];
+      ErrorReporter.testReportHook = (
+        error,
+        stack, {
+        area,
+        operation,
+        extras,
+        fatal = false,
+      }) {
+        reports.add('$area/$operation book=${extras?['book_id']}');
+      };
+    });
+
+    tearDown(() => ErrorReporter.testReportHook = null);
+
+    test('a malformed message is reported, not swallowed', () {
+      final service = RecipeBookSyncService(apiClient: _StubApiClient());
+      addTearDown(service.dispose);
+
+      service.handleMessageForTest('not valid json {{{');
+
+      expect(reports, ['recipe_books.websocket/message book=null']);
+    });
+
+    test('a connect that throws is reported, and the state goes to error',
+        () {
+      final service = RecipeBookSyncService(apiClient: _BadUrlApiClient());
+      // dispose() cancels the reconnect timer the catch schedules.
+      addTearDown(service.dispose);
+
+      service.connectWebSocket('book-1');
+
+      expect(service.connectionState, RecipeBookWebSocketState.error);
+      expect(reports, ['recipe_books.websocket/connect book=book-1']);
+    });
+  });
+
   group('RecipeBookWebSocketState', () {
     test('enum has 4 values', () {
       expect(RecipeBookWebSocketState.values, hasLength(4));

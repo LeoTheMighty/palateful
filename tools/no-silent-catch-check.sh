@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # rp-5 — CI guard against silent catch blocks.
 #
-# Two sections:
-#   1. feature services (`app/lib/features/**/services/*.dart`) — the
-#      original rp-5 allowlist guard, unchanged.
+# Two sections, one scanner — tools/silent_catch_scan.py, which walks each
+# catch body's own braces:
+#   1. feature services (every .dart under `app/lib/features/**/services/`)
+#      — the original rp-5 guard: an offender must be allowlisted by
+#      file:lineno in tools/silent-catch-allowlist.txt.
 #   2. `app/lib/core/**` (G12, authrep1) — a shrink-only ratchet against
 #      tools/silent-catch-core-baseline.txt. Core is where the auth path
 #      lives, so the guard could not see the file that swallowed most.
 #
-# Rationale: every catch-block in a `*Service.dart` file under
-# `app/lib/features/**/services/*.dart` must either
+# Rationale: every catch block in those files must either
 #   - rethrow / throw — surface the failure to the UI, OR
 #   - call `showMutationFailureSnackbar(` — centralize the user-facing
 #     copy (epic Design Principle #6), OR
@@ -18,98 +19,36 @@
 #   - call `ErrorReporter.report(` / `ErrorReporter.reportPreAuth(` —
 #     logged to Crashlytics (and, for report, the server mirror), OR
 #   - appear in `tools/silent-catch-allowlist.txt` (file:lineno:rationale).
+# The call must sit in the catch's OWN body: one in a comment, a string, a
+# nested catch or the next function does not count. The token list lives
+# in the scanner (SAFE_TOKEN); this file deliberately has none of its own.
 #
-# Shell-script v1 (vs. custom_lint): <2h to set up, easy to debug on CI
-# failures, runs in <1s across ~50 service files. Revisit if the
-# allowlist grows past ~20 entries.
+# Section 1 used to take the 40 lines after each catch header and accept a
+# token anywhere in them, so a swallow passed whenever a NEIGHBOURING catch
+# or function reported — on shk102 it missed 2 of feedback_launcher.dart's
+# 3 catches. Its header regex also never matched an inline
+# `try { … } catch`, a `catch` on its own line, `on Foo {` without a
+# binding, or a prefixed type (`on http.ClientException catch`). The
+# self-test's "guard, end to end" cases run THIS file against planted
+# services, so neither can come back quietly.
 #
-# Portable: uses plain POSIX-ish shell; no ripgrep, no bash-4 associative
-# arrays (macOS default bash is 3.x).
+# Portable: bash 3 (macOS default) — no associative arrays, no ripgrep.
 #
 # Exit codes:
 #   0 — clean
-#   1 — offending catch-block found, or a core file off its baseline
-#       (full list printed to stderr)
-#   2 — tooling error (missing allowlist / baseline / scanner)
+#   1 — an unlisted silent catch, an allowlist entry that no longer marks
+#       one, or a core file off its baseline (full list printed to stderr)
+#   2 — tooling error (missing or malformed allowlist / baseline, missing
+#       scanner, or a scan that saw too few files to be looking)
 
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP_LIB="$ROOT/app/lib/features"
 ALLOWLIST="$ROOT/tools/silent-catch-allowlist.txt"
+SCANNER="$ROOT/tools/silent_catch_scan.py"
 
 if [ ! -f "$ALLOWLIST" ]; then
   echo "no-silent-catch-check: allowlist $ALLOWLIST not found" >&2
-  exit 2
-fi
-
-# Token pattern: the union of acceptable recovery paths.
-SAFE_TOKENS='(rethrow|[^a-zA-Z_]throw |showMutationFailureSnackbar\(|emitMutation\(|ErrorReporter\.report\(|ErrorReporter\.reportPreAuth\()'
-
-# Materialize the allowlist as a plain `file:lineno` set, one per line.
-# We compare full paths in the `is-allowed` check below.
-ALLOW_SET="$(mktemp)"
-trap 'rm -f "$ALLOW_SET"' EXIT
-
-while IFS=: read -r alist_file alist_line _rest; do
-  case "$alist_file" in
-    ''|'#'*) continue ;;
-  esac
-  case "$alist_file" in
-    /*) printf '%s:%s\n' "$alist_file" "$alist_line" >> "$ALLOW_SET" ;;
-     *) printf '%s:%s\n' "$ROOT/$alist_file" "$alist_line" >> "$ALLOW_SET" ;;
-  esac
-done < "$ALLOWLIST"
-
-violations=""
-scanned=0
-
-# Iterate service files. `find … -print0 | while read -d ''` is
-# portable across macOS and GNU find.
-while IFS= read -r -d '' file; do
-  scanned=$((scanned + 1))
-
-  # Find every catch-block header. Bash 3 doesn't support associative
-  # arrays, so we iterate line-by-line.
-  while IFS=: read -r lineno _match; do
-    [ -z "$lineno" ] && continue
-
-    # Pull 40 lines starting at this catch-block header.
-    end=$((lineno + 40))
-    window="$(sed -n "${lineno},${end}p" "$file")"
-    if echo "$window" | grep -E -q "$SAFE_TOKENS"; then
-      continue
-    fi
-
-    # Allowlisted?
-    if grep -Fxq "$file:$lineno" "$ALLOW_SET"; then
-      continue
-    fi
-
-    violations="${violations}${file}:${lineno}"$'\n'
-  done < <(grep -nE '^[[:space:]]*\}[[:space:]]*(on[[:space:]]+[A-Z][A-Za-z0-9_]*[[:space:]]+)?catch[[:space:]]*\(' "$file" 2>/dev/null || true)
-done < <(find "$APP_LIB" -type f -name '*.dart' -path '*/services/*' -print0)
-
-# ---------------------------------------------------------------------
-# Section 2 — app/lib/core/** + auth screens + main.dart ratchet (G12).
-#
-# Uses tools/silent_catch_scan.py, which matches the catch block's own
-# braces instead of taking a fixed line window. The window in section 1
-# accepts a safe token from a *neighbouring* function: measured on
-# app/lib/features/shopping_cart/services/shopping_cart_service.dart:358,
-# a pure debugPrint swallow that passes on an ErrorReporter.report( 30
-# lines below it, inside _handleError. Section 1 keeps the window for now
-# (tightening it turns existing passes into failures, which is its own
-# item — see TEST.md); core starts strict.
-# ---------------------------------------------------------------------
-# Overridable so the self-test can drive the guard against a fixture
-# baseline instead of copying over the tracked file (which a Ctrl-C or a CI
-# timeout mid-run would leave perturbed).
-CORE_BASELINE="${SILENT_CATCH_CORE_BASELINE:-$ROOT/tools/silent-catch-core-baseline.txt}"
-SCANNER="$ROOT/tools/silent_catch_scan.py"
-
-if [ ! -f "$CORE_BASELINE" ]; then
-  echo "no-silent-catch-check: core baseline $CORE_BASELINE not found" >&2
   exit 2
 fi
 if [ ! -f "$SCANNER" ]; then
@@ -117,8 +56,116 @@ if [ ! -f "$SCANNER" ]; then
   exit 2
 fi
 
+ALLOW_SET="$(mktemp)"
+FEATURE_ACTUAL="$(mktemp)"
 CORE_ACTUAL="$(mktemp)"
-trap 'rm -f "$ALLOW_SET" "$CORE_ACTUAL"' EXIT
+trap 'rm -f "$ALLOW_SET" "$FEATURE_ACTUAL" "$CORE_ACTUAL"' EXIT
+
+# ---------------------------------------------------------------------
+# Section 1 — feature services (rp-5).
+# ---------------------------------------------------------------------
+
+# The allowlist as a set of `relative/path.dart:lineno`, one per line.
+#
+# Split at the FIRST `.dart:`, never `IFS=:`. A path may hold a colon (spec
+# filenames carry `T18:00`) and a rationale often does (`see ci.yml:748`);
+# every scanned file ends in `.dart`, so the first `.dart:` closes the path
+# whatever either side contains. A row with no line number or an empty
+# rationale is a tooling error, not a pass: an unexplained exemption is the
+# thing this file exists to refuse.
+allow_malformed=""
+while IFS= read -r arow || [ -n "$arow" ]; do
+  arow="${arow#"${arow%%[![:space:]]*}"}"
+  case "$arow" in ''|'#'*) continue ;; esac
+  case "$arow" in
+    *.dart:*:*) ;;
+    *) allow_malformed="${allow_malformed}  ${arow}"$'\n'; continue ;;
+  esac
+  afile="${arow%%.dart:*}.dart"
+  arest="${arow#"$afile":}"
+  aline="${arest%%:*}"
+  awhy="${arest#*:}"
+  case "$aline" in
+    ''|*[!0-9]*) allow_malformed="${allow_malformed}  ${arow}"$'\n'; continue ;;
+  esac
+  case "$awhy" in
+    *[![:space:]]*) ;;
+    *) allow_malformed="${allow_malformed}  ${arow}"$'\n'; continue ;;
+  esac
+  printf '%s:%s\n' "${afile#"$ROOT"/}" "$aline" >> "$ALLOW_SET"
+done < "$ALLOWLIST"
+
+if [ -n "$allow_malformed" ]; then
+  echo "no-silent-catch-check: malformed row(s) in $ALLOWLIST:" >&2
+  printf '%s' "$allow_malformed" >&2
+  echo "Every row must be 'path.dart:lineno:rationale', the rationale saying" >&2
+  echo "why swallowing that exception is safe." >&2
+  exit 2
+fi
+
+# The file set, as `--file` arguments in "$@" (bash 3 has no safe empty
+# array under `set -u`; "$@" is exempt). Found relative to the root:
+# matching `*/services/*` on an ABSOLUTE path would pull in every feature
+# file for a checkout that happens to live under a `services` directory.
+scanned=0
+set --
+while IFS= read -r -d '' rel; do
+  set -- "$@" --file "$rel"
+  scanned=$((scanned + 1))
+done < <(cd "$ROOT" && find app/lib/features -type f -name '*.dart' \
+           -path '*/services/*' -print0 2>/dev/null)
+
+# A scan that silently sees nothing passes exactly as loudly as one that
+# sees everything — and before this floor existed, a moved features tree
+# made section 1 pass on zero files. 15 feature service files today; 10
+# catches a wrong root or a moved tree, not an ordinary deletion.
+FEATURE_MIN_FILES=10
+if [ "$scanned" -lt "$FEATURE_MIN_FILES" ]; then
+  echo "no-silent-catch-check: scanned only $scanned feature service file(s)," \
+       "expected at least $FEATURE_MIN_FILES — the guard is not seeing the" \
+       "tree it thinks it is (moved app/lib/features?)" >&2
+  exit 2
+fi
+
+if ! python3 "$SCANNER" --root "$ROOT" "$@" > "$FEATURE_ACTUAL"; then
+  echo "no-silent-catch-check: feature-services scanner failed" >&2
+  exit 2
+fi
+
+violations=""
+while IFS= read -r hit || [ -n "$hit" ]; do
+  [ -z "$hit" ] && continue
+  grep -Fxq -- "$hit" "$ALLOW_SET" && continue
+  violations="${violations}  ${hit}"$'\n'
+done < "$FEATURE_ACTUAL"
+
+# An allowlist entry exempts a LINE, not a catch. Once the catch it named is
+# fixed, deleted or moved, the entry waits to bless whatever silent catch
+# lands on that line next. So an entry that no longer marks a silent catch
+# fails, the way the core baseline fails a count that went down.
+stale=""
+while IFS= read -r entry || [ -n "$entry" ]; do
+  [ -z "$entry" ] && continue
+  grep -Fxq -- "$entry" "$FEATURE_ACTUAL" && continue
+  stale="${stale}  ${entry}"$'\n'
+done < "$ALLOW_SET"
+
+# ---------------------------------------------------------------------
+# Section 2 — app/lib/core/** + auth screens + main.dart ratchet (G12).
+#
+# Same scanner as section 1, but a per-file count instead of a line list:
+# core started with debt, and a count only moves when a catch is added or
+# fixed, where a line number moves on any edit above it.
+# ---------------------------------------------------------------------
+# Overridable so the self-test can drive the guard against a fixture
+# baseline instead of copying over the tracked file (which a Ctrl-C or a CI
+# timeout mid-run would leave perturbed).
+CORE_BASELINE="${SILENT_CATCH_CORE_BASELINE:-$ROOT/tools/silent-catch-core-baseline.txt}"
+
+if [ ! -f "$CORE_BASELINE" ]; then
+  echo "no-silent-catch-check: core baseline $CORE_BASELINE not found" >&2
+  exit 2
+fi
 
 # --min-files: a scan that silently sees nothing passes exactly as loudly
 # as one that sees everything. app/lib/core holds 53 .dart files today; 40
@@ -206,9 +253,8 @@ core_problems=""
 # Parsing note: split on the LAST colon, never `IFS=:`. Paths in this repo
 # can contain colons (spec filenames carry `...2026-09-22T18:00-...`), and a
 # first-colon split turns the path into a prefix and the count into garbage.
-# The `file:lineno` allowlist above has the same latent bug; it survives only
-# because its paths happen to be colon-free. Fixed here, not there, to keep
-# this change to core (see TEST.md).
+# The allowlist reader in section 1 splits at the first `.dart:` for the
+# same reason.
 while read -r core_row || [ -n "$core_row" ]; do
   [ -z "$core_row" ] && continue
   core_count="${core_row##*:}"
@@ -261,11 +307,24 @@ failed=0
 if [ -n "$violations" ]; then
   failed=1
   count=$(printf '%s' "$violations" | grep -c '^' || true)
-  echo "no-silent-catch-check: $count offending catch block(s) found:" >&2
-  printf '%s' "$violations" | sed 's/^/  /' >&2
+  echo "no-silent-catch-check: $count silent catch block(s) in feature services:" >&2
+  printf '%s' "$violations" >&2
   echo >&2
-  echo "Each catch-block in a feature service must rethrow, showMutationFailureSnackbar," >&2
-  echo "emitMutation, ErrorReporter.report, or be listed in tools/silent-catch-allowlist.txt" >&2
+  echo "Each catch block in a feature service must rethrow/throw, or call" >&2
+  echo "showMutationFailureSnackbar, emitMutation or ErrorReporter.report(PreAuth)" >&2
+  echo "inside its OWN body — a call in a comment, a string, a nested catch or" >&2
+  echo "the next function does not count. Otherwise list it in" >&2
+  echo "tools/silent-catch-allowlist.txt with a rationale saying why it is safe." >&2
+  echo >&2
+fi
+
+if [ -n "$stale" ]; then
+  failed=1
+  echo "no-silent-catch-check: allowlist entries that no longer mark a silent catch:" >&2
+  printf '%s' "$stale" >&2
+  echo >&2
+  echo "Drop each one. If its catch only moved, re-point the entry at the new" >&2
+  echo "line — after re-checking the body still fits its rationale." >&2
   echo >&2
 fi
 
@@ -286,6 +345,8 @@ if [ "$failed" -ne 0 ]; then
 fi
 
 core_files=$(grep -c '^' "$CORE_ACTUAL" || true)
-echo "no-silent-catch-check: OK (scanned $scanned feature service files;" \
-     "app/lib/core on baseline across $core_files file(s) with known debt)"
+allowed=$(grep -c '^' "$ALLOW_SET" || true)
+echo "no-silent-catch-check: OK (scanned $scanned feature service files," \
+     "$allowed allowlisted catch(es); app/lib/core on baseline across" \
+     "$core_files file(s) with known debt)"
 exit 0

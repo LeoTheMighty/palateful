@@ -418,10 +418,13 @@ jobs:
         # Warnings (unused private methods, dead params) are shown but don't block CI.
         run: flutter analyze --no-fatal-warnings --no-fatal-infos
 
-      - name: No silent catches (rp-5 grep guard + G12 core ratchet)
+      - name: No silent catches (rp-5 feature services + G12 core ratchet, brace-matched)
         run: bash tools/no-silent-catch-check.sh
 
-      - name: Silent-catch guard self-test (authrep1)
+      # Ships with the guard: it runs the guard's own bytes against planted
+      # services, so a guard change that reopens the neighbour-report hole
+      # fails here, not silently in every later PR.
+      - name: Silent-catch guard self-test (authrep1, scanmig1)
         run: bash tools/silent-catch-self-test.sh
 
       - name: No cook-mode chat references (cmrc-2 grep guard)

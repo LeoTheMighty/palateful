@@ -355,8 +355,20 @@ class ShoppingCartService {
       if (sequence != null && sequence > _lastSequence) {
         _lastSequence = sequence;
       }
-    } catch (e) {
+    } catch (e, st) {
+      // Drop the frame — one bad frame must not take down the socket — but
+      // report it. This block covers the item parse, the casts and the
+      // MutationBus emit, so a server payload change would stop realtime
+      // cart sync for every user, unseen. It passed the old silent-catch
+      // guard only on the ErrorReporter.report in _handleError below.
       debugPrint('Error handling WebSocket message: $e');
+      ErrorReporter.report(
+        e,
+        st,
+        area: 'shopping.websocket',
+        operation: 'message',
+        extras: {'list_id': _currentListId},
+      );
     }
   }
 
