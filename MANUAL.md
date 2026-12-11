@@ -4,13 +4,13 @@
 
 Context: `docs/APP_STORE_RELEASE.md` (PR #140) §1 and §9. Android is on hold.
 
-- [ ] **Read App Store Connect before anything else (≈15 min).** These are reads, not changes:
+- [ ] **Read App Store Connect before anything else (≈15 min, one visit).** Everything is a read except the Xcode pin in (f):
   (a) membership active, renewal date, and whether it is an individual or organization account (Q-A1);
   (b) any agreement waiting under Business (Q-A2);
   (c) **App Store Connect → Xcode Cloud → Builds: is there a build for `bff0ea2b` (2026-11-25)?** It changed `app/pubspec.yaml` and got no status. If a build is listed, only status reporting broke. If not, check the workflow's Start Conditions + enable toggle, Settings → repository connection and usage, and any top-of-page agreement banner (Q-A3);
   (d) highest TestFlight build number, and whether Xcode Cloud overrides it (Q-A4);
   (e) the app record's name/SKU (Q-A5);
-  (f) the Xcode version the workflow uses and its TestFlight post-action (Q-A8);
+  (f) **URGENT — same visit, same screen as (c):** which Xcode version the "Prod Deploy" workflow uses, and its TestFlight post-action (Q-A8). **If it is Xcode 27 or "Latest Release", pin it to Xcode 26.x now.** Palateful still uses the legacy app lifecycle, and Xcode 27 builds without UIScene **do not launch**; TestFlight will not flag it. Also don't update the Mac that runs `bin/prod-ios-deploy` to Xcode 27. Keep the pin until `uiscn1` lands and is device-verified, then lift it;
   (g) any ITMS-91053 warning on the last upload email (Q-A9).
   `iship1` cannot start until (c) is answered.
 - [ ] **Declare EU Digital Services Act trader status** (App Store Connect → Business). Required for EU distribution; "In Review" can take weeks.

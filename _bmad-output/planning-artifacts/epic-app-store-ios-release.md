@@ -91,5 +91,8 @@ No dependencies. Decision pending in `INTERVIEW.md`.
 ### lndlk1 — Landing page links to the live App Store listing
 Depends on `iship1` and the app being live.
 
+### uiscn1 — Migrate iOS to the UIScene lifecycle before the April 2027 iOS 27 SDK floor
+No dependencies. **Not a v1 blocker; the v1.1 deadline** (April 2027, day unpublished). Serialise with `ipadf1`/`iospm1` (shared pbxproj).
+
 ### iparet — Retro + LEARN.md updates (interim retro discipline)
 Depends on every story above.
