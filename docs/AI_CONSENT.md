@@ -111,6 +111,46 @@ records whether the `aicns1` spec listed it.
   extractors under `operator_ai_scope("eval harness")`, and its chat harness
   uses a synthetic consenting user.
 
+## The app (aicns2)
+
+One screen, `app/lib/features/ai_consent/ai_consent_screen.dart`, shown in
+three places and nowhere else:
+
+- **Onboarding**: `/onboarding/ai-consent`, between the notifications step
+  and the start-method step. Either answer is recorded with
+  `PUT /v1/users/me/ai-consent` before the flow moves on.
+- **Launch, once**: `resolveAuthRedirect` (`app/lib/core/router/app_router.dart`)
+  sends an onboarded user to `/ai-consent` while `ai_consent.needs_prompt`
+  from `GET /v1/users/me` is true. The server's flag is the whole "have we
+  asked?" state: it flips false on any answer, so the screen cannot come back
+  after Allow or Not now, and the device keeps no flag of its own (a lost
+  write is asked again — by design). Where the user was going rides along in
+  `?return=`.
+- **Settings**: Profile → Settings → "AI features"
+  (`ai_consent_settings_tile.dart`). Off is immediate (withdraw). On opens
+  the same screen, so a grant is always of the disclosure the user has just
+  read.
+
+The disclosure version the screen shows is `kAiConsentDisclosureVersion`
+(`app/lib/core/ai_consent/ai_consent.dart`); a widget test pins it to
+`AI_CONSENT_VERSION` above. Bump both together.
+
+**Declined state at each entry point** (`ai_consent_gate.dart`): a short
+explanation naming the feature and a path to Settings, from the state the
+app already has (before the call) or from the typed 403 (after it). Never a
+generic failure.
+
+| App surface | Rows above | Without consent |
+|---|---|---|
+| AI assistant (Profile tile, chat screen) | 1, 2 | Open: explanation dialog. Send: explanation in the thread with Open Settings; SSE `error` with `code: AI_CONSENT_REQUIRED` renders the same |
+| Photo import (`photo_capture_screen`) | 8 | Banner up front; Start refused with the dialog (OCR is ours, the extraction is AI) |
+| Voice memo (`audio_import_screen`), video file (`video_file_import_screen`) | 4, 6, 10 | Banner up front; Import refused with the dialog; the server's 403 renders the same card |
+| Share-extension landing (`receive_import_screen`) | 4, 6, 9, 10 | Audio/video: refused before upload. Social URL: typed 403 → card with Open Settings, no Retry |
+| Link import (`url_import_screen`, `share_import_screen`, bulk) | 10, 11 | Social-video link: refused up front. Page without JSON-LD: the item fails `AI_CONSENT_REQUIRED` → "this page needs AI" + Settings + paste-text route. JSON-LD pages import (ingredients as text) |
+| Imports tab Retry | 6, 8–11 | Typed 403 → snackbar with a Settings action |
+| Search | 15 | Results still come back; one-line "smart search is off" notice above them |
+| Recipe save (vibes, embedding) | 13, 14 | Server degrades silently; nothing to show the user |
+
 ## Decisions
 
 **What declining does.** Without consent these are off: chat (including AI

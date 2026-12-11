@@ -15,6 +15,8 @@ const int kErrorCodeUnsupportedMime = 291;
 const int kErrorCodeObjectNotReady = 292;
 const int kErrorCodeCrossUserKey = 293;
 const int kErrorCodeDuplicateImport = 294;
+/// aicns1 `ErrorCode.AI_CONSENT_REQUIRED` (= `kAiConsentRequiredCode`).
+const int kErrorCodeAiConsentRequired = 320;
 
 /// Branch → backend `source_type`. `null` means the branch doesn't go
 /// through the presigned-upload path at all.
@@ -305,6 +307,9 @@ class ReceiveUploadCoordinator {
         return ReceiveUploadFailure(ReceiveErrorCode.unknown, message);
       case kErrorCodeCrossUserKey:
         return ReceiveUploadFailure(ReceiveErrorCode.unauthorized, message);
+      case kErrorCodeAiConsentRequired:
+        return ReceiveUploadFailure(
+            ReceiveErrorCode.aiConsentRequired, message);
     }
 
     // No (or unrecognized) error_code — an untagged 409 is the

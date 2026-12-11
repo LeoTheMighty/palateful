@@ -8,7 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../shared/widgets/buttons.dart';
 
 /// Onboarding step: ask for notification permission once, before the
-/// start-method selection. Records the recorded permission state based on
+/// AI-consent step and the start-method selection. Records the recorded permission state based on
 /// the OS authorization outcome (not the button pressed) so the in-app
 /// state matches reality.
 ///
@@ -86,9 +86,11 @@ class _OnboardingNotificationPermissionScreenState
     _goToStart('declined');
   }
 
+  /// Next step is the AI-consent screen (aicns2), which forwards the same
+  /// extras on to `/onboarding/start`.
   void _goToStart(String notificationPermissionStatus) {
     context.pushReplacement(
-      '/onboarding/start',
+      '/onboarding/ai-consent',
       extra: {
         'name': widget.name,
         'notification_permission_status': notificationPermissionStatus,

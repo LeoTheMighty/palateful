@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:auth0_flutter/auth0_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../ai_consent/ai_consent.dart';
 import '../config/auth0_urls.dart';
 import '../config/environment.dart';
 import 'auth_failure_mode.dart';
@@ -21,6 +22,9 @@ class AuthService extends ChangeNotifier {
   String? _manualToken;
   bool _hasCompletedOnboarding = false;
   bool _isAdmin = false;
+  // aicns2: the server's `ai_consent` block from the last `/v1/users/me`.
+  // Null until that read happens (or on a server that predates aicns1).
+  AiConsentState? _aiConsent;
   String? _defaultRecipeBookId;
   String? _previousRecipeBookId;
   String? _defaultShoppingListId;
@@ -182,6 +186,31 @@ class AuthService extends ChangeNotifier {
   String? get previousRecipeBookId => _previousRecipeBookId;
   String? get defaultShoppingListId => _defaultShoppingListId;
   String? get previousShoppingListId => _previousShoppingListId;
+
+  /// The AI-consent record as last read from `/v1/users/me` (aicns2).
+  AiConsentState? get aiConsent => _aiConsent;
+
+  /// Whether the server will accept AI work from this user right now.
+  bool get aiConsentActive => _aiConsent?.active ?? false;
+
+  /// Whether the one-time consent screen is due: the user never answered,
+  /// or granted an older disclosure. Server-driven; the app keeps no
+  /// "have we asked?" state of its own. False while unknown, so a cold
+  /// start that could not reach `/me` does not nag with stale state.
+  bool get aiConsentNeedsPrompt => _aiConsent?.needsPrompt ?? false;
+
+  /// Whether an AI entry point should refuse up front. Only a KNOWN "no"
+  /// blocks locally: while the record is unknown the server decides, so an
+  /// older server (no `ai_consent` block) is never blocked by the client.
+  bool get aiConsentBlocked => _aiConsent != null && !_aiConsent!.active;
+
+  /// Replace the AI-consent record (from `/me`, or the consent endpoint's
+  /// response). The router listens: a flip of `needsPrompt` is what shows
+  /// and dismisses the launch prompt.
+  void updateAiConsentState(AiConsentState? state) {
+    _aiConsent = state;
+    notifyListeners();
+  }
 
   /// Update the admin state from API response
   void updateAdminState(bool isAdmin) {
@@ -477,6 +506,7 @@ class AuthService extends ChangeNotifier {
     _manualToken = null;
     _hasCompletedOnboarding = false;
     _isAdmin = false;
+    _aiConsent = null;
     _defaultRecipeBookId = null;
     _previousRecipeBookId = null;
     _defaultShoppingListId = null;
