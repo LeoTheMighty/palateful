@@ -165,3 +165,32 @@ SDK component for this bug.
   `✓ Built build/app/outputs/flutter-apk/app-debug.apk`.
   The runner also auto-installed CMake 3.22.1 (Flutter's forceNdkDownload).
   devx-ci (`48859964024`) was green on the same head.
+- 2026-12-11 — **Layer 2 was signed off by Leo.** The orchestrator tab
+  reports that on 2026-11-25, when it scoped andbld1, it asked Leo
+  "raise AGP vs pin AndroidX" as an explicit question, and he chose
+  **"Upgrade AGP to 8.9.1+"**. That session has since ended. This session
+  did not see the exchange; it is recorded here as relayed. The branch
+  carries that option (AGP 8.11.1), so the "no record of Leo choosing it"
+  in the entry above is closed. The open Leo decision left in this area is
+  andph1 AC4 (the MainActivity catch-all scheme filter).
+- 2026-12-11 — The three release-build traps measured above are now in
+  `ANDROID.md` Section 10, the step where a releaser runs `flutter build
+  appbundle --release`, each with the check that detects it:
+  - debug-signing fallback when `key.properties` is missing: `jarsigner
+    -verify -certs` / `apksigner verify --print-certs` must not print
+    `CN=Android Debug`;
+  - the Crashlytics mapping upload to production Firebase on every release
+    build;
+  - the appbundle verifier failing closed without SDK cmdline-tools.
+  The fallback itself is unchanged. A guard that fails a release build when
+  neither `key.properties` nor `android.injected.signing.*` is present would
+  close it, but that changes the CI signing path, which has never run.
+- 2026-12-11 — Whether merging this fires Xcode Cloud is **unknown**. It
+  is not "probably a failed duplicate build", as first written. Measured
+  with `gh api …/commits/<sha>/status`: every `app/pubspec.yaml` commit
+  through `c1d17843` (2026-09-25), and `d40e3869`, `f729751e` and
+  `8fdcaf43` before it, carries `success: palateful | Prod Deploy`.
+  `bff0ea2b` (2026-11-25), which also touched `app/pubspec.yaml`, has no
+  status at all. So the open question is whether Xcode Cloud is still
+  alive, and this PR's merge is the test. A merge with no status is
+  information, not success.
