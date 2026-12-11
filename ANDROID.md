@@ -20,13 +20,16 @@ forms, use these exact values. They must match the content of
 | Play Console field          | Value                                       |
 | --------------------------- | ------------------------------------------- |
 | **Privacy Policy URL**      | `https://palateful.app/privacy`             |
-| **Developer contact email** | `leonid@ac93.org`                           |
+| **Developer contact email** | `support@palateful.app`                     |
 
 ### Where these values must also be consistent
 
-- `app/web/privacy.html` — the page itself at the URL above. The
-  `mailto:` links must use the same contact email. Check with
-  `grep -F leonid@ac93.org app/web/privacy.html` (expect 4+ matches).
+- `app/web/privacy.html`, `support.html`, `terms.html` — the pages at
+  `/privacy`, `/support`, `/terms`. Every address on them must be this
+  contact email, inside `<!--email_off-->…<!--/email_off-->` so Cloudflare
+  does not replace it with JavaScript. `python3 tools/web-pages-check.py
+  static` enforces both against the row above; CI runs it on every PR, and
+  `deploy-web` checks the live pages after each deploy.
 - Play Console **Store Listing** → Privacy Policy URL field (pasted
   manually during apl-1 / apl-3).
 - Play Console **Data Safety** form → the "Privacy policy" link field
@@ -37,8 +40,13 @@ forms, use these exact values. They must match the content of
 
 Changing the URL or email in any one of these places requires
 simultaneous updates to all the others. Run
-`grep -rF 'leonid@ac93.org' ANDROID.md app/web/privacy.html` as a
-quick consistency check before shipping a change.
+`python3 tools/web-pages-check.py static` before shipping a change.
+
+The public contact became `support@palateful.app` on 2026-12-11 (Leo,
+`epic-app-store-ios-release`; it was `leonid@ac93.org`). It forwards via
+Cloudflare Email Routing (`MANUAL.md`). Leo's personal address remains
+only where it is a private account detail or his own signature (the IARC
+questionnaire email, the tester email's sign-off).
 
 ## Ownership
 
@@ -120,7 +128,7 @@ Before opening [https://play.google.com/console/signup](https://play.google.com/
    for a nominal fee if the app takes off).
 3. Display name: `Palateful` (literal — matches package name
    convention + what stores show to end users).
-4. Contact email: `leonid@ac93.org`. Must match the email in
+4. Contact email: `support@palateful.app`. Must match the email in
    `app/web/privacy.html` + the Store Listing field (Section 13).
    See the consistency table at the top of this file.
 5. Pay $25. Upload gov-ID photo. Submit.
@@ -282,7 +290,7 @@ after first upload but can be edited until then):
 - **App category:** `Food & Drink`
 - **Tags** (up to 5): `recipes`, `meal planning`, `kitchen`,
   `cooking`, `grocery list`
-- **Contact details:** email `leonid@ac93.org`. Phone optional —
+- **Contact details:** email `support@palateful.app`. Phone optional —
   leave blank for v1.
 - **Privacy Policy URL:** `https://palateful.app/privacy`
 
@@ -328,7 +336,7 @@ Upload via Play Console:
 
    ```
    Initial internal-track release. Tester-only preview — please
-   report anything broken to leonid@ac93.org or file a GitHub issue
+   report anything broken to support@palateful.app or file a GitHub issue
    at https://github.com/<your-user>/palateful/issues.
    ```
 
@@ -372,9 +380,12 @@ git push origin main
 
 The `deploy-web` job in `.github/workflows/ci.yml` rebuilds + ships
 everything under `app/web/` (including `.well-known/`) on the next
-main-branch push. Its built-in smoke step verifies `/privacy` returns
-200 (owned by `app-3`) but does **not** check `/.well-known/assetlinks.json`
-— do the check yourself once CI is green:
+main-branch push. Its built-in smoke step verifies `/privacy`,
+`/support` and `/terms` are the real pages, not the SPA shell
+(`tools/web-pages-check.py`, stweb1), but does **not** check
+`/.well-known/assetlinks.json` — do the check yourself once CI is green.
+Note that a bare 200 proves nothing on this site: Pages answers every
+unknown path with the SPA shell and 200, so check the body too:
 
 ```bash
 curl -sI https://palateful.app/.well-known/assetlinks.json | head -1
@@ -427,7 +438,7 @@ values:
   individual. Forked recipes keep lineage. Shared shopping lists
   update live. Meal plans sync across devices.
 
-  Contact: leonid@ac93.org
+  Contact: support@palateful.app
   Privacy: https://palateful.app/privacy
   ```
 
@@ -499,7 +510,7 @@ Purpose(s):           Analytics
 Encrypted in transit: Yes
 Deletion request:     Not directly user-initiated. Collection stops
                       when the user uninstalls the app. Per-user
-                      deletion can be requested via leonid@ac93.org;
+                      deletion can be requested via support@palateful.app;
                       Crashlytics supports app-scoped data purge.
 Notes:                Firebase Crashlytics SDK (Google LLC) captures
                       uncaught exceptions, native crashes, and
@@ -536,7 +547,7 @@ Shared:               Yes — with Auth0, Inc. / Okta, Inc. (identity provider)
 Optional / Required:  Required (account creation)
 Purpose(s):           Account management
 Encrypted in transit: Yes
-Deletion request:     Yes — email leonid@ac93.org; 30-day SLA per
+Deletion request:     Yes — email support@palateful.app; 30-day SLA per
                       privacy policy at https://palateful.app/privacy.
 Notes:                Auth0 acts as our OIDC identity provider. The
                       user's email + name + Auth0 sub claim are
@@ -556,7 +567,7 @@ Encrypted in transit: Yes
 Encrypted at rest:    Yes (S3 SSE-S3 / KMS)
 Deletion request:     Yes — per-recipe deletion via the in-app edit
                       flow; full-account deletion via
-                      leonid@ac93.org with 30-day SLA.
+                      support@palateful.app with 30-day SLA.
 Notes:                User media is stored in private AWS S3 buckets
                       (recipe photos, OCR inputs, voice memos), read
                       via signed URLs. AWS is a storage processor
@@ -620,7 +631,7 @@ Deletion request:     Stops on app uninstall. Custom pipeline aggregates
                       age out after 30 days automatically (see
                       `services/api/src/jobs/prune_latencies.py`).
                       Firebase-side data: per-user deletion via
-                      leonid@ac93.org; Firebase Performance supports
+                      support@palateful.app; Firebase Performance supports
                       app-scoped data purge.
 Notes:                Palateful measures cold-start time, per-screen
                       paint duration, network-request latency, and

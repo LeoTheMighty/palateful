@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!--
+  Palateful Support — served at https://palateful.app/support
+
+  ⚠️  This URL is the App Store Connect "Support URL". Do not remove,
+  rename, or move this file without updating the App Store listing
+  (docs/APP_STORE_LISTING.md, story aslist).
+
+  Static, zero JavaScript, same look as privacy.html. Cloudflare Pages
+  strips `.html`, so /support serves this file; do not add a rewrite in
+  _redirects (it loops). Every email address must sit between an
+  email_off and a /email_off comment, or Cloudflare replaces it with
+  JavaScript. tools/web-pages-check.py enforces the marker below, the
+  address, and the wrapping, on every PR and after every deploy.
+
+  Claims here that depend on other stories (re-check each against main
+  before this page merges): in-app Report and Block (ugcrb2), Profile →
+  Delete account (feat/account-deletion), /delete-account (pvpol1).
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Palateful support — how to get help, report a problem, and delete your account.">
+  <meta name="robots" content="index,follow">
+  <!-- Page marker: the deploy smoke (tools/web-pages-check.py) requires it.
+       The SPA shell served for unknown paths never carries it. -->
+  <meta name="palateful-page" content="support">
+
+  <meta property="og:title" content="Support — Palateful">
+  <meta property="og:description" content="Palateful support — how to get help, report a problem, and delete your account.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://palateful.app/support">
+
+  <title>Support — Palateful</title>
+
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #222;
+      background: #fff;
+    }
+    .breadcrumb { margin-bottom: 24px; }
+    .breadcrumb a {
+      color: #666;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .breadcrumb a:hover { color: #1a73e8; text-decoration: underline; }
+    h1 {
+      font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+      font-weight: 600;
+      font-size: 2.25rem;
+      margin: 0 0 0.25rem;
+      line-height: 1.2;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 2.25rem 0 0.75rem;
+      line-height: 1.3;
+    }
+    p, ul, ol { margin: 0 0 1rem; }
+    ul, ol { padding-left: 1.5rem; }
+    li { margin-bottom: 0.5rem; }
+    a { color: #1a73e8; }
+    .lede {
+      color: #444;
+      font-size: 1.05rem;
+      margin: 0.5rem 0 1.5rem;
+    }
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.95em;
+      background: #f3f3f3;
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+    }
+    .footer-meta {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e5e5e5;
+      color: #666;
+      font-size: 0.9rem;
+    }
+    @media (max-width: 420px) {
+      body { padding: 24px 16px 48px; }
+      h1 { font-size: 1.875rem; }
+      h2 { font-size: 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+  <p class="breadcrumb"><a href="https://palateful.app">← Palateful</a></p>
+
+  <h1>Support</h1>
+  <p class="lede">
+    Palateful is a kitchen app for iPhone and the web. Save recipes
+    from websites, photos and more, keep them in recipe books you can
+    share, plan meals on a calendar, and keep a pantry and shopping
+    list with the people you cook with.
+  </p>
+
+  <h2>Get help</h2>
+  <p>
+    Email
+    <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->.
+    Tell us what happened, what you expected, and which device you
+    were using. If your question is about your account, write from the
+    email address you sign in with, so we can find it.
+  </p>
+  <p>
+    To suggest a feature or tell us something is broken, you can also
+    use <strong>Profile → Send Feedback</strong> in the app.
+  </p>
+
+  <h2>Report a person or content</h2>
+  <p>
+    Wherever you see another person or something they shared, you can
+    use <strong>Report</strong> to tell us about it and
+    <strong>Block</strong> to stop them sending you friend requests and
+    invitations. You can also email us. Our
+    <a href="/terms">Terms of Use</a> say what is not allowed and what
+    happens when someone breaks them.
+  </p>
+
+  <h2>Delete your account</h2>
+  <ol>
+    <li>
+      In the app, open <strong>Profile</strong> and tap
+      <strong>Delete account</strong> (under Logout).
+    </li>
+    <li>
+      Read what will be deleted, then type <code>DELETE</code> to
+      confirm.
+    </li>
+  </ol>
+  <p>
+    Deletion happens straight away and cannot be undone. Recipe books,
+    pantries, shopping lists and calendars you share with someone else
+    stay with them.
+  </p>
+  <p>
+    Can't use the app? Email
+    <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->
+    from the address on your account and we will delete it for you.
+    <a href="/delete-account">What deletion removes and what it keeps</a>.
+  </p>
+
+  <h2>Policies</h2>
+  <ul>
+    <li><a href="/privacy">Privacy Policy</a> — what we collect, who we share it with, and how long we keep it.</li>
+    <li><a href="/terms">Terms of Use</a> — the rules for using Palateful.</li>
+  </ul>
+
+  <p class="footer-meta">
+    Palateful · Support · Last updated TODO(release): set to the date this page goes live
+  </p>
+</body>
+</html>
