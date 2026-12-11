@@ -95,3 +95,15 @@
 - **Resolution:** —
 
 ---
+
+## Q-8: E-8 Media for deleted content is purged after commit
+
+- **Kind:** gate-concern
+- **Severity:** concern
+- **Blocks:** gate-evals
+- **Origin:** devx gate evals · _devx/workstreams/account-deletion/expectations.md
+- **Recommendation:** E-8 expected RED but 'python3 ../../tools/api-pytest-targeted.py tests/test_account_deletion_endpoint.py' exited 0 — the artifact does not test the missing behavior
+- **Status:** open
+- **Resolution:** —
+
+---
