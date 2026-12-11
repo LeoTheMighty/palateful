@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<!--
+  Palateful Terms of Use — served at https://palateful.app/terms
+
+  ⚠️  Leo signs off this text before it merges. Each yellow TODO box below
+  is a decision for him (the release marker is the go-live date), and
+  tools/web-pages-check.py fails CI while any TODO marker remains.
+
+  Static, zero JavaScript, same look as privacy.html. Cloudflare Pages
+  strips `.html`, so /terms serves this file; do not add a rewrite in
+  _redirects (it loops). Every email address must sit between an
+  email_off and a /email_off comment, or Cloudflare replaces it with
+  JavaScript.
+
+  Must not contradict privacy.html. In particular, do not repeat the four
+  statements pvpol1 is correcting there: that AI chats are not stored,
+  that diagnostics are anonymous aggregates, that deletion is by email
+  only, and that your content is used only for core features.
+
+  Claims here that depend on other stories (re-check each against main
+  before this page merges): Report and Block (ugcrb1/ugcrb2), the AI
+  consent screen and its Settings toggle (aicns1/aicns2), Profile →
+  Delete account (feat/account-deletion).
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Palateful terms of use — what you can do, what is not allowed, and what happens when someone breaks the rules.">
+  <meta name="robots" content="index,follow">
+  <!-- Page marker: the deploy smoke (tools/web-pages-check.py) requires it.
+       The SPA shell served for unknown paths never carries it. -->
+  <meta name="palateful-page" content="terms">
+
+  <meta property="og:title" content="Terms of Use — Palateful">
+  <meta property="og:description" content="Palateful terms of use — what you can do, what is not allowed, and what happens when someone breaks the rules.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://palateful.app/terms">
+
+  <title>Terms of Use — Palateful</title>
+
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #222;
+      background: #fff;
+    }
+    .breadcrumb { margin-bottom: 24px; }
+    .breadcrumb a {
+      color: #666;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .breadcrumb a:hover { color: #1a73e8; text-decoration: underline; }
+    h1 {
+      font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+      font-weight: 600;
+      font-size: 2.25rem;
+      margin: 0 0 0.25rem;
+      line-height: 1.2;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 2.25rem 0 0.75rem;
+      line-height: 1.3;
+    }
+    p, ul, ol { margin: 0 0 1rem; }
+    ul, ol { padding-left: 1.5rem; }
+    li { margin-bottom: 0.5rem; }
+    a { color: #1a73e8; }
+    .effective-date {
+      color: #666;
+      font-size: 0.95rem;
+      margin: 0 0 1.5rem;
+    }
+    /* Visible on purpose: an unsigned decision must not be easy to miss.
+       None may remain when this page merges (tools/web-pages-check.py). */
+    .todo {
+      background: #fff4d6;
+      border-left: 4px solid #e0a800;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.95rem;
+    }
+    .footer-meta {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e5e5e5;
+      color: #666;
+      font-size: 0.9rem;
+    }
+    @media (max-width: 420px) {
+      body { padding: 24px 16px 48px; }
+      h1 { font-size: 1.875rem; }
+      h2 { font-size: 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+  <p class="breadcrumb"><a href="https://palateful.app">← Palateful</a></p>
+
+  <h1>Terms of Use</h1>
+  <p class="effective-date">Effective TODO(release): the date this page goes live · Version 1.0</p>
+
+  <p class="todo">
+    TODO(Leo): who "we" is in these terms — you as an individual, or a
+    company (its legal name and country). The App Store seller name
+    should match.
+  </p>
+
+  <h2>1. About these terms</h2>
+  <p>
+    These terms cover the Palateful app and the website at
+    palateful.app. They are written to be read. If anything is unclear,
+    email
+    <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->.
+    Our <a href="/privacy">Privacy Policy</a> explains what data we
+    collect and what we do with it.
+  </p>
+  <p class="todo">
+    TODO(Leo): how someone accepts these terms (for example "by creating
+    an account you agree to them"), and whether continuing to use
+    Palateful after a change counts as accepting the change.
+  </p>
+
+  <h2>2. Who can use Palateful</h2>
+  <p>
+    You must be at least 13 years old to use Palateful.
+  </p>
+
+  <h2>3. Your content is yours</h2>
+  <p>
+    The recipes, photos, notes and other things you add to Palateful
+    belong to you. You let us store, process and show them so that we
+    can run Palateful for you: to keep them in your account, show them
+    to the people you choose to share them with, and, if you have
+    agreed to AI features (section 6), send them to the AI providers
+    that run those features.
+  </p>
+  <p>
+    Only add or share content you have the right to use. When you
+    import a recipe from a website, video or book, it is for your own
+    cooking; respect the rights of the person who made it.
+  </p>
+
+  <h2>4. What is not allowed</h2>
+  <p>
+    <strong>Palateful has no tolerance for objectionable content or
+    abusive users.</strong> Do not use Palateful to share, send or store:
+  </p>
+  <ul>
+    <li>harassment, bullying, threats, or hate directed at a person or group;</li>
+    <li>sexual or sexually explicit content, or graphic violence;</li>
+    <li>content that is illegal, or that encourages illegal or dangerous acts;</li>
+    <li>spam, scams, or attempts to pretend to be someone else;</li>
+    <li>other people's private information without their permission;</li>
+    <li>content you do not have the right to share.</li>
+  </ul>
+  <p>
+    Do not try to break, overload or get around the security of
+    Palateful, reach other people's accounts or data, or collect data
+    from Palateful with automated tools.
+  </p>
+
+  <h2>5. Report and Block</h2>
+  <p>
+    If someone breaks these rules, tell us. Wherever you see another
+    person or something they shared — their profile, a search result,
+    a friend request, an invitation, a shared recipe book or recipe —
+    you can use <strong>Report</strong> in the app, or email
+    <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->.
+  </p>
+  <p class="todo">
+    TODO(Leo): what you promise once a report arrives (for example "we
+    review every report within 24 hours and remove content that breaks
+    these terms"). Apple expects a timely response to reports of
+    objectionable content; promise only what you can keep.
+  </p>
+  <p>
+    You can also <strong>Block</strong> a person. After that, neither of
+    you can send the other a friend request or an invitation to a
+    recipe book or calendar, they no longer appear in your search
+    results, and if you were friends, you no longer are. You can unblock
+    them from your Blocked users list in Settings.
+  </p>
+
+  <h2>6. AI features</h2>
+  <p>
+    Some features use AI models run by other companies (OpenAI and
+    Anthropic): for example the chat assistant, smart search, and
+    importing a recipe from a photo, a file, a video or a voice memo.
+    They only work after you agree to send your content to those
+    companies. Palateful asks you once, and you can change your answer
+    at any time in Settings. If you say no, those features are switched
+    off, or work without AI where they can, and the rest of Palateful
+    works as usual.
+  </p>
+  <p>
+    AI makes mistakes. Check what it gives you before you rely on it —
+    especially ingredients, amounts, cooking times, temperatures and
+    allergens.
+  </p>
+
+  <h2>7. When we remove content or accounts</h2>
+  <p>
+    We may remove content, and suspend or delete accounts, that break
+    these terms.
+  </p>
+  <p>
+    You can delete your account at any time: in the app, open
+    <strong>Profile → Delete account</strong>. See
+    <a href="/support">Support</a> for the steps, and what happens to
+    things you share with other people.
+  </p>
+
+  <h2>8. Cost</h2>
+  <p>
+    Palateful is free to use. Our
+    <a href="/privacy">Privacy Policy</a> (section 10, "Free forever")
+    explains that commitment.
+  </p>
+
+  <h2>9. Changes to these terms</h2>
+  <p>
+    If we change these terms, we will update the date and version at
+    the top of this page.
+  </p>
+  <p class="todo">
+    TODO(Leo): whether, and how, people are told about a change. Do not
+    copy the Privacy Policy's promise ("in the app and/or via email")
+    until story pvpol1 decides how that promise is kept.
+  </p>
+
+  <h2>10. Legal</h2>
+  <p class="todo">
+    TODO(Leo): warranty disclaimer, limitation of liability, governing
+    law and where disputes are resolved. These are legal decisions; this
+    draft deliberately does not invent them.
+  </p>
+
+  <h2>11. Contact</h2>
+  <p>
+    Questions about these terms, or a report:
+    <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->.
+  </p>
+
+  <p class="footer-meta">
+    Palateful · Terms of Use v1.0 · Last updated TODO(release): the date this page goes live
+  </p>
+</body>
+</html>

@@ -18,8 +18,8 @@
 # entry below.
 
 # --- privacy.html (pos-4 Free-forever section) ---------------------------
-app/web/privacy.html:381:negation — "no premium tier awaiting activation" (canonical free-forever paragraph)
-app/web/privacy.html:386:negation — "common paywall language" references the grep guard itself
+app/web/privacy.html:384:negation — "no premium tier awaiting activation" (canonical free-forever paragraph)
+app/web/privacy.html:389:negation — "common paywall language" references the grep guard itself
 
 # --- pos-3 static web landing ------------------------------------------
 app/web-landing/index.html:7:negation — meta description "no premium tier, ever"
