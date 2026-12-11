@@ -94,7 +94,10 @@ target.build_configurations.each do |config|
   bs["CODE_SIGN_STYLE"] = "Automatic"
   bs["DEVELOPMENT_TEAM"] = TEAM_ID
   bs["SWIFT_VERSION"] = "5.0"
-  bs["TARGETED_DEVICE_FAMILY"] = "1,2"
+  # iPhone-only (ipadf1, 2026-12-11): must match the Runner host, which is
+  # TARGETED_DEVICE_FAMILY = 1 at the project level. An extension may not
+  # claim a device family its containing app lacks.
+  bs["TARGETED_DEVICE_FAMILY"] = "1"
   bs["CURRENT_PROJECT_VERSION"] = "$(FLUTTER_BUILD_NUMBER)"
   bs["MARKETING_VERSION"] = "$(FLUTTER_BUILD_NAME)"
   bs["LD_RUNPATH_SEARCH_PATHS"] = [
