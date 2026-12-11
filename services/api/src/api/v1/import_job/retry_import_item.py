@@ -4,6 +4,7 @@ Resumes a failed import item from the last stage that completed
 successfully, so we don't re-run OCR or extraction that already worked.
 """
 
+from api.v1._ai_consent import require_ai_consent
 from pydantic import BaseModel
 from sqlalchemy import func
 from utils.api.endpoint import APIException, AsyncEndpoint, success
@@ -13,6 +14,7 @@ from utils.models.import_item import ImportItem
 from utils.models.import_job import ImportJob
 from utils.models.recipe_book_user import RecipeBookUser
 from utils.models.user import User
+from utils.services.ai_consent import AI_CONSENT_REQUIRED_CODE
 from utils.tasks.import_tasks.create_recipe_task import create_recipe_task
 from utils.tasks.import_tasks.extract_recipe_task import extract_task
 from utils.tasks.import_tasks.parse_source_task import parse_source_task
@@ -104,6 +106,13 @@ class RetryImportItem(AsyncEndpoint):
                 ),
                 code=ErrorCode.IMPORT_ITEM_INVALID_STATUS,
             )
+
+        # aicns1: an item that failed for want of AI consent fails the same
+        # way again until the job owner grants it. Tell the owner now, with
+        # the typed error. (An editor's retry is decided by the worker, which
+        # reads the owner's consent.)
+        if item.error_code == AI_CONSENT_REQUIRED_CODE and str(job.user_id) == str(user.id):
+            require_ai_consent(user)
 
         resumed_from_stage = item.last_successful_stage or "start"
         task_name, next_status, dispatcher = _lookup_stage(

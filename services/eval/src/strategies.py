@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from PIL import Image
+from utils.services.ai_consent import operator_ai_scope
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,9 @@ def run_text_extraction(text: str, openai_client: Any = None) -> dict[str, Any]:
     """
     from utils.services.recipe_extractors.text_extractor import extract_recipe_from_text
 
-    result = extract_recipe_from_text(text, openai_client=openai_client)
+    # aicns1: fixtures, not user content — see `operator_ai_scope`.
+    with operator_ai_scope("eval harness"):
+        result = extract_recipe_from_text(text, openai_client=openai_client)
 
     if not result.success or result.recipe is None:
         raise RuntimeError(
@@ -91,7 +94,8 @@ def run_vision_extraction(image_path: str, **kwargs: Any) -> dict[str, Any]:
     image = Image.open(path)
     openai_client = kwargs.get("openai_client")
 
-    result = extract_recipe_from_image(image, openai_client=openai_client)
+    with operator_ai_scope("eval harness"):
+        result = extract_recipe_from_image(image, openai_client=openai_client)
 
     if not result.success or result.recipe is None:
         raise RuntimeError(
@@ -138,7 +142,8 @@ def run_ocr_then_text(image_path: str, **kwargs: Any) -> dict[str, Any]:
     ocr_text = sidecar.read_text(encoding="utf-8")
     openai_client = kwargs.get("openai_client")
 
-    result = extract_recipe_from_text(ocr_text, openai_client=openai_client)
+    with operator_ai_scope("eval harness"):
+        result = extract_recipe_from_text(ocr_text, openai_client=openai_client)
 
     if not result.success or result.recipe is None:
         raise RuntimeError(

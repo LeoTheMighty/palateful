@@ -3,6 +3,7 @@
 import logging
 from enum import Enum
 
+from utils.services.ai_consent import ai_egress_allowed, require_ai_egress
 from utils.services.recipe_extractors.base import ExtractionResult
 from utils.services.recipe_extractors.text_extractor import extract_recipe_from_text
 
@@ -83,6 +84,12 @@ def detect_recipe_boundaries(text: str) -> list[dict]:
     # If text is short enough to be a single recipe, skip boundary detection
     if len(text) < 3000:
         return [{"title": "Recipe", "text": text}]
+
+    # aicns1: boundary detection is an optional AI step. Without consent the
+    # PDF imports as one item — the same fallback as an unparseable response.
+    if not ai_egress_allowed("recipe_extractors.pdf_extractor.detect_recipe_boundaries"):
+        return [{"title": "Recipe", "text": text}]
+    require_ai_egress("recipe_extractors.pdf_extractor.detect_recipe_boundaries")
 
     client = OpenAI()
     response = client.chat.completions.create(

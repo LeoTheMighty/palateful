@@ -70,8 +70,12 @@ def run_parser_trial(
 
         if not extraction.success or not extraction.recipe:
             # Fall back to AI extraction
+            from utils.services.ai_consent import operator_ai_scope
+
             ai_extractor = AIExtractor()
-            extraction = ai_extractor.extract(html, input_url)
+            # aicns1: fixtures, not user content — see `operator_ai_scope`.
+            with operator_ai_scope("eval harness"):
+                extraction = ai_extractor.extract(html, input_url)
 
         if extraction.success and extraction.recipe:
             recipe = extraction.recipe
@@ -233,6 +237,12 @@ def _build_mock_db() -> Any:
 
 def _build_mock_user() -> Any:
     """Build a mock user object for the agent loop."""
+    from utils.models.user import AI_CONSENT_GRANTED, AI_CONSENT_VERSION
+
     mock = MagicMock()
     mock.id = "eval-user-00000000-0000-0000-0000-000000000000"
+    # aicns1: the chat agent loop runs under its user's consent. This synthetic
+    # user stands for the operator running the eval on fixture conversations.
+    mock.ai_consent_status = AI_CONSENT_GRANTED
+    mock.ai_consent_version = AI_CONSENT_VERSION
     return mock

@@ -116,6 +116,13 @@ class MockModel:
         return self.archived_at is not None
 
 
+from utils.models.user import AI_CONSENT_VERSION as _AI_CONSENT_VERSION  # noqa: E402
+
+
+def now_for_consent():
+    return datetime.now(UTC)
+
+
 class MockUser(MockModel):
     """Mock User model."""
 
@@ -142,6 +149,13 @@ class MockUser(MockModel):
             },
             "push_tokens": [],
             "username_changed_at": None,
+            # aicns1: the default test user has granted AI consent for the
+            # current disclosure, so suites written before consent existed keep
+            # testing what they always tested. Consent tests override these
+            # (`ai_consent_status=None` is a user who was never asked).
+            "ai_consent_status": "granted",
+            "ai_consent_version": _AI_CONSENT_VERSION,
+            "ai_consent_decided_at": now_for_consent(),
         }
         defaults.update(kwargs)
         super().__init__(**defaults)
@@ -1588,3 +1602,19 @@ async def async_client(mock_db, mock_async_db, mock_user):
         yield ac
 
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def operator_ai_scope():
+    """aicns1: run a unit test of a provider helper as an operator.
+
+    For tests that call `generate_recipe_embedding` and friends directly,
+    outside any endpoint. Not autouse: an endpoint test must get its scope
+    from the endpoint, or the suite could not tell a missing scope from a
+    present one.
+    """
+    from utils.services.ai_consent import operator_ai_scope as _scope
+
+    with _scope("api unit test"):
+        yield
+

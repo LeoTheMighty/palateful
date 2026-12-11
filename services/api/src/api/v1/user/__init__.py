@@ -13,6 +13,7 @@ from api.v1.user.push_tokens import (
 )
 from api.v1.user.record_client_error import RecordClientError
 from api.v1.user.search_users import SearchUsers
+from api.v1.user.set_ai_consent import SetAiConsent
 from api.v1.user.set_default_recipe_book import SetDefaultRecipeBook
 from api.v1.user.set_default_shopping_list import SetDefaultShoppingList
 from api.v1.user.set_username import SetUsername
@@ -33,5 +34,6 @@ __all__ = [
     "SetUsername",
     "CheckUsername",
     "SearchUsers",
+    "SetAiConsent",
     "UpdateMe",
 ]

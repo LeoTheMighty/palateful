@@ -64,7 +64,7 @@ class TestParseS3KeyedAudio:
             task, "_aws_service",
             return_value=SimpleNamespace(read_object=lambda *_, **__: b"raw audio"),
         ):
-            count = task._parse_s3_keyed_files(job)
+            count = task._parse_s3_keyed_files(job, ai_allowed=True)
 
         assert count == 1
         assert item.source_type == "text"
@@ -127,7 +127,7 @@ class TestParseS3KeyedPdf:
             task, "_aws_service",
             return_value=SimpleNamespace(read_object=lambda *_, **__: b"%PDF-1.4..."),
         ):
-            count = task._parse_s3_keyed_files(job)
+            count = task._parse_s3_keyed_files(job, ai_allowed=True)
 
         assert count == 3
         # Original item was rewritten to the first recipe.
@@ -166,7 +166,7 @@ class TestParseS3KeyedPdf:
             task, "_aws_service",
             return_value=SimpleNamespace(read_object=lambda *_, **__: b"..."),
         ):
-            count = task._parse_s3_keyed_files(job)
+            count = task._parse_s3_keyed_files(job, ai_allowed=True)
 
         # detect_recipe_boundaries is never called for scanned PDFs.
         mock_boundaries.assert_not_called()
@@ -220,7 +220,7 @@ class TestParseS3KeyedVideoFile:
             task, "_aws_service",
             return_value=SimpleNamespace(read_object=lambda *_, **__: b"video bytes"),
         ):
-            count = task._parse_s3_keyed_files(job)
+            count = task._parse_s3_keyed_files(job, ai_allowed=True)
 
         assert count == 1
         assert item.source_type == "text"
@@ -268,7 +268,7 @@ class TestParseS3KeyedVideoFile:
             task, "_aws_service",
             return_value=SimpleNamespace(read_object=lambda *_, **__: b"not a video"),
         ):
-            count = task._parse_s3_keyed_files(job)
+            count = task._parse_s3_keyed_files(job, ai_allowed=True)
 
         assert count == 1
         assert item.status == "failed"

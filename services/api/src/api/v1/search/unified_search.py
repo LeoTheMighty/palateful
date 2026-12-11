@@ -15,6 +15,7 @@ from utils.models.recipe_book import RecipeBook
 from utils.models.recipe_book_user import RecipeBookUser
 from utils.models.recipe_ingredient import RecipeIngredient
 from utils.models.user import User
+from utils.services.ai_consent import ai_consent_scope, require_ai_egress
 
 
 class UnifiedSearch(AsyncEndpoint):
@@ -112,7 +113,12 @@ class UnifiedSearch(AsyncEndpoint):
         pub_total = len(pub_exact) + len(pub_fuzzy)
 
         if include_recipes and (my_total < limit or pub_total < limit):
-            query_embedding = await self._generate_query_embedding(query)
+            # aicns1: tier 3 embeds the query with OpenAI. Without consent,
+            # search is lexical only (tiers 1-2 above).
+            with ai_consent_scope(user) as ai_allowed:
+                query_embedding = (
+                    await self._generate_query_embedding(query) if ai_allowed else None
+                )
             if query_embedding is not None:
                 if my_total < limit:
                     all_my_ids = my_exact_ids | {r.id for r in my_fuzzy}
@@ -545,6 +551,8 @@ class UnifiedSearch(AsyncEndpoint):
         semantic tier degrades gracefully.
         """
         try:
+            # aicns1 backstop; a refusal degrades like any other failure here.
+            require_ai_egress("search.unified_search.query_embedding")
             from openai import AsyncOpenAI
 
             client = AsyncOpenAI()  # reads OPENAI_API_KEY from env

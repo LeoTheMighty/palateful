@@ -90,6 +90,31 @@ def _execute_graph(
     initial_state: SuggestionState,
     db: Session,
 ) -> dict[str, Any]:
+    """Run the graph for one user, if that user has consented to AI.
+
+    aicns1: `generate_suggestions` sends the user's pantry and preferences to
+    the LLM provider, so consent is read here, per user and at execution time.
+    Covers every trigger: `auto_agent_task`, `daily_suggestions_task` (which
+    loops over all users) and `expiring_ingredients_suggestions_task`.
+    """
+    from utils.models.user import User
+    from utils.services.ai_consent import ai_consent_scope
+
+    with ai_consent_scope(db.get(User, initial_state["user_id"])) as ai_allowed:
+        if not ai_allowed:
+            logger.info(
+                "Suggestion agent skipped for user %s: no AI consent",
+                initial_state["user_id"],
+            )
+            return {**initial_state, "current_step": "skipped_no_ai_consent"}
+        return _run_graph_nodes(graph, initial_state, db)
+
+
+def _run_graph_nodes(
+    graph,
+    initial_state: SuggestionState,
+    db: Session,
+) -> dict[str, Any]:
     """Execute the graph nodes with error handling."""
     try:
         # Execute nodes manually since we need to pass db session

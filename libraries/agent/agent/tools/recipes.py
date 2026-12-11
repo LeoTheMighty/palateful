@@ -370,6 +370,29 @@ class SuggestRecipeTool(BaseTool):
         difficulty: str = "medium",
     ) -> ToolResult:
         """Generate a recipe suggestion using LLM."""
+        from utils.models.user import User
+        from utils.services.ai_consent import (
+            AI_CONSENT_REQUIRED_MESSAGE,
+            ai_consent_scope,
+        )
+
+        # aicns1: reachable from chat and from the MCP `suggest_recipe` tool.
+        # Read the user's consent here so both paths are covered.
+        with ai_consent_scope(db.get(User, user_id)) as ai_allowed:
+            if not ai_allowed:
+                return ToolResult(success=False, error=AI_CONSENT_REQUIRED_MESSAGE)
+            return self._suggest(
+                ingredients, cuisine, meal_type, dietary_restrictions, difficulty
+            )
+
+    def _suggest(
+        self,
+        ingredients: list[str],
+        cuisine: str | None,
+        meal_type: str | None,
+        dietary_restrictions: list[str] | None,
+        difficulty: str,
+    ) -> ToolResult:
         from agent.llm import Message, get_llm_provider
 
         try:

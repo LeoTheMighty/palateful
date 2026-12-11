@@ -11,6 +11,12 @@ from utils.api.endpoint import success
 from utils.classes.error_code import ErrorCode
 from utils.models.import_item import ImportItem
 from utils.models.import_job import ImportJob
+from utils.models.user import User
+from utils.services.ai_consent import (
+    AI_CONSENT_REQUIRED_CODE,
+    AI_CONSENT_REQUIRED_MESSAGE,
+    ai_consent_scope,
+)
 from utils.services.aws import AWSService
 from utils.services.celery import celery_app
 from utils.tasks.task import BaseTask
@@ -55,35 +61,39 @@ class ParseSourceTask(BaseTask):
         self.database.db.commit()
 
         try:
-            if job.source_type == "url_list":
-                items_created = self._parse_url_list(job)
-            elif job.source_type == "url":
-                items_created = self._parse_single_url(job)
-            elif (
-                job.source_type in _S3_KEYED_SOURCE_TYPES
-                and self._has_s3_keyed_items(job)
-            ):
-                # sbf-3: presigned-upload path. StartImport created one
-                # item with `s3_key` set; we fetch bytes here and fan out
-                # into text items for multi-recipe PDFs / multi-row
-                # spreadsheets so the existing extractor pipeline runs
-                # unchanged.
-                items_created = self._parse_s3_keyed_files(job)
-            elif job.source_type in ("photo", "text", "spreadsheet", "audio", "pdf", "video_file", "image"):
-                # Items are already created by StartImport with text in raw_data.
-                # total_items is already set by StartImport, so just read the count.
-                # share-img-1: `image` is intentionally a no-op at the parse
-                # stage — vision extraction is a single round-trip and runs
-                # in `extract_recipe_task` directly off the s3_key, so there
-                # is nothing to decode here.
-                items_created = job.total_items
-            else:
-                job.status = "failed"
-                self.database.db.commit()
-                return success({
-                    "error": f"Unsupported source type: {job.source_type}",
-                    "error_code": ErrorCode.IMPORT_INVALID_SOURCE_TYPE.value,
-                })
+            # aicns1: consent is read from the job owner at execution time,
+            # so a withdrawal also stops imports queued before it.
+            owner = self.database.find_by(User, id=job.user_id)
+            with ai_consent_scope(owner) as ai_allowed:
+                if job.source_type == "url_list":
+                    items_created = self._parse_url_list(job)
+                elif job.source_type == "url":
+                    items_created = self._parse_single_url(job)
+                elif (
+                    job.source_type in _S3_KEYED_SOURCE_TYPES
+                    and self._has_s3_keyed_items(job)
+                ):
+                    # sbf-3: presigned-upload path. StartImport created one
+                    # item with `s3_key` set; we fetch bytes here and fan out
+                    # into text items for multi-recipe PDFs / multi-row
+                    # spreadsheets so the existing extractor pipeline runs
+                    # unchanged.
+                    items_created = self._parse_s3_keyed_files(job, ai_allowed)
+                elif job.source_type in ("photo", "text", "spreadsheet", "audio", "pdf", "video_file", "image"):
+                    # Items are already created by StartImport with text in raw_data.
+                    # total_items is already set by StartImport, so just read the count.
+                    # share-img-1: `image` is intentionally a no-op at the parse
+                    # stage — vision extraction is a single round-trip and runs
+                    # in `extract_recipe_task` directly off the s3_key, so there
+                    # is nothing to decode here.
+                    items_created = job.total_items
+                else:
+                    job.status = "failed"
+                    self.database.db.commit()
+                    return success({
+                        "error": f"Unsupported source type: {job.source_type}",
+                        "error_code": ErrorCode.IMPORT_INVALID_SOURCE_TYPE.value,
+                    })
 
             # Update job totals
             job.total_items = items_created
@@ -135,7 +145,7 @@ class ParseSourceTask(BaseTask):
         ).all()
         return any(item.s3_key is not None for item in items)
 
-    def _parse_s3_keyed_files(self, job: ImportJob) -> int:
+    def _parse_s3_keyed_files(self, job: ImportJob, ai_allowed: bool) -> int:
         """sbf-3: fetch bytes from S3 and parse per source_type.
 
         The first item on the job is the one StartImport created with
@@ -150,6 +160,18 @@ class ParseSourceTask(BaseTask):
         seed = next((i for i in items if i.s3_key), None)
         if seed is None:
             return 0
+
+        # aicns1: audio and video imports exist only as a transcript, and
+        # transcription is OpenAI. Without consent, fail the item before its
+        # bytes are read. PDFs still import (boundary detection skips itself
+        # inside `detect_recipe_boundaries`); spreadsheets never use AI.
+        if job.source_type in ("audio", "video_file") and not ai_allowed:
+            seed.status = "failed"
+            seed.error_code = AI_CONSENT_REQUIRED_CODE
+            seed.error_message = AI_CONSENT_REQUIRED_MESSAGE
+            job.status = "failed"
+            self.database.db.commit()
+            return 1
 
         bucket = constants.S3_IMPORTS_BUCKET
         aws = self._aws_service()

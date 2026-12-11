@@ -10,6 +10,8 @@ aam-7: the standalone helpers (`generate_recipe_embedding`,
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+
 from conftest import (
     MockExecuteResult,
     MockFriendRequest,
@@ -698,6 +700,7 @@ class TestUnifiedSearchDirect:
         assert response.status_code == 200
 
 
+@pytest.mark.usefixtures("operator_ai_scope")
 class TestGenerateRecipeEmbedding:
     """Tests for generate_recipe_embedding helper."""
 
@@ -764,6 +767,7 @@ class TestGenerateRecipeEmbedding:
         assert result is None
 
 
+@pytest.mark.usefixtures("operator_ai_scope")
 class TestAssignVibesForRecipe:
     """Tests for assign_vibes_for_recipe helper."""
 
@@ -823,6 +827,7 @@ class TestAssignVibesForRecipe:
         assert result == (None, None)
 
 
+@pytest.mark.usefixtures("operator_ai_scope")
 class TestUnifiedSearchQueryEmbedding:
     """Tests for the _generate_query_embedding method on the endpoint."""
 
