@@ -607,3 +607,63 @@ The control re-freezes `_fixtureBase` in
 matched exactly once. If someone reshapes that anchor, the control throws
 `assert n == 1` — which reads as a failure but is really "the control can no
 longer find what it rewrites". That is the likeliest first-year breakage.
+
+## Account deletion — what only Leo can provision (filed by account-deletion 78df0d, 2026-12-11)
+
+Self-service deletion (`DELETE /v1/users/me`, Profile → Delete account) ships
+**dark**: with no Auth0 Management credentials the endpoint answers 503
+`ACCOUNT_DELETION_UNAVAILABLE`, changes nothing, and the app tells the user to
+email. Apple 5.1.1(v) and Play both need it *working* in prod before
+submission. In order:
+
+- [ ] **Create the Auth0 M2M application.** Auth0 dashboard → Applications →
+  Create Application → *Machine to Machine* (e.g. "Palateful API — account
+  deletion") → authorize it for **Auth0 Management API** with the single
+  scope **`delete:users`**. Nothing else.
+- [ ] **Add three keys to the existing `auth0` secret** in Secrets Manager
+  (the JSON secret `var.auth0_secret_arn` points at, which already has
+  `domain` / `client_id` / `audience`): `mgmt_client_id`,
+  `mgmt_client_secret`, and `mgmt_domain` = the **tenant** domain
+  (`<tenant>.<region>.auth0.com`, Settings → Domain). `mgmt_domain` is
+  required here: `AUTH0_DOMAIN` is the custom domain `auth.palateful.app`,
+  and the Management API audience is the tenant domain.
+- [ ] **Only after the keys exist**, wire them into the API task definition
+  (`terraform/modules/ecs/main.tf`, the API container's `secrets`, beside
+  the `AUTH0_*` lines at :332-334) and deploy. A task definition naming a
+  JSON key the secret lacks fails to start — which is why this PR does not
+  add them:
+  ```hcl
+  { name = "AUTH0_MGMT_CLIENT_ID",     valueFrom = "${var.auth0_secret_arn}:mgmt_client_id::" },
+  { name = "AUTH0_MGMT_CLIENT_SECRET", valueFrom = "${var.auth0_secret_arn}:mgmt_client_secret::" },
+  { name = "AUTH0_MGMT_DOMAIN",        valueFrom = "${var.auth0_secret_arn}:mgmt_domain::" },
+  ```
+- [ ] **Sign in with Apple token revocation.** Apple requires revoking the
+  user's Apple tokens on deletion. Auth0 community answers say deleting the
+  Auth0 user revokes stored Apple refresh tokens when the `apple`
+  connection is configured to fetch them (Key ID / Team ID / signing key);
+  unverified for this tenant. Check the connection, then test with a
+  throwaway Apple ID: delete in the app → iOS Settings → Apple ID → Sign in
+  with Apple must no longer list Palateful.
+- [ ] **S3 noncurrent versions.** `parser_inputs` (recipe photos, uploads)
+  is versioned with no noncurrent-version expiry
+  (`terraform/modules/s3/main.tf:25-30`), so a deleted photo's previous
+  version persists forever. Add `noncurrent_version_expiration` (e.g. 30
+  days) to `parser_inputs` and `parser_outputs`; the privacy policy says
+  deleted photos are gone.
+- [ ] **Confirm celery beat runs in prod** (`cleanup_error_logs`,
+  `cleanup_latency_samples`, `libraries/utils/utils/services/celery.py:41-65`).
+  The policy's "deleted within 30 days" for unlinked logs depends on it.
+- [ ] **The privacy policy must match before submission** — owned by story
+  `pvpol1`, not this PR. Facts it needs: chats are stored until the user
+  deletes them or the account; latency/error rows carry the account id while
+  it exists and are unlinked at deletion, then purged at 30 days; Crashlytics
+  is keyed by the account's internal id (≤ 90 days at Firebase); deletion is
+  immediate in-app, shared spaces pass to another member. Acceptance check:
+  `bash _devx/workstreams/run-eval.sh account-deletion/evals/E-7_privacy_claims.sh`
+  (from `_devx/workstreams`) exits 0.
+- [ ] **Prod smoke test with a throwaway account**, after the secret is
+  live: sign up, create a book, delete the account in the app → signed out;
+  `audit_errors.py --include-audit --service audit` shows one
+  `AccountDeletionAudit` row; signing in again with the same identity within
+  an hour is refused, after an hour gives a fresh empty account. Not an
+  admin account — admins are refused by design.

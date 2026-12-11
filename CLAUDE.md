@@ -378,6 +378,16 @@ since the row outlives the user.
 Exit codes: `0` success or dry-run, `2` no match / multiple matches, `1`
 refusal, error, or a deletion that undid itself.
 
+**Users can now delete themselves** — `DELETE /v1/users/me` (Profile →
+Delete account; code in `services/api/src/account_deletion/`, design in
+`_devx/workstreams/account-deletion/`). It does what this script cannot:
+deletes the Auth0 identity before committing (needs the M2M secret in
+`MANUAL.md`; 503 until then), writes a tombstone so a still-valid token
+cannot re-provision the user, and hands shared books/lists/pantries/calendars
+to another member. This script still cascades shared lists and calendars and
+orphans solo books — `debug-dlshared1`. Prefer the endpoint's semantics when
+deleting a real person's account.
+
 ### `qa_cleanup.py` — delete selected QA-owned content (never a user)
 
 ```bash
