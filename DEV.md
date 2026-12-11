@@ -103,11 +103,11 @@ A deliberate shake on an iOS or Android phone shows a prompt; a tap opens the de
 
 Self-service account deletion — Apple 5.1.1(v) / Play blocker (APP_STORE_RELEASE B1). `DELETE /v1/users/me` erases solo spaces, hands shared ones over, deletes the Auth0 identity before commit and tombstones it so no still-valid token re-provisions the user. Ships dark (503) until Leo provisions the Auth0 M2M secret (`MANUAL.md`). All five phases in ONE PR against `main`, not to be merged by an agent — it deletes user data. Plan: `_devx/workstreams/account-deletion/plan/agent.md`.
 
-- [/] `dev/dev-adl101-2026-12-11T14:40-tombstone-and-guard.md` — Tombstone and re-provisioning guard. Status: in-progress. Blocked-by: —.
-- [/] `dev/dev-adl102-2026-12-11T14:40-account-erasure.md` — Account erasure. Status: in-progress. Blocked-by: adl101.
-- [/] `dev/dev-adl103-2026-12-11T14:40-deletion-endpoint.md` — Deletion endpoint, Auth0 Management client, media purge. Status: in-progress. Blocked-by: adl102.
-- [/] `dev/dev-adl104-2026-12-11T14:40-delete-account-screen.md` — In-app delete-account flow. Status: in-progress. Blocked-by: adl103. Parallel-safe with adl105.
-- [/] `dev/dev-adl105-2026-12-11T14:40-privacy-and-docs.md` — Privacy policy and operator docs. Status: in-progress. Blocked-by: adl103. Parallel-safe with adl104.
+- [/] `dev/dev-adl101-2026-12-11T14:40-tombstone-and-guard.md` — Tombstone and re-provisioning guard. Status: in-review (PR #152, not merged — Leo's). Blocked-by: —.
+- [/] `dev/dev-adl102-2026-12-11T14:40-account-erasure.md` — Account erasure. Status: in-review (PR #152, not merged — Leo's). Blocked-by: adl101.
+- [/] `dev/dev-adl103-2026-12-11T14:40-deletion-endpoint.md` — Deletion endpoint, Auth0 Management client, media purge. Status: in-review (PR #152, not merged — Leo's). Blocked-by: adl102.
+- [/] `dev/dev-adl104-2026-12-11T14:40-delete-account-screen.md` — In-app delete-account flow. Status: in-review (PR #152, not merged — Leo's). Blocked-by: adl103. Parallel-safe with adl105.
+- [/] `dev/dev-adl105-2026-12-11T14:40-privacy-and-docs.md` — Privacy policy and operator docs. Status: in-review (PR #152, not merged — Leo's). Blocked-by: adl103. Parallel-safe with adl104.
 
 ### Epic — rotation-self-heal (workstream 462355; RED gate passed 2026-07-27)
 

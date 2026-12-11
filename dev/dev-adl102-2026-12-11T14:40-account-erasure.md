@@ -6,7 +6,7 @@ title: Account erasure
 from: plan/plan-78df0d-2026-12-11T12:39-account-deletion.md
 workstream: _devx/workstreams/account-deletion
 phase: 2
-status: in-progress
+status: in-review
 owner: claude-session-01Dd56uAEBAfMcGZFscYUMmG
 branch: feat/account-deletion
 blocked_by: [adl101]
@@ -18,9 +18,9 @@ blocked_by: [adl101]
 
 ## Acceptance criteria
 
-- [ ] E-4: `tests/test_account_erasure.py` household test passes (solo gone, shared kept with B as owner, B's rows intact, telemetry unlinked, tombstone + audit).
-- [ ] E-5: schema guard passes on the real metadata and names an injected RESTRICT key (negative control).
-- [ ] `erase_user` never commits; a missing user returns `None`.
+- [x] E-4: `tests/test_account_erasure.py` household test passes (solo gone, shared kept with B as owner, B's rows intact, telemetry unlinked, tombstone + audit).
+- [x] E-5: schema guard passes on the real metadata and names an injected RESTRICT key (negative control).
+- [x] `erase_user` never commits; a missing user returns `None`.
 
 ## Technical notes
 
@@ -34,3 +34,5 @@ blocked_by: [adl101]
 - 2026-12-11T16:10 — phase 2: spec ACs direct (v2 native); 3 ACs; workstream=account-deletion; red-artifacts=services/api/tests/test_account_erasure.py (RED: module missing; household seed built cleanly first).
 - 2026-12-11T16:10 — phase 3: `erase_user` + `unhandled_blocking_fks` (CASCADE closure from metadata: exactly 6 blocking keys). E-4/E-5 GREEN first run. Commit `a0680b47` (rebased from `f421e863`).
 - 2026-12-11T16:10 — phase 4: 1-agent single-pass adversarial review; 3 findings (0 HIGH, 1 MED, 2 LOW); ALL fixed in-place — calendar handover could IndexError when the user owned a calendar by `owner_id` with no other role-owner (now promotes the earliest other member via UPDATE … RETURNING); 4 branches uncovered by E-4 (co-owner present, user only a member of others' book/list/calendar) got `test_account_erasure_edges.py`; the 'delete even if owner_id names its creator' rule documented with why it is safe. ruff fix amended before push. re-review clean.
+- 2026-12-11T17:20 — phase 5: local gates green on the rebased tree (api 2942 passed at 100.00% coverage; utils 923; api lint; flutter 1814 + 46; analyze 0 errors; CI grep guards).
+- 2026-12-11T17:20 — phase 7: PR https://github.com/LeoTheMighty/palateful/pull/152 against `main` (all five phases, one PR). CI green at `3f187098` (devx-ci + CI & Deploy: success); merged `origin/main` (#148, DEBUG.md conflict) → re-running. **Not merged by an agent** — it deletes user data; Leo merges after provisioning (MANUAL.md).
