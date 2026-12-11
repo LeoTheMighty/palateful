@@ -23,7 +23,10 @@ from utils.services.database import Database
 # (2026-04-23). Methods listed here are the stable contract.
 _EXPECTED_PUBLIC_METHODS = {
     "find_by": "(self, model_class, desc: str | list | None = None, asc: str | list | None = None, include_archived: bool | None = False, **kwargs)",
-    "find_or_create_by": "(self, model_class, defaults: dict | None = None, desc: str | list | None = None, asc: str | list | None = None, include_archived: bool | None = False, **kwargs)",
+    # account-deletion (2026-12-11): keyword-only `before_create` hook, run
+    # after the lookup misses and before the insert. Additive — no existing
+    # caller passes it, and keyword-only means none can by position.
+    "find_or_create_by": "(self, model_class, defaults: dict | None = None, desc: str | list | None = None, asc: str | list | None = None, include_archived: bool | None = False, *, before_create=None, **kwargs)",
     "where": "(self, model, desc: str | list | None = None, asc: str | list | None = None, include_archived: bool | None = False, **kwargs)",
     "create": "(self, model)",
     "create_all": "(self, models)",

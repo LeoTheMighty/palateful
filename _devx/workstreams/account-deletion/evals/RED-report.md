@@ -17,16 +17,16 @@ waiver: { active: false, approver: null, reason: null }
 - **Exit code**: 1
 - **Failure quote**:
   ```
+  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_committed_deletion_refuses_pre_cutoff_token[async][0m - Failed: RED[E-1:async:recreated] a token issued before the deletion authent...
+  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_committed_deletion_refuses_pre_cutoff_token[mcp][0m - Failed: RED[E-1:mcp:recreated] a token issued before the deletion authentic...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[sync][0m - Failed: RED[E-1:sync:recreated-at-lookup] the user was re-provisioned (user...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[async][0m - Failed: RED[E-1:async:recreated-at-lookup] a token issued before the deleti...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[mcp][0m - Failed: RED[E-1:mcp:recreated-at-lookup] a token issued before the deletion...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[sync][0m - Failed: RED[E-1:sync:no-iat-recreated] the user was re-provisioned (users r...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[async][0m - Failed: RED[E-1:async:no-iat-recreated] a token issued before the deletion ...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[mcp][0m - Failed: RED[E-1:mcp:no-iat-recreated] a token issued before the deletion au...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_signin_after_the_cutoff_gets_a_fresh_account[async][0m - Failed: RED[E-9:no-tombstone-table] deleted_identities does not exist
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_signin_after_the_cutoff_gets_a_fresh_account[mcp][0m - Failed: RED[E-9:no-tombstone-table] deleted_identities does not exist
-  [31m=================== [31m[1m11 failed[0m, [32m3 passed[0m, [33m1 warning[0m[31m in 3.69s[0m[31m ====================[0m
-  api-pytest-targeted: RED — 3 passed, 11 failed, 0 errors, 0 skipped (pytest exit 1)
+  [31m==================== [31m[1m9 failed[0m, [32m5 passed[0m, [33m1 warning[0m[31m in 6.32s[0m[31m ====================[0m
+  api-pytest-targeted: RED — 5 passed, 9 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
 
@@ -45,7 +45,7 @@ waiver: { active: false, approver: null, reason: null }
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[delete-500][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[timeout][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_factory_needs_both_credentials_and_prefers_the_mgmt_domain[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 6.06s[0m[31m ========================[0m
+  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 4.09s[0m[31m ========================[0m
   api-pytest-targeted: RED — 0 passed, 16 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
@@ -65,7 +65,7 @@ waiver: { active: false, approver: null, reason: null }
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[delete-500][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[timeout][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_factory_needs_both_credentials_and_prefers_the_mgmt_domain[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 12.46s[0m[31m =======================[0m
+  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.41s[0m[31m ========================[0m
   api-pytest-targeted: RED — 0 passed, 16 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
@@ -77,7 +77,7 @@ waiver: { active: false, approver: null, reason: null }
 - **Exit code**: 1
 - **Failure quote**:
   ```
-  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-zwg9a4oq/report.html -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-6axqjy36/report.html -
   [36m[1m=========================== short test summary info ============================[0m
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_deletes_solo_spaces_and_hands_shared_ones_over[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_commits_nothing_itself[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
@@ -85,7 +85,7 @@ waiver: { active: false, approver: null, reason: null }
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_second_deletion_of_a_resigned_up_identity_refreshes_the_tombstone[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_schema_has_no_unhandled_blocking_foreign_key[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_schema_guard_names_an_injected_blocking_key[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31m============================== [31m[1m6 failed[0m[31m in 3.24s[0m[31m ===============================[0m
+  [31m============================== [31m[1m6 failed[0m[31m in 1.27s[0m[31m ===============================[0m
   api-pytest-targeted: RED — 0 passed, 6 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
@@ -97,7 +97,7 @@ waiver: { active: false, approver: null, reason: null }
 - **Exit code**: 1
 - **Failure quote**:
   ```
-  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-6_94gtha/report.html -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-jbdtmxtp/report.html -
   [36m[1m=========================== short test summary info ============================[0m
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_deletes_solo_spaces_and_hands_shared_ones_over[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_erasure_commits_nothing_itself[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
@@ -105,7 +105,7 @@ waiver: { active: false, approver: null, reason: null }
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_second_deletion_of_a_resigned_up_identity_refreshes_the_tombstone[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_schema_has_no_unhandled_blocking_foreign_key[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
   [31mFAILED[0m tests/test_account_erasure.py::[1mtest_schema_guard_names_an_injected_blocking_key[0m - Failed: RED[E-4:no-erasure-module] account_deletion.erasure missing: No mod...
-  [31m============================== [31m[1m6 failed[0m[31m in 2.28s[0m[31m ===============================[0m
+  [31m============================== [31m[1m6 failed[0m[31m in 1.22s[0m[31m ===============================[0m
   api-pytest-targeted: RED — 0 passed, 6 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
@@ -123,10 +123,10 @@ waiver: { active: false, approver: null, reason: null }
   Multiple exceptions (2) were detected during the running of the current test, and at least one was
   unexpected.
   ════════════════════════════════════════════════════════════════════════════════════════════════════
-  00:03 +0 -5: network failure: stays signed in, says nothing was deleted [E]
+  00:02 +0 -5: network failure: stays signed in, says nothing was deleted [E]
     Test failed. See exception logs above.
     The test description was: network failure: stays signed in, says nothing was deleted
-  00:03 +0 -5: Some tests failed.
+  00:02 +0 -5: Some tests failed.
   ```
 - **RED verdict**: right-reason
 
@@ -160,7 +160,7 @@ waiver: { active: false, approver: null, reason: null }
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[delete-500][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_client_raises_without_leaking_the_secret[timeout][0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
   [31mFAILED[0m tests/test_account_deletion_endpoint.py::[1mtest_factory_needs_both_credentials_and_prefers_the_mgmt_domain[0m - Failed: RED[E-2:no-auth0-client] account_deletion.auth0_management missing:...
-  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 5.49s[0m[31m ========================[0m
+  [31m======================= [31m[1m16 failed[0m, [33m13 warnings[0m[31m in 3.19s[0m[31m ========================[0m
   api-pytest-targeted: RED — 0 passed, 16 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
@@ -172,16 +172,16 @@ waiver: { active: false, approver: null, reason: null }
 - **Exit code**: 1
 - **Failure quote**:
   ```
+  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_committed_deletion_refuses_pre_cutoff_token[async][0m - Failed: RED[E-1:async:recreated] a token issued before the deletion authent...
+  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_committed_deletion_refuses_pre_cutoff_token[mcp][0m - Failed: RED[E-1:mcp:recreated] a token issued before the deletion authentic...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[sync][0m - Failed: RED[E-1:sync:recreated-at-lookup] the user was re-provisioned (user...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[async][0m - Failed: RED[E-1:async:recreated-at-lookup] a token issued before the deleti...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_deletion_committing_at_the_user_lookup_still_refuses[mcp][0m - Failed: RED[E-1:mcp:recreated-at-lookup] a token issued before the deletion...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[sync][0m - Failed: RED[E-1:sync:no-iat-recreated] the user was re-provisioned (users r...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[async][0m - Failed: RED[E-1:async:no-iat-recreated] a token issued before the deletion ...
   [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_token_without_iat_is_refused_for_a_deleted_identity[mcp][0m - Failed: RED[E-1:mcp:no-iat-recreated] a token issued before the deletion au...
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_signin_after_the_cutoff_gets_a_fresh_account[async][0m - Failed: RED[E-9:no-tombstone-table] deleted_identities does not exist
-  [31mFAILED[0m tests/test_account_deletion_reprovision.py::[1mtest_signin_after_the_cutoff_gets_a_fresh_account[mcp][0m - Failed: RED[E-9:no-tombstone-table] deleted_identities does not exist
-  [31m=================== [31m[1m11 failed[0m, [32m3 passed[0m, [33m1 warning[0m[31m in 4.91s[0m[31m ====================[0m
-  api-pytest-targeted: RED — 3 passed, 11 failed, 0 errors, 0 skipped (pytest exit 1)
+  [31m==================== [31m[1m9 failed[0m, [32m5 passed[0m, [33m1 warning[0m[31m in 4.13s[0m[31m ====================[0m
+  api-pytest-targeted: RED — 5 passed, 9 failed, 0 errors, 0 skipped (pytest exit 1)
   ```
 - **RED verdict**: right-reason
 

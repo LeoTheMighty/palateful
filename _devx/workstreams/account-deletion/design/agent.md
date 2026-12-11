@@ -37,7 +37,7 @@
 ## Trade-offs
 
 - **Tombstone + iat cutoff over blocking (not deleting) the Auth0 user.** Blocking keeps the person's email and name in Auth0, which defeats deletion; deleting frees the identity, and the tombstone covers tokens already issued.
-- **Guard on every authed request (one indexed lookup on a tiny table) over guarding only the create branch.** Also refuses a pre-deletion token after a same-identity re-signup; the cost is one extra unique-index lookup per request.
+- **Guard on the create branch only, inside `find_or_create_by`'s advisory lock, over a guard on every request.** The hook runs after the lookup misses and before the insert, so it keeps the ordering guarantee and adds no query to the common path (every request of an existing user). Cost: after a same-identity re-signup, a pre-deletion token still unexpired reaches the *new* account of the same person; accepted (it is their account) and bounded by the token lifetime.
 - **Raw SQL in one transaction over ORM cascades.** The ORM relationship cascades (`User.recipe_book_memberships` etc., `libraries/utils/utils/models/user.py:128-198`) cover only some tables and would load every row; the DB's `ON DELETE` rules plus a few explicit statements are the source of truth, as in `delete_user.py`.
 - **Media purge after commit, best effort, over inside the transaction.** S3 cannot roll back; purging before commit could delete photos of an account that then fails to delete.
 
@@ -67,7 +67,7 @@
 ## Wrap, don't duplicate
 
 - Reuses: `AsyncEndpoint` + `success`/`APIException` (`libraries/utils/utils/api/endpoint.py:370`); the DB `ON DELETE` rules; `delete_user.py`'s known handling (`ingredients.submitted_by_id` nulled, self-references cleared, audit row shape without email/name, `services/api/scripts/delete_user.py:113-121,324-358`); `get_current_user*` provisioning (`find_or_create_by`, `_finalize_auth`, `_ensure_*`) unchanged after the guard; the profile screen's logout sequence (`app/lib/features/profile/profile_screen.dart:615-629`) extracted and shared; `AWSService` bucket settings (`services/api/src/config.py`); `ProfileService` as the app's mutation seam.
-- Adds: `deleted_identities` table; `account_deletion` package (guard, erasure, Auth0 Management client, media purge); `DELETE /v1/users/me`; five `ErrorCode`s; `DeleteAccountScreen` + route; privacy text.
+- Adds: a `before_create` hook on `find_or_create_by` (both DB wrappers); `deleted_identities` table; `account_deletion` package (guard, erasure, Auth0 Management client, media purge); `DELETE /v1/users/me`; five `ErrorCode`s; `DeleteAccountScreen` + route; privacy text.
 
 ## Design
 
@@ -86,14 +86,14 @@ api: user_router.delete_me → DeleteAccount (AsyncEndpoint)
         ├─ commit  (rollback + AccountDeletionFailed audit on any failure)
         └─ BackgroundTasks: purge_user_media(user_id, deleted_recipe_ids)
 auth: get_current_user / get_current_user_async / mcp _authenticate
-        lookup user → refuse_if_deleted(claims) → (create if missing)
+        find_or_create_by(lock → lookup → [miss] before_create=refuse_if_deleted → insert)
 ```
 
 Modules (new): `services/api/src/account_deletion/{__init__,guard,erasure,auth0_management,media}.py`, `services/api/src/api/v1/user/delete_account.py`, `libraries/utils/utils/models/deleted_identity.py`, migration `services/migrator/migrations/versions/20261211000000_add_deleted_identities.py` (revision `deletedids01`, down `devrequests01`).
 
 #### The guard (`account_deletion/guard.py`)
 
-`sub_digest(sub) = sha256(sub.encode()).hexdigest()`. `refuse_if_deleted(session, claims)` (sync and async twins) selects `refuse_tokens_issued_before` for the digest; if a row exists and the token's `iat` is missing or earlier than the cutoff it raises `APIException(401, ACCOUNT_DELETED)`. In each auth path the existing `find_or_create_by(User, auth0_id=sub)` becomes: `find_by(User, auth0_id=sub)` → `refuse_if_deleted(...)` → `find_or_create_by(...)` only if the lookup returned nothing. Ordering argument: the tombstone and the user-row delete commit in one transaction; under READ COMMITTED a later statement sees every commit an earlier statement saw, so a lookup that saw the row gone is followed by a guard that sees the tombstone. A guard placed before the lookup has no such guarantee — E-1 tests the injected interleaving. The e2e bypass branch is untouched.
+`sub_digest(sub) = sha256(sub.encode()).hexdigest()`. `refuse_if_deleted(session, claims)` (sync and async twins) selects `refuse_tokens_issued_before` for the digest; if a row exists and the token's `iat` is missing, not a number, or earlier than the cutoff it raises `APIException(401, ACCOUNT_DELETED)`. `Database.find_or_create_by` and `AsyncDatabase.find_or_create_by` (`libraries/utils/utils/services/database.py:169`, `async_database.py:221`) gain an optional `before_create` callable, invoked inside the advisory lock after the lookup misses and before the insert; each auth path passes the guard there. Ordering argument: the tombstone and the user-row delete commit in one transaction; under READ COMMITTED a later statement sees every commit an earlier statement saw, so a lookup that saw the row gone is followed by a guard that sees the tombstone. A guard placed before the lookup has no such guarantee — E-1 tests the injected interleaving. The e2e bypass branch is untouched.
 
 #### Erasure (`account_deletion/erasure.py`)
 

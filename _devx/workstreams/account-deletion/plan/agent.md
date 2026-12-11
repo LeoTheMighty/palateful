@@ -82,7 +82,9 @@ waivers: []
 - `services/migrator/migrations/versions/20261211000000_add_deleted_identities.py` — revision `deletedids01`, down `devrequests01`.
 - `libraries/utils/utils/classes/error_code.py` — codes 45–49.
 - `services/api/src/account_deletion/__init__.py`, `services/api/src/account_deletion/guard.py` — digest + sync/async `refuse_if_deleted`.
-- `services/api/src/dependencies.py` — lookup → guard → create in both `get_current_user*`.
+- `libraries/utils/utils/services/database.py`, `libraries/utils/utils/services/async_database.py` — `find_or_create_by(..., before_create=)` hook, run inside the lock after the lookup misses.
+- `libraries/utils/test/` — unit tests for the hook (utils suite).
+- `services/api/src/dependencies.py` — pass the guard as `before_create` in both `get_current_user*`.
 - `services/api/src/mcp_server/auth.py` — same in `_authenticate`.
 - `services/api/tests/account_deletion_harness.py` — throwaway real-DB fixture (pattern: `services/api/tests/devreq_harness.py:201`).
 - `services/api/tests/test_account_deletion_reprovision.py` — E-1, E-9.
@@ -99,7 +101,7 @@ waivers: []
 **Tasks**:
 - [ ] T1.1 model + migration + error codes — files: `deleted_identity.py`, migration, `error_code.py`
 - [ ] T1.2 guard module — files: `account_deletion/guard.py`
-- [ ] T1.3 wire three auth paths — files: `dependencies.py`, `mcp_server/auth.py`
+- [ ] T1.3 `before_create` hook + wire three auth paths — files: `database.py`, `async_database.py`, `dependencies.py`, `mcp_server/auth.py`
 - [ ] T1.4 harness + E-1/E-9 tests
 
 ### 2. Phase: Account erasure
