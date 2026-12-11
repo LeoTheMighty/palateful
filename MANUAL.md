@@ -18,6 +18,7 @@ Context: `docs/APP_STORE_RELEASE.md` (PR #140) §1 and §9. Android is on hold.
 - [ ] **Create the App Review demo account in prod** and seed it: a few recipes, a planned week, a shared book. Keep it alive through review. Its content should match the `asshot` screenshots.
 - [ ] **Sign off legal text before merge:** Terms (`stweb1`) and privacy policy v1.1 (`pvpol1`). Also decide how policy §9's "material changes announced in the app and/or via email" promise is kept for v1.1.
 - [ ] **After `iship1`: fill App Store Connect from `docs/APP_STORE_LISTING.md` (`aslist`), Submit for Review, then Release manually.** Add the released version name to the record `iosrel` creates.
+  - **The record is `app/ios/RELEASED_VERSIONS`; write it at approval.** When App Store Connect shows the version as *Pending Developer Release*, open a PR that appends its version name (e.g. `1.0.65`, copied from App Store Connect, without the build number) as a new line. Do this before or right after clicking Release, never later. If it is forgotten, the next `app/pubspec.yaml` merge fires an Xcode Cloud build that App Store Connect refuses, and that refusal shows up only in App Store Connect. The record starts empty on the assumption that no iOS version was ever approved. Confirm that on the App Store tab during the read above. Runbook: `docs/DEPLOYMENT.md` § "App Store (public) release".
 
 ## Imported from BMAD backlog (2026-07-27)
 
