@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../ai_consent/ai_consent_gate.dart';
 import '../chat_provider.dart';
 import 'recipe_result_card.dart';
 
@@ -42,6 +43,28 @@ class MessageBubble extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, ColorScheme colorScheme) {
+    if (message.aiConsentRequired) {
+      // aicns2: declined state. Explanation + Settings, never "Error:".
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            aiFeaturesOffMessage('The AI assistant'),
+            style: TextStyle(color: colorScheme.onSurface),
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => openAiSettings(context),
+              child: const Text(kOpenAiSettingsLabel),
+            ),
+          ),
+        ],
+      );
+    }
+
     if (message.isToolActivity) {
       return Row(
         mainAxisSize: MainAxisSize.min,

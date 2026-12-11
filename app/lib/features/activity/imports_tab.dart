@@ -4,12 +4,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/ai_consent/ai_consent.dart';
 import '../../core/di/injection.dart';
 import '../../core/services/api_client.dart';
 import '../../core/services/error_reporter.dart';
 import '../../core/state/mutation_bus.dart';
 import '../../core/state/import_job_statuses.dart';
 import '../../core/theme/import_state_colors.dart';
+import '../ai_consent/ai_consent_gate.dart';
 import '../recipes/add_recipe/models/import_batch.dart';
 import 'models/import_item_telemetry.dart';
 import 'providers/activity_archive_provider.dart';
@@ -881,8 +883,14 @@ class _ImportsTabState extends ConsumerState<ImportsTab>
           duration: Duration(seconds: 2),
         ),
       );
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      if (isAiConsentRequired(e)) {
+        // aicns2: the item failed for want of AI consent and would again;
+        // the server says so with a typed 403. Settings is the fix.
+        showAiFeaturesOffSnackBar(context, feature: 'Retrying this import');
+        return;
+      }
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
         SnackBar(

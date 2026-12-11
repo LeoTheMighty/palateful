@@ -1,6 +1,7 @@
 """OpenAI LLM provider implementation."""
 
 from openai import AsyncOpenAI, OpenAI
+from utils.services.ai_consent import require_ai_egress
 
 from agent.config import settings
 from agent.llm.provider import LLMProvider, LLMResponse, Message, Tool
@@ -41,6 +42,8 @@ class OpenAIProvider(LLMProvider):
         max_tokens: int | None = None,
     ) -> LLMResponse:
         """Send a chat completion request to OpenAI."""
+        # aicns1 backstop: raises unless the caller holds a consent scope.
+        require_ai_egress("agent.llm.openai.chat")
         # Convert messages to OpenAI format
         openai_messages = self._to_openai_messages(messages)
 
@@ -99,6 +102,8 @@ class OpenAIProvider(LLMProvider):
 
     async def stream_chat(self, messages, temperature=0.7, max_tokens=None):
         """Stream chat completion tokens from OpenAI (non-blocking async)."""
+        # aicns1 backstop: raises unless the caller holds a consent scope.
+        require_ai_egress("agent.llm.openai.stream_chat")
         openai_messages = self._to_openai_messages(messages)
 
         kwargs = {
@@ -119,6 +124,8 @@ class OpenAIProvider(LLMProvider):
 
     def generate_embedding(self, text: str) -> list[float]:
         """Generate embeddings using OpenAI's embedding model."""
+        # aicns1 backstop: raises unless the caller holds a consent scope.
+        require_ai_egress("agent.llm.openai.generate_embedding")
         response = self.client.embeddings.create(
             model="text-embedding-3-small",
             input=text,

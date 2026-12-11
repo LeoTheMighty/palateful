@@ -1,6 +1,7 @@
 """Anthropic LLM provider implementation."""
 
 from anthropic import Anthropic, AsyncAnthropic
+from utils.services.ai_consent import require_ai_egress
 
 from agent.config import settings
 from agent.llm.provider import LLMProvider, LLMResponse, Message, Tool
@@ -27,6 +28,8 @@ class AnthropicProvider(LLMProvider):
         max_tokens: int | None = None,
     ) -> LLMResponse:
         """Send a chat completion request to Anthropic."""
+        # aicns1 backstop: raises unless the caller holds a consent scope.
+        require_ai_egress("agent.llm.anthropic.chat")
         # Extract system message if present
         system_message = None
         anthropic_messages = []
@@ -109,6 +112,8 @@ class AnthropicProvider(LLMProvider):
 
     async def stream_chat(self, messages, temperature=0.7, max_tokens=None):
         """Stream chat completion tokens from Anthropic (non-blocking async)."""
+        # aicns1 backstop: raises unless the caller holds a consent scope.
+        require_ai_egress("agent.llm.anthropic.stream_chat")
         system_message = None
         anthropic_messages = []
         for msg in messages:

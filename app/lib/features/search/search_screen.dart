@@ -6,6 +6,7 @@ import '../../core/di/injection.dart';
 import '../../core/services/api_client.dart';
 import '../../core/services/error_reporter.dart';
 import '../../shared/widgets/error_banner.dart';
+import '../ai_consent/ai_consent_gate.dart';
 import 'widgets/meal_search_tile.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -161,6 +162,17 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
       body: Column(
         children: [
+          // aicns2: without AI consent the server answers with the exact
+          // and fuzzy tiers only (no query embedding). Say so once, above
+          // the results, with the path to Settings — the search itself
+          // still works.
+          if (_hasSearched && !_isLoading && _error == null)
+            const AiConsentBlockedBanner(
+              feature: 'Smart search',
+              message: kSmartSearchOffMessage,
+              dense: true,
+              padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+            ),
           if (_hasSearched && !_isLoading && (_myRecipes.isNotEmpty || _publicRecipes.isNotEmpty))
             _buildFilterRow(),
           Expanded(child: _buildBody()),

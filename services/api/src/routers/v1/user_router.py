@@ -18,6 +18,7 @@ from api.v1.user import (
     RecordClientError,
     RegisterPushToken,
     SearchUsers,
+    SetAiConsent,
     SetDefaultRecipeBook,
     SetDefaultShoppingList,
     SetUsername,
@@ -103,6 +104,16 @@ async def delete_me(
     return await DeleteAccount.call(
         params, user=user, database=database, background_tasks=background_tasks
     )
+
+
+@user_router.put("/me/ai-consent")
+async def set_ai_consent(
+    params: SetAiConsent.Params,
+    user: User = Depends(get_current_user_async),
+    database: AsyncDatabase = Depends(get_async_database),
+):
+    """Grant, decline or withdraw consent to send content to AI providers (aicns1)."""
+    return await SetAiConsent.call(params=params, user=user, database=database)
 
 
 # ============================================================

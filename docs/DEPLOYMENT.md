@@ -1,26 +1,43 @@
 # Deployment
 
 How to ship Palateful to production. The repo has three independently
-deployable surfaces — backend, web, and iOS — each with its own script
-under `bin/`. None of these require SSH, Xcode UI, or manual console
-clicks; everything runs from the CLI on your laptop.
+deployable surfaces — backend, web, and iOS. Backend and web deploy from
+GitHub Actions on every merge to `main`, with a manual script under `bin/`
+as the fallback. iOS builds through Xcode Cloud (or `bin/prod-ios-deploy`)
+to TestFlight. Getting from TestFlight to the App Store takes App Store
+Connect clicks that only Leo can make (§ "App Store (public) release").
 
 ## Backend (API + Worker + Migrator)
 
 ### CI (standard path)
 
-Pushing to `main` triggers the full pipeline automatically:
+**Every merge to `main` is a production deploy, and nothing asks for
+approval.** There is one workflow, `.github/workflows/ci.yml` ("CI &
+Deploy"). There is no `deploy.yml`. On a push to `main` it runs the quality
+jobs (lint, test, check-models, flutter-test, terraform). Once those pass,
+the same run carries on into the deploy jobs: `deploy-web`,
+`detect-changes`, `resolve-tags`, `deploy-images`, `terraform-prod`,
+`run-migrator` and `deploy-services`. The header of `ci.yml` says what each
+one does, and `tools/deploy-affected.sh` decides which pushes build images.
 
-1. **CI** (`.github/workflows/ci.yml`) — lint, test, model checks
-2. **Deploy** (`.github/workflows/deploy.yml`) — triggered when CI
-   passes, gated by manual approval in the GitHub "production"
-   environment
+The deploy jobs set `environment: production`, but that environment has
+no protection rules, so there is no approval prompt:
 
-The deploy workflow uses NX affected detection to only build images,
-run migrations, and force-deploy ECS services for projects that
-actually changed. Unchanged services keep their existing image tags.
+```bash
+gh api repos/LeoTheMighty/palateful/environments \
+  --jq '.environments[] | "\(.name)\t\(.protection_rules)"'
+# -> production	[]        (read 2026-12-11)
+```
 
-To deploy, just push to `main` and approve in GitHub when prompted.
+The comments at the top of `ci.yml` and `force-deploy.yml` claim that
+GitHub's required-reviewer gate applies. It does not: there are no rules
+for it to apply.
+Whether to add a real gate is an open decision for Leo (`dgate1`,
+`INTERVIEW.md`). Until he makes it, treat a merge to `main` as a deploy.
+
+`ci.yml` sets `cancel-in-progress` for each ref. A second merge to `main`
+therefore cancels the first one's run, deploy jobs included, even
+mid-`terraform-prod`.
 
 ### Manual deploy (emergency / ASAP)
 
@@ -54,6 +71,9 @@ bin/prod-deploy --skip-build
 
 ## Web (Flutter → Cloudflare Pages)
 
+`ci.yml`'s `deploy-web` job deploys on every push to `main`, after the
+quality jobs pass and with no approval (see above). The manual path:
+
 ```bash
 bin/prod-web-deploy
 ```
@@ -62,10 +82,31 @@ Builds the Flutter web bundle in release mode and pushes it to
 Cloudflare Pages. Live at <https://palateful.app> within a minute or
 two of the script finishing.
 
-## iOS (Flutter → TestFlight)
+## iOS (Flutter → TestFlight → App Store)
+
+> **State on 2026-12-11: no iOS build path is proven to work.** Xcode
+> Cloud posted `palateful | Prod Deploy` on every `app/pubspec.yaml`
+> commit through `c1d17843` (2026-09-25). It has posted nothing on the two
+> since: `bff0ea2b` (2026-11-25) and `e31f386c` (2026-12-11). Both were
+> read with the `status` command under "How to tell whether it actually
+> ran". The cause is open (`MANUAL.md` (c), Q-A3). Until it is known,
+> every step below that says "Xcode Cloud" may need `bin/prod-ios-deploy`
+> instead, and only Leo can run it.
+>
+> **Do not let anything build Palateful with Xcode 27.** Palateful still
+> uses the legacy app lifecycle, and a build made with Xcode 27 without
+> UIScene support **does not launch**. TestFlight does not flag it.
+> `MANUAL.md` (f) asks Leo to pin the Xcode Cloud workflow to Xcode 26.x
+> (Q-A8). The same applies to the Mac that runs `bin/prod-ios-deploy`.
+> The pin stays until `uiscn1` lands and is verified on a device. A
+> releaser who sees "Latest Release" in the workflow and "fixes" it ships
+> a build that will not open. Check the pin before every release.
 
 ```bash
-# 1. Bump the version in app/pubspec.yaml, e.g. 1.0.5+11 → 1.0.6+12
+# Manual path (Leo). 1. Bump app/pubspec.yaml: after the first App Store
+#    release, the version NAME as well as the build number (see "The
+#    version-train rule" below). Check it first:
+python3 tools/ios-version-train-check.py --assume-changed
 # 2. Build, archive, upload — fully CLI-driven, no Xcode UI needed:
 bin/prod-ios-deploy
 # 3. Commit the version bump
@@ -183,6 +224,180 @@ it shipped builds 78–88. Use it when CI is unavailable, but **commit
 the version bump**, or you reopen the drift described above. A CI path
 with no manual fallback would be worse; a manual path that silently
 desynchronises the repo is the thing to watch for.
+
+### App Store (public) release
+
+TestFlight is as far as anything in this repo goes. Submitting a build for
+review, releasing it and pulling it are all App Store Connect actions. No
+tag, workflow or script does any of them, and only Leo has the access.
+This section is his checklist. For v1 the build itself is `iship1`.
+
+#### The version-train rule
+
+App Store Connect groups builds by **version name**: the `1.0.64` in
+`version: 1.0.64+92` (`CFBundleShortVersionString`). The `+92` is the
+build number (`CFBundleVersion`). Once Apple approves a version, its
+*train* closes, and App Store Connect refuses any new upload that reuses
+that name (ITMS-90186, "the train version … is closed for new build
+submissions"). Every later version must also be **higher** than the last
+approved one (ITMS-90062).
+
+The repo's habit is to bump only the build number (`1.0.64+89` … `+92`).
+That works until the first App Store approval and then stops: **every
+App Store version after the first needs a new, higher version name.** The
+build number still has to rise as well, above App Store Connect's highest
+for that name. Read that number in App Store Connect and never write it
+from memory. Q-A4 asks whether Xcode Cloud assigns its own.
+
+It has not been verified whether a train closes at approval or at
+release. The record below is written **at approval**, which is safe
+either way: recording a name too early costs a version-name bump, and
+recording it too late costs a refused upload.
+
+**The record: `app/ios/RELEASED_VERSIONS`.** It holds one version name per
+line (`1.0.65`), copied from App Store Connect, and `#` comments are
+allowed. Lines are only ever added. It starts empty, because nothing has
+been approved yet.
+
+**The guard: `tools/ios-version-train-check.py`.** The `ios-version-train`
+job in `ci.yml` runs it on every PR and every push to `main`:
+
+| Situation | Result |
+|---|---|
+| `app/pubspec.yaml` changed and its version name is in the record. **Any** edit counts, not only the version line, because Xcode Cloud fires on any change (`c1d17843` was a dependency edit) | fails: `REFUSE train-closed` |
+| `app/pubspec.yaml` changed and its version name is below the highest in the record | fails: `REFUSE below-released` |
+| a name in the base's record is missing | fails: `REFUSE record-shrank` |
+| a record line is not `MAJOR.MINOR.PATCH` | fails: `REFUSE record-malformed` |
+| `app/pubspec.yaml` unchanged | passes; no build fires, so the name is not judged |
+| **record empty** (only comments, as it is today) | **passes every change**, and prints `record: 0 released (empty: nothing approved, every version name is open)` |
+| record file missing | exit 2: a missing record is never read as an empty one |
+| base sha unknown | judged as if `app/pubspec.yaml` changed |
+
+**An empty record passes everything, so a green guard proves nothing on
+its own today.** The job therefore runs two controls first, and both must
+see the guard refuse before its own verdict counts:
+
+- `tools/ios-version-train-check-self-test.py` runs known-answer cases in
+  both directions, including this repo's real `pubspec.yaml` with its
+  own version name recorded.
+- The "Negative control" step copies the record, adds the checkout's
+  current version name to the copy, and requires `REFUSE train-closed`.
+
+To fix a refusal, bump the version name above the highest recorded one.
+If a recorded line is a typo, leave it and bump past it. Do not delete
+it: the guard refuses that too.
+
+**What happens if the record is not written.** The guard has nothing to
+compare against, so the next merge that touches `app/pubspec.yaml` passes
+it. Xcode Cloud fires, builds, and then has the upload refused, so no
+TestFlight build appears. That failure is visible only as a failed
+`palateful | Prod Deploy` status and in App Store Connect, and today
+Xcode Cloud posts no status at all. The cost is a wasted build and a
+confusing failure, not a bad release. The guard exists to turn it into a
+red PR instead. Ways to cross-check the record (none of them built yet):
+
+- **App Store Connect API:** `GET /v1/apps/{id}/appStoreVersions`
+  returns every version with its `appStoreState`. A scheduled workflow
+  could compare the approved ones with the record. It would need an App
+  Store Connect API key in GitHub secrets, which is Leo's call.
+- **A tag per release:** tag the commit whose build was approved
+  `ios/<version>` (e.g. `ios/1.0.65`). The guard could then require every
+  such tag to appear in the record. **Not `v<version>`:** a `v*.*.*` tag
+  starts `mobile-builds.yml`, the Android pipeline to Play internal. That
+  pipeline is on hold and has never run.
+- **The upload error itself:** the backstop described above, after the
+  fact.
+
+#### Steps
+
+1. **Before bumping.** Check the Xcode pin (top of this iOS section) and
+   whether Xcode Cloud fires (`MANUAL.md` (c)). In App Store Connect,
+   read the highest approved version name and the highest build number.
+2. **Bump PR.** Set `app/pubspec.yaml` to a version name above everything
+   in the record and a build number above App Store Connect's highest.
+   `ios-version-train` checks the name. For v1 this is `iship1`, the only
+   story that bumps.
+3. **Merge → TestFlight.** The merge fires Xcode Cloud, if it is working.
+   Confirm with the `status` command above and in App Store Connect →
+   TestFlight. If no build fires, Leo runs `bin/prod-ios-deploy` from the
+   merged commit.
+4. **Smoke on a real iPhone** through TestFlight (`iship1` lists what to
+   cover). None of this can be exercised on web.
+5. **Submit (Leo).** In App Store Connect:
+   - Create the App Store version with **the same version name as
+     `pubspec.yaml`**, and attach the TestFlight build.
+   - Fill the listing from `docs/APP_STORE_LISTING.md` (`aslist`), and the
+     App Review details (the demo account in `MANUAL.md`).
+   - Under *Version Release*, choose to release manually, then submit for
+     review.
+
+   Apple renames these screens from time to time, so treat the labels as
+   approximate.
+6. **Approved.** Because release is manual, the version waits in *Pending
+   Developer Release* ("accepted, but you still need to release it").
+   **Record it now:** open a PR that adds the version name to
+   `app/ios/RELEASED_VERSIONS`. It does not touch `pubspec.yaml`, so the
+   guard passes it.
+7. **Release (Leo), at a time he can watch.** Click *Release This
+   Version*, then watch the backend: `bin/prod-logs`, `bin/prod-status`,
+   Crashlytics, and `audit_errors.py --window 1h` /
+   `analyze_latency.py --window 1h` (CLAUDE.md § Ops Scripts).
+
+#### Manual or automatic release
+
+**v1 is released manually.** An approved build then waits for Leo, so the
+first strangers arrive when he is free to watch the backend. Approval
+does not decide the time. Until release, he can still withdraw the
+version: *Pending Developer Release* is one of the states a submission
+can be removed from (it becomes *Developer Rejected*; Apple, [Remove a
+submission from
+review](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/remove-a-submission-from-review)).
+Automatic release publishes the moment Apple approves. Keep manual
+release for updates too, unless there is a reason not to.
+
+#### Phased release (updates only)
+
+For an update, turn on phased release for automatic updates. It reaches
+1%, 2%, 5%, 10%, 20%, 50% and then 100% of users with automatic updates
+on, over 7 days. It can be paused for up to 30 days in total, and
+*Release to All Users* ends it early. Anyone can download the update
+manually at any time ([Apple](https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases/)).
+Because it only throttles automatic updates, it does nothing for v1,
+where every install is a new download.
+
+#### If App Review rejects it
+
+The reason arrives in App Store Connect's App Review section, citing a
+guideline.
+
+- **Metadata or review-notes issue:** fix the listing or notes in App
+  Store Connect, reply, and resubmit. No new build is needed.
+- **Binary issue:** fix it, and bump **only the build number**. A
+  rejected version was never approved, so its train is still open, and
+  the record does not change. Merge, wait for the new TestFlight build,
+  attach it to the same version, and resubmit.
+- **Disagree:** reply in App Store Connect with the explanation, or
+  appeal to the App Review Board.
+
+Never record a rejected version.
+
+#### Pulling a release
+
+There is **no rollback** on the App Store. An earlier binary cannot be
+put back, and copies already installed keep running whatever happens to
+the listing. In order:
+
+1. **Phased release running:** pause it.
+2. **Fix it on the server if you can.** The backend deploys on merge; a
+   new app version needs another App Review.
+3. **Ship the fix** as a new, higher version name. Ask Apple for an
+   expedited review if users are being hurt.
+4. **Remove from sale:** in App Store Connect, change the app's
+   availability to remove it from every country or region. That stops new
+   downloads. **Do not use App Information → *Remove App*.** That deletes
+   the app record, and Apple says a removed app gives up its name, its
+   SKU and, once a build was uploaded, its bundle ID ([Remove an
+   app](https://developer.apple.com/help/app-store-connect/create-an-app-record/remove-an-app)).
 
 ## Parser (AWS Batch, GPU)
 
@@ -309,8 +524,10 @@ Before any production deploy:
 2. Release notes / version bump committed (iOS specifically — see
    `app/pubspec.yaml`).
 3. You know how to roll back: backend redeploys the previous commit
-   SHA, web re-runs `bin/prod-web-deploy` from an older commit, iOS
-   promotes a prior TestFlight build from App Store Connect.
+   SHA, web re-runs `bin/prod-web-deploy` from an older commit. iOS has
+   no rollback once a version is on the App Store (§ "Pulling a
+   release"). TestFlight testers can install an earlier build from the
+   TestFlight app until it expires.
 
 ## Observability post-deploy
 

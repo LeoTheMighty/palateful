@@ -13,6 +13,7 @@ void main() {
 
   testWidgets('create shopping list, add and check off items', (tester) async {
     app.main();
+    await grantAiConsentIfPrompted(tester);
     await waitFor(tester, find.text('Home'),
         timeout: const Duration(seconds: 20));
 

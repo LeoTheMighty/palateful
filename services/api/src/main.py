@@ -169,14 +169,16 @@ app.add_middleware(
 # plain expired-token signal into a noisy 500 in error_logs.
 @app.exception_handler(APIException)
 async def api_exception_handler(request: Request, exc: APIException) -> JSONResponse:
-    return JSONResponse(
-        content={
-            "error_code": exc.code,
-            "error_message": exc.detail,
-            "data": {},
-        },
-        status_code=exc.status_code,
-    )
+    content = {
+        "error_code": exc.code,
+        "error_message": exc.detail,
+        # Same body as `failure()`: `data` and a top-level `retryable` when the
+        # raiser set them (aicns1's chat refusal carries `needs_prompt`).
+        "data": exc.data or {},
+    }
+    if exc.retryable is not None:
+        content["retryable"] = exc.retryable
+    return JSONResponse(content=content, status_code=exc.status_code)
 
 
 class _AsciiJSONResponse(JSONResponse):

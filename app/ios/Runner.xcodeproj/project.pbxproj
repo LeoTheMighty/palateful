@@ -21,6 +21,8 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		9E0F499CDCBCD0E6DF81E585 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ED02147FF708F121628EE01F /* Pods_Runner.framework */; };
 		A36958572B879A45F03B9687 /* SharedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C1B0886F056A519C8B058EA /* SharedState.swift */; };
+		AC1F000000000000000000B1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AC1F000000000000000000F1 /* PrivacyInfo.xcprivacy */; };
+		AC2F000000000000000000B1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AC2F000000000000000000F1 /* PrivacyInfo.xcprivacy */; };
 		B1033FB37005524408E820E9 /* UploadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F75F58DDC73B80991A3AC40 /* UploadService.swift */; };
 		BCFB202EC7EDA365A42761A6 /* PendingImports.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09955AEE81E9C175BD8D45DB /* PendingImports.swift */; };
 		CA7AA00000000000000000B1 /* MetricKitReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA7AA00000000000000000F1 /* MetricKitReceiver.swift */; };
@@ -101,6 +103,8 @@
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		ACA8556C614380878F9C239B /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
+		AC1F000000000000000000F1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AC2F000000000000000000F1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AFEC4E03DC12DC6BFF1E264F /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1D9DCF4941712379A6A1044 /* PalatefulShare.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = PalatefulShare.entitlements; sourceTree = "<group>"; };
 		B93054D27FA250D630751336 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
@@ -153,6 +157,7 @@
 				10C1AE7EC4EB7DCD69352271 /* Telemetry.swift */,
 				AFEC4E03DC12DC6BFF1E264F /* Info.plist */,
 				B1D9DCF4941712379A6A1044 /* PalatefulShare.entitlements */,
+				AC2F000000000000000000F1 /* PrivacyInfo.xcprivacy */,
 			);
 			path = PalatefulShare;
 			sourceTree = "<group>";
@@ -223,6 +228,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				CA7AA00000000000000000F1 /* MetricKitReceiver.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				AC1F000000000000000000F1 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -364,6 +370,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AC2F000000000000000000B1 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -376,6 +383,7 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				E4A43878EB14D22433E9872D /* GoogleService-Info.plist in Resources */,
+				AC1F000000000000000000B1 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

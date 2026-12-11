@@ -28,6 +28,16 @@ for _mod in _stub_mods:
 from conftest import MockModel, MockUser
 
 
+
+def _consent(user):
+    """aicns1: mark a MagicMock user as having granted AI consent."""
+    from utils.models.user import AI_CONSENT_GRANTED, AI_CONSENT_VERSION
+
+    user.ai_consent_status = AI_CONSENT_GRANTED
+    user.ai_consent_version = AI_CONSENT_VERSION
+    return user
+
+
 class MockThread(MockModel):
     """Mock Thread model."""
 
@@ -484,6 +494,7 @@ class TestSuggestRecipeTool:
 
         tool = SuggestRecipeTool()
         mock_db = MagicMock()
+        mock_db.get.return_value = _consent(MagicMock())  # aicns1: the tool reads consent
         user_id = str(uuid.uuid4())
 
         mock_response = MagicMock()
@@ -564,6 +575,7 @@ class TestRunChatAgent:
 
         mock_user = MagicMock()
         mock_user.id = uuid.uuid4()
+        _consent(mock_user)  # aicns1: the agent loop runs under the user's consent
 
         with patch("config.settings") as mock_settings:
             mock_settings.e2e_test_mode = True
@@ -587,6 +599,7 @@ class TestRunChatAgent:
 
         mock_user = MagicMock()
         mock_user.id = uuid.uuid4()
+        _consent(mock_user)  # aicns1: the agent loop runs under the user's consent
 
         with patch("api.v1.chat.agent_loop.get_user_monthly_tokens", return_value=999999), \
              patch("config.settings") as mock_settings:
@@ -612,6 +625,7 @@ class TestRunChatAgent:
 
         mock_user = MagicMock()
         mock_user.id = uuid.uuid4()
+        _consent(mock_user)  # aicns1: the agent loop runs under the user's consent
 
         mock_response = MagicMock()
         mock_response.finish_reason = "stop"
@@ -666,6 +680,7 @@ class TestRunChatAgent:
 
         mock_user = MagicMock()
         mock_user.id = uuid.uuid4()
+        _consent(mock_user)  # aicns1: the agent loop runs under the user's consent
 
         # First response: tool call; second response: stop
         tool_call_response = MagicMock()
@@ -739,6 +754,7 @@ class TestRunChatAgent:
 
         mock_user = MagicMock()
         mock_user.id = uuid.uuid4()
+        _consent(mock_user)  # aicns1: the agent loop runs under the user's consent
 
         tool_call_response = MagicMock()
         tool_call_response.finish_reason = "tool_calls"
@@ -787,6 +803,7 @@ class TestRunChatAgent:
 
         mock_user = MagicMock()
         mock_user.id = uuid.uuid4()
+        _consent(mock_user)  # aicns1: the agent loop runs under the user's consent
 
         mock_response = MagicMock()
         mock_response.finish_reason = "stop"
@@ -832,6 +849,7 @@ class TestRunChatAgent:
 
         mock_user = MagicMock()
         mock_user.id = uuid.uuid4()
+        _consent(mock_user)  # aicns1: the agent loop runs under the user's consent
 
         # First chat returns tool_calls, but cap is exceeded before tool execution
         tool_call_response = MagicMock()
@@ -885,6 +903,7 @@ class TestRunChatAgent:
 
         mock_user = MagicMock()
         mock_user.id = uuid.uuid4()
+        _consent(mock_user)  # aicns1: the agent loop runs under the user's consent
 
         mock_response = MagicMock()
         mock_response.finish_reason = "stop"

@@ -10,6 +10,7 @@ import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../core/services/presigned_uploader.dart';
+import '../../ai_consent/ai_consent_gate.dart';
 import 'state/receive_import_notifier.dart';
 import 'state/receive_upload_coordinator.dart';
 
@@ -135,11 +136,16 @@ class _VideoFileImportScreenState extends State<VideoFileImportScreen> {
       return;
     }
 
+    // aicns2: the video path is AI end to end; refuse before the upload.
+    if (!await ensureAiConsent(context, feature: _aiFeature)) return;
+    if (!mounted) return;
+
     setState(() {
       _isImporting = true;
       _sending = false;
       _uploadedBytes = 0;
       _error = null;
+      _aiConsentRefused = false;
     });
 
     try {
@@ -168,6 +174,16 @@ class _VideoFileImportScreenState extends State<VideoFileImportScreen> {
       return;
     } catch (e) {
       if (!mounted) return;
+      if (e is ReceiveUploadFailure &&
+          e.code == ReceiveErrorCode.aiConsentRequired) {
+        // aicns2: declined state, not a failure. Explanation + Settings.
+        setState(() {
+          _isImporting = false;
+          _sending = false;
+          _aiConsentRefused = true;
+        });
+        return;
+      }
       setState(() {
         _isImporting = false;
         _sending = false;
@@ -179,8 +195,15 @@ class _VideoFileImportScreenState extends State<VideoFileImportScreen> {
     }
   }
 
+  /// aicns2: the server refused the import for want of AI consent.
+  bool _aiConsentRefused = false;
+
+  static const _aiFeature = 'Importing from a video';
+
   String _copyFor(ReceiveErrorCode code) {
     switch (code) {
+      case ReceiveErrorCode.aiConsentRequired:
+        return aiFeaturesOffMessage(_aiFeature);
       case ReceiveErrorCode.network:
         return "Couldn't upload. Check your connection and try again.";
       case ReceiveErrorCode.unauthorized:
@@ -243,6 +266,16 @@ class _VideoFileImportScreenState extends State<VideoFileImportScreen> {
                 icon: const Icon(Icons.cloud_upload),
                 label: const Text('Upload & Import'),
               ),
+            // aicns2: declined state, up front and after a refusal.
+            if (_aiConsentRefused) ...[
+              const SizedBox(height: 16),
+              const AiFeaturesOffCard(feature: _aiFeature),
+            ] else
+              const AiConsentBlockedBanner(
+                feature: _aiFeature,
+                padding: EdgeInsets.only(top: 16),
+              ),
+
             if (_error != null) ...[
               const SizedBox(height: 16),
               Container(

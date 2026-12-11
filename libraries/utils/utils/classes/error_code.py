@@ -274,3 +274,13 @@ class ErrorCode(BaseEnum):
     MEAL_ALREADY_ARCHIVED = 307
     MEAL_NOT_ARCHIVED = 308
     MEAL_COMPONENT_NOT_FOUND = 309
+
+    # AI consent errors (320-329) — aicns1, Apple 5.1.2(i).
+    # The user has not granted consent to send their content to a
+    # third-party AI provider (unanswered, declined, withdrawn, or granted
+    # for an older disclosure). The app renders this as "turn on AI
+    # features in Settings", never as a generic failure.
+    AI_CONSENT_REQUIRED = 320
+    # PUT /v1/users/me/ai-consent granted a disclosure version other than
+    # the current one: the app is showing outdated disclosure text.
+    AI_CONSENT_VERSION_MISMATCH = 321

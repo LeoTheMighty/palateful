@@ -36,6 +36,7 @@ from utils.logging.ingredient_parse_logging import (
     log_ingredient_parse_failure,
     log_ingredient_parse_pathological,
 )
+from utils.services.ai_consent import require_ai_egress
 from utils.services.recipe_extractors.base import ExtractedIngredient
 from utils.services.recipe_extractors.unit_prompt import unit_rule
 
@@ -281,6 +282,10 @@ def parse_ingredient_strings(
     """
     if not strings:
         return []
+
+    # aicns1 backstop: raises before any ingredient line is sent. The JSON-LD
+    # caller skips this pass when consent is absent (`_apply_parse_pass`).
+    require_ai_egress("recipe_extractors.ingredient_parse")
 
     tail: list[str] = []
     if len(strings) > max_total:

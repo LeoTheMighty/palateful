@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	Privacy manifest for the PalatefulShare app extension. iospm1, 2026-12-11.
+	SharedState.swift uses UserDefaults(suiteName: "group.com.palateful.app")
+	to read auth state written by the containing app: reason 1C8F.1 (user
+	defaults shared within the App Group). ShareViewModel.swift reads
+	FileManager.attributesOfItem(atPath:) for `.size` only; that method is
+	not on Apple's file-timestamp API list, so no FileTimestamp entry.
+	-->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

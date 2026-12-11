@@ -104,3 +104,30 @@ Future<void> tapFinder(WidgetTester tester, Finder finder) async {
   await tester.tap(finder.first);
   await tester.pump(const Duration(milliseconds: 300));
 }
+
+/// aicns2: an existing user the server has not asked yet sees the one
+/// AI-consent screen at launch, before Home. The e2e user is provisioned
+/// never-asked, so the first flow of a run against a fresh stack meets it
+/// (later flows do not: the answer is stored server-side). Tap Allow when it
+/// is there — 07 needs AI on — then return so the caller's own
+/// `waitFor(Home)` runs as before. Label from
+/// `lib/features/ai_consent/ai_consent_screen.dart` (`kAiConsentAllowLabel`).
+Future<void> grantAiConsentIfPrompted(
+  WidgetTester tester, {
+  Duration timeout = const Duration(seconds: 20),
+}) async {
+  final allow = find.text('Allow AI features');
+  final home = find.text('Home');
+  final deadline = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 300));
+    if (home.evaluate().isNotEmpty) return;
+    if (allow.evaluate().isNotEmpty) {
+      await tester.ensureVisible(allow);
+      await tester.tap(allow);
+      await tester.pump(const Duration(milliseconds: 300));
+      return;
+    }
+  }
+  // Neither showed up in time; the caller's waitFor(Home) reports it.
+}

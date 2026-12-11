@@ -12,6 +12,7 @@ void main() {
 
   testWidgets('calendar loads and displays current week', (tester) async {
     app.main();
+    await grantAiConsentIfPrompted(tester);
     await waitFor(tester, find.text('Home'),
         timeout: const Duration(seconds: 20));
 

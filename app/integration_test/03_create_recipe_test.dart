@@ -13,6 +13,7 @@ void main() {
 
   testWidgets('create a recipe via the wizard', (tester) async {
     app.main();
+    await grantAiConsentIfPrompted(tester);
     await waitFor(tester, find.text('Home'),
         timeout: const Duration(seconds: 20));
 

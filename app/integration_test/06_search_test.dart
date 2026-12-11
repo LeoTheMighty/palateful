@@ -14,6 +14,7 @@ void main() {
 
   testWidgets('search accepts input and does not crash', (tester) async {
     app.main();
+    await grantAiConsentIfPrompted(tester);
     await waitFor(tester, find.text('Home'),
         timeout: const Duration(seconds: 20));
 

@@ -4,11 +4,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ai_consent/ai_consent.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../shared/widgets/error_banner.dart';
+import '../../ai_consent/ai_consent_gate.dart';
 import '../../recipe_books/providers/recipe_books_provider.dart';
 
 class ShareImportScreen extends StatefulWidget {
@@ -109,12 +111,18 @@ class _ShareImportScreenState extends State<ShareImportScreen> {
     }
   }
 
+  /// aicns2: the import was refused (or the item failed) for want of AI
+  /// consent. The error view then shows the explanation + Settings and no
+  /// Retry, which would fail the same way.
+  bool _aiConsentRefused = false;
+
   Future<void> _startImport() async {
     if (_selectedBookId == null) return;
 
     setState(() {
       _isImporting = true;
       _error = null;
+      _aiConsentRefused = false;
     });
 
     try {
@@ -130,6 +138,14 @@ class _ShareImportScreenState extends State<ShareImportScreen> {
       }
     } catch (e) {
       if (mounted) {
+        if (isAiConsentRequired(e)) {
+          setState(() {
+            _isImporting = false;
+            _aiConsentRefused = true;
+            _error = aiFeaturesOffMessage('Importing from a video link');
+          });
+          return;
+        }
         setState(() {
           _isImporting = false;
           _error = 'Could not start import. Please try again.';
@@ -137,6 +153,37 @@ class _ShareImportScreenState extends State<ShareImportScreen> {
         });
       }
     }
+  }
+
+  /// The job failed: read the first item's `error_code` so a consent
+  /// refusal renders as the declined state rather than a generic failure.
+  Future<void> _loadFailedItemError() async {
+    const fallback =
+        'Recipe extraction failed. The URL may not contain a recipe.';
+    if (_importJobId == null) return;
+    String message = fallback;
+    bool consent = false;
+    try {
+      final response = await _apiClient.listImportItems(_importJobId!);
+      final items = response.data['items'] as List? ?? [];
+      if (items.isNotEmpty) {
+        final item = items.first;
+        consent = item['error_code'] == kAiConsentRequiredStringCode;
+        message = consent
+            ? kAiConsentPageNeedsAiMessage
+            : (item['error_message'] as String?) ?? fallback;
+      }
+    } catch (e) {
+      // The job already reported failure; this only refines the copy, so
+      // the fallback stands. Logged, not swallowed.
+      ErrorReporter.log('share_import_failed_item_lookup: $e');
+    }
+    if (!mounted) return;
+    setState(() {
+      _isImporting = false;
+      _aiConsentRefused = consent;
+      _error = message;
+    });
   }
 
   void _startPolling() {
@@ -172,10 +219,7 @@ class _ShareImportScreenState extends State<ShareImportScreen> {
         await _loadImportItems();
       } else if (status == 'failed') {
         _pollTimer?.cancel();
-        setState(() {
-          _isImporting = false;
-          _error = 'Recipe extraction failed. The URL may not contain a recipe.';
-        });
+        await _loadFailedItemError();
       }
     } catch (e) {
       // Keep polling on transient errors
@@ -332,35 +376,61 @@ class _ShareImportScreenState extends State<ShareImportScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 64, color: colorScheme.error),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(8),
+            if (_aiConsentRefused) ...[
+              // aicns2: declined state — explanation + Settings, no Retry.
+              Icon(Icons.auto_awesome_outlined,
+                  size: 64, color: colorScheme.primary),
+              const SizedBox(height: 16),
+              AiFeaturesOffCard(
+                feature: 'Importing from this link',
+                message: _error,
               ),
-              child: Text(
-                _error ?? 'Something went wrong.',
-                style: TextStyle(color: colorScheme.onErrorContainer),
-                textAlign: TextAlign.center,
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  OutlinedButton(
+                    onPressed: _closeOrReturn,
+                    child: const Text('Close'),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton(
+                    onPressed: () => openAiSettings(context),
+                    child: const Text(kOpenAiSettingsLabel),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                OutlinedButton(
-                  onPressed: _closeOrReturn,
-                  child: const Text('Close'),
+            ] else ...[
+              Icon(Icons.error_outline, size: 64, color: colorScheme.error),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                const SizedBox(width: 12),
-                FilledButton(
-                  onPressed: _startImport,
-                  child: const Text('Retry'),
+                child: Text(
+                  _error ?? 'Something went wrong.',
+                  style: TextStyle(color: colorScheme.onErrorContainer),
+                  textAlign: TextAlign.center,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  OutlinedButton(
+                    onPressed: _closeOrReturn,
+                    child: const Text('Close'),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton(
+                    onPressed: _startImport,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

@@ -13,6 +13,7 @@ from utils.models.recipe_book_user import RecipeBookUser
 from utils.models.recipe_ingredient import RecipeIngredient
 from utils.models.recipe_step import RecipeStep
 from utils.models.user import User
+from utils.services.ai_consent import ai_consent_scope
 from utils.services.units import normalize_unit_display
 from utils.services.units.conversion import normalize_quantity
 
@@ -75,17 +76,22 @@ class CreateRecipe(AsyncEndpoint):
             assign_vibes_for_recipe,
             generate_recipe_embedding,
         )
-        primary_vibe, secondary_vibe = await assign_vibes_for_recipe(
-            recipe.name, recipe.description
-        )
-        recipe.primary_vibe = primary_vibe
-        recipe.secondary_vibe = secondary_vibe
+        # aicns1: both calls send the recipe's name, description and tags to
+        # OpenAI. Without consent the recipe saves with no vibes and no
+        # embedding; lexical search still finds it.
+        with ai_consent_scope(user) as ai_allowed:
+            if ai_allowed:
+                primary_vibe, secondary_vibe = await assign_vibes_for_recipe(
+                    recipe.name, recipe.description
+                )
+                recipe.primary_vibe = primary_vibe
+                recipe.secondary_vibe = secondary_vibe
 
-        embedding = await generate_recipe_embedding(
-            recipe.name, recipe.description, recipe.tags, primary_vibe
-        )
-        if embedding is not None:
-            recipe.embedding = embedding
+                embedding = await generate_recipe_embedding(
+                    recipe.name, recipe.description, recipe.tags, primary_vibe
+                )
+                if embedding is not None:
+                    recipe.embedding = embedding
         await self.database.db.commit()
 
         # Create recipe ingredients. Input accepts either `ingredient_id`

@@ -5,12 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/ai_consent/ai_consent.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/activity_routes.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../core/services/presigned_uploader.dart';
+import '../../ai_consent/ai_consent_gate.dart';
 import 'state/receive_import_notifier.dart';
 import 'state/receive_upload_coordinator.dart';
 import 'widgets/receive_progress_card.dart';
@@ -244,7 +246,14 @@ class _ReceiveImportScreenState extends State<ReceiveImportScreen> {
       context.go(ActivityRoutes.hubPath);
     } catch (e) {
       if (!mounted) return;
-      _notifier.enterError(ReceiveErrorCode.unknown, e.toString());
+      // aicns2: a social-video link is AI end to end; the server's typed
+      // 403 is the declined state, shown with a path to Settings.
+      _notifier.enterError(
+        isAiConsentRequired(e)
+            ? ReceiveErrorCode.aiConsentRequired
+            : ReceiveErrorCode.unknown,
+        e.toString(),
+      );
       setState(() {});
     }
   }
@@ -305,6 +314,15 @@ class _ReceiveImportScreenState extends State<ReceiveImportScreen> {
         ReceiveErrorCode.unknown,
         'no-default-recipe-book',
       );
+      if (mounted) setState(() {});
+      return;
+    }
+
+    // aicns2: audio and video imports have no extractor without AI. Refuse
+    // before uploading the file, from the state the app already has; the
+    // coordinator maps the server's own 403 to the same code.
+    if (_authService.aiConsentBlocked) {
+      _notifier.enterError(ReceiveErrorCode.aiConsentRequired, 'ai-consent');
       if (mounted) setState(() {});
       return;
     }
@@ -574,6 +592,9 @@ class _ErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = _copyFor(code);
+    // aicns2: the declined state is a choice, not an error — no error icon,
+    // no Retry (it would fail the same way), a path to Settings instead.
+    final consent = code == ReceiveErrorCode.aiConsentRequired;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Import'),
@@ -589,9 +610,11 @@ class _ErrorCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.error_outline,
+                consent ? Icons.auto_awesome_outlined : Icons.error_outline,
                 size: 48,
-                color: Theme.of(context).colorScheme.error,
+                color: consent
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.error,
               ),
               const SizedBox(height: 16),
               Text(
@@ -605,7 +628,12 @@ class _ErrorCard extends StatelessWidget {
                 runSpacing: 12,
                 alignment: WrapAlignment.center,
                 children: [
-                  if (code != ReceiveErrorCode.unauthorized)
+                  if (consent)
+                    ElevatedButton(
+                      onPressed: () => openAiSettings(context),
+                      child: const Text(kOpenAiSettingsLabel),
+                    )
+                  else if (code != ReceiveErrorCode.unauthorized)
                     ElevatedButton(
                       onPressed: onRetry,
                       child: const Text('Retry'),
@@ -637,6 +665,8 @@ class _ErrorCard extends StatelessWidget {
         return 'This file has already been imported.';
       case ReceiveErrorCode.rateLimited:
         return 'Too many imports right now. Try again shortly.';
+      case ReceiveErrorCode.aiConsentRequired:
+        return aiFeaturesOffMessage('This import');
       case ReceiveErrorCode.unknown:
         return 'Something went wrong. Please try again.';
     }

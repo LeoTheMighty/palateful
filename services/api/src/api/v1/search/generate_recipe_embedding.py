@@ -3,6 +3,8 @@
 import json
 import logging
 
+from utils.services.ai_consent import require_ai_egress
+
 logger = logging.getLogger(__name__)
 
 
@@ -22,6 +24,8 @@ async def generate_recipe_embedding(
     vibe_text = f" Vibe: {primary_vibe}" if primary_vibe else ""
     input_text = f"{recipe_name}. {description or ''}. Tags: {', '.join(tags or [])}{vibe_text}"
     try:
+        # aicns1 backstop; a refusal degrades to None like any other failure.
+        require_ai_egress("search.generate_recipe_embedding")
         from openai import AsyncOpenAI
 
         client = AsyncOpenAI()  # reads OPENAI_API_KEY from env
@@ -54,6 +58,8 @@ async def assign_vibes_for_recipe(
         prompt_text += f". Ingredients: {ingredients_text}"
 
     try:
+        # aicns1 backstop; a refusal degrades to (None, None).
+        require_ai_egress("search.assign_vibes_for_recipe")
         from openai import AsyncOpenAI
 
         client = AsyncOpenAI()

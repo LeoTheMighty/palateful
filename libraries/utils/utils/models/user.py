@@ -2,14 +2,66 @@
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.ext.mutable import MutableList
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from utils.models.base import Base
+
+# ---------------------------------------------------------------------------
+# AI consent (aicns1, Apple 5.1.2(i))
+# ---------------------------------------------------------------------------
+#
+# One consent covers every feature that sends user-derived content to a
+# third-party AI provider (OpenAI, Anthropic): chat, AI imports, recipe
+# vibes/embeddings and semantic search. See docs/AI_CONSENT.md for the
+# inventory of call paths and what each one does without consent.
+#
+# `ai_consent_status` is NULL until the user answers ("not yet asked"), and
+# NULL is NOT consent: existing users are not grandfathered.
+#
+# AI_CONSENT_VERSION names the disclosure text the app shows. Bump it when
+# that text changes materially (a new provider, a new kind of data): a grant
+# of an older version stops counting and the app asks again.
+AI_CONSENT_VERSION = "2026-12-11"
+
+AI_CONSENT_GRANTED = "granted"
+AI_CONSENT_DECLINED = "declined"
+AI_CONSENT_WITHDRAWN = "withdrawn"
+AI_CONSENT_STATUSES = (AI_CONSENT_GRANTED, AI_CONSENT_DECLINED, AI_CONSENT_WITHDRAWN)
+
+
+def has_ai_consent(user: Any) -> bool:
+    """The one AI-consent predicate. Every AI entry point calls this.
+
+    True only for an explicit grant of the CURRENT disclosure version. A
+    missing user, an unanswered prompt, a decline, a withdrawal and a grant of
+    an older disclosure are all False. Reads attributes with `getattr` so it
+    works on detached rows and on the API test suite's duck-typed users.
+    """
+    if user is None:
+        return False
+    return (
+        getattr(user, "ai_consent_status", None) == AI_CONSENT_GRANTED
+        and getattr(user, "ai_consent_version", None) == AI_CONSENT_VERSION
+    )
+
+
+def ai_consent_needs_prompt(user: Any) -> bool:
+    """Whether the app should show the consent screen.
+
+    Unanswered users, and users whose grant predates the current disclosure.
+    A decline or withdrawal is an answer and is not re-asked; Settings is
+    where the user changes it.
+    """
+    status = getattr(user, "ai_consent_status", None)
+    if status is None:
+        return True
+    return status == AI_CONSENT_GRANTED and not has_ai_consent(user)
+
 
 if TYPE_CHECKING:
     from utils.models.friend_request import FriendRequest
@@ -32,6 +84,14 @@ class User(Base):
     """User model - corresponds to Auth0 users."""
 
     __tablename__ = "users"
+
+    __table_args__ = (
+        CheckConstraint(
+            "ai_consent_status IS NULL OR ai_consent_status IN "
+            "('granted', 'declined', 'withdrawn')",
+            name="ck_users_ai_consent_status",
+        ),
+    )
 
     # Override id to use String (auth0_id based)
     auth0_id: Mapped[str] = mapped_column(String, unique=True, nullable=False)
@@ -110,6 +170,17 @@ class User(Base):
     # notDetermined), or NULL (pre-notif-4 user / web).
     notification_permission_status: Mapped[str | None] = mapped_column(
         String, nullable=True
+    )
+
+    # AI consent (aicns1). NULL = not yet asked (not consent). The current
+    # decision only; every change also writes a `service="audit"`,
+    # `error_type="AiConsentChange"` error_logs row, which is the history.
+    ai_consent_status: Mapped[str | None] = mapped_column(String, nullable=True)
+    # The disclosure version the user was shown when they answered.
+    ai_consent_version: Mapped[str | None] = mapped_column(String, nullable=True)
+    # When the current status was decided (the grant time, while granted).
+    ai_consent_decided_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
     # Relationships

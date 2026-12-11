@@ -51,7 +51,11 @@ class DoneEvent extends ChatEvent {
 
 class ErrorEvent extends ChatEvent {
   final String message;
-  ErrorEvent(this.message);
+
+  /// The server's `code`, e.g. `AI_CONSENT_REQUIRED` (aicns1). Null for an
+  /// untyped error.
+  final String? code;
+  ErrorEvent(this.message, {this.code});
 }
 
 class ChatThread {
@@ -183,7 +187,10 @@ class ChatService {
           case 'done':
             yield DoneEvent(data['message_id'] as String);
           case 'error':
-            yield ErrorEvent(data['message'] as String? ?? 'Unknown error');
+            yield ErrorEvent(
+              data['message'] as String? ?? 'Unknown error',
+              code: data['code'] as String?,
+            );
         }
       }
     }

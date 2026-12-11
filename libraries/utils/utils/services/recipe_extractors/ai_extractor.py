@@ -5,6 +5,7 @@ import logging
 import re
 from typing import Any
 
+from utils.services.ai_consent import require_ai_egress
 from utils.services.recipe_extractors.base import (
     BaseExtractor,
     ExtractedIngredient,
@@ -228,6 +229,8 @@ class AIExtractor(BaseExtractor):
 
     def extract(self, html_content: str, url: str | None = None) -> ExtractionResult:
         """Extract recipe using OpenAI."""
+        # aicns1 backstop: raises before any page content is sent.
+        require_ai_egress("recipe_extractors.ai_extractor")
         try:
             # Clean HTML to reduce token usage
             cleaned_html = self._clean_html(html_content)

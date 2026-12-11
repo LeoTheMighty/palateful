@@ -4,6 +4,7 @@ import logging
 import time
 from datetime import datetime
 
+from api.v1._ai_consent import require_ai_consent
 from botocore.exceptions import ClientError
 from config import settings
 from fastapi.concurrency import run_in_threadpool
@@ -17,6 +18,7 @@ from utils.models.import_job import ImportJob
 from utils.models.recipe_book import RecipeBook
 from utils.models.recipe_book_user import RecipeBookUser
 from utils.models.user import User
+from utils.services.ai_consent import ai_consent_scope
 from utils.services.aws import AWSService
 from utils.services.url_classifier import SocialPlatform, detect_platform
 from utils.tasks.import_tasks.parse_source_task import parse_source_task
@@ -48,6 +50,25 @@ def _reset_rate_limit_for_test() -> None:
 
 
 _S3_KEY_SOURCE_TYPES = {"audio", "pdf", "spreadsheet", "video_file", "image"}
+
+# aicns1: source types whose only extractor is an AI provider.
+_AI_ONLY_SOURCE_TYPES = {"photo", "image", "audio", "video_file"}
+
+
+def _requires_ai(params: "StartImport.Params") -> bool:
+    """Whether this import cannot produce anything without AI consent.
+
+    Web URLs are not here: they import from structured recipe data without
+    AI, and only pages without it fail later, item by item. Social-video URLs
+    are, because the video path is AI end to end. Text, spreadsheet and PDF
+    imports never require it.
+    """
+    if params.source_type in _AI_ONLY_SOURCE_TYPES:
+        return True
+    return (
+        params.source_type == "url"
+        and detect_platform(params.url or "") != SocialPlatform.WEB
+    )
 
 _aws_service: AWSService | None = None
 
@@ -104,6 +125,12 @@ class StartImport(AsyncEndpoint):
                     ),
                     status=200,
                 )
+
+        # aicns1: photo, image, audio, video and social-video imports have no
+        # extractor without AI (OCR structuring, vision, transcription). Refuse
+        # before a job exists, and before the rate limiter spends a slot.
+        if _requires_ai(params):
+            require_ai_consent(user)
 
         # sbf-3: per-user rate limit first; over-cap doesn't consume state.
         allowed, retry_after = _check_rate_limit(str(user.id))
@@ -395,9 +422,12 @@ class StartImport(AsyncEndpoint):
                 audio_path = f.name
 
             try:
-                transcript, cost_cents = await run_in_threadpool(
-                    transcribe_audio, audio_path
-                )
+                # Consent was checked above (`_requires_ai`); the scope is
+                # what the transcription backstop reads.
+                with ai_consent_scope(user):
+                    transcript, cost_cents = await run_in_threadpool(
+                        transcribe_audio, audio_path
+                    )
             finally:
                 import os
                 os.unlink(audio_path)
@@ -429,7 +459,10 @@ class StartImport(AsyncEndpoint):
 
             if pdf_type.value == "text":
                 text = await run_in_threadpool(extract_text_from_pdf, file_bytes)
-                recipes = await run_in_threadpool(detect_recipe_boundaries, text)
+                # aicns1: boundary detection is AI and optional. Without
+                # consent it returns the whole text as one recipe.
+                with ai_consent_scope(user):
+                    recipes = await run_in_threadpool(detect_recipe_boundaries, text)
                 for i, recipe_chunk in enumerate(recipes):
                     item = ImportItem(
                         import_job_id=job.id,
