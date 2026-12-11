@@ -4,7 +4,7 @@ type: dev
 created: 2026-12-11T13:00:00-07:00
 title: App — one AI-consent screen, a settings toggle, and gated AI entry points
 from: _bmad-output/planning-artifacts/epic-app-store-ios-release.md
-status: in-progress
+status: done
 owner: /devx-session_01Dd56uBTcaFzdbXjq8eoG6c
 branch: feat/dev-aicns2
 ---
@@ -63,3 +63,4 @@ change the choice later.
 
 - 2026-12-11T21:20 — phase 7: PR https://github.com/LeoTheMighty/palateful/pull/155 opened against main from `feat/dev-aicns2` (based on `feat/dev-aicns1`). Hold in the body: land with or right after #153, rebase onto main after #153 squash-merges. NOT merged by this session (Leo merges palateful PRs).
 - 2026-12-11T21:50 — phase 7: CI success at head `0cc5142d` — devx-ci (run 48885406762), CI & Deploy (run 48885406787); PR #155 `mergeable: MERGEABLE`. Hold stands: merge with or right after #153, rebase after its squash.
+- 2026-12-11 — merged to `main` as `e8ae8b37` via PR #155. Status flipped here by the orchestrator, not the owning session: `devx devx-helper claim`'s done-step pushes to `origin/main`, which is a production deploy, so every session correctly refused to run it.
