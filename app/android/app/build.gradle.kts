@@ -58,10 +58,13 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        // andbld1 layer 4 / andph1: auth0_flutter's own manifest registers
+        // andbld1 layer 4 / andph1: the Auth0.Android SDK's manifest
+        // (com.auth0.android:auth0, pulled in by auth0_flutter) registers
         // RedirectActivity with host="${auth0Domain}" scheme="${auth0Scheme}",
         // and the manifest merger fails the build when the app supplies no
-        // value. They must equal Environment.auth0Domain / .auth0Scheme
+        // value. (auth0_flutter's own copy of that filter is pre-filled with
+        // its test values, test://test-domain, so it is not the one these
+        // reach; the merged manifest carries both.) They must equal Environment.auth0Domain / .auth0Scheme
         // (lib/core/config/environment.dart), the values the Android SDK
         // builds its callback URL from; test/core/config/
         // android_auth0_placeholders_test.dart fails if they drift. Building

@@ -5,8 +5,9 @@ import 'package:palateful/core/config/environment.dart';
 
 /// andbld1 / andph1 drift guard.
 ///
-/// auth0_flutter's library manifest registers `RedirectActivity` with
-/// `host="${auth0Domain}"` and `scheme="${auth0Scheme}"`. The app supplies
+/// The Auth0.Android SDK's manifest (`com.auth0.android:auth0`, pulled in by
+/// auth0_flutter) registers `RedirectActivity` with `host="${auth0Domain}"`
+/// and `scheme="${auth0Scheme}"`. The app supplies
 /// those through `manifestPlaceholders` in `android/app/build.gradle.kts`,
 /// a Gradle file that cannot read Dart constants. If the two drift, the
 /// Android build still succeeds but the Auth0 callback URL the SDK builds

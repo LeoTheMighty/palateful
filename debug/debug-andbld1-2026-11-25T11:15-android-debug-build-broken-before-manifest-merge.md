@@ -5,9 +5,9 @@ created: 2026-11-25T11:15:00-07:00
 title: flutter build apk --debug fails on main before manifest merge — a Gradle script error, then AGP 8.7.3 too old for the resolved AndroidX
 from: shk103
 spawned: []
-status: ready
-owner: unassigned
-branch: unassigned
+status: in-review
+owner: claude
+branch: fix/andbld1-android-build
 ---
 
 ## Goal
@@ -89,21 +89,21 @@ SDK component for this bug.
 
 ## Acceptance criteria
 
-- [ ] Layer 1 fixed in `app/android/app/build.gradle.kts`: explicit imports,
+- [x] Layer 1 fixed in `app/android/app/build.gradle.kts`: explicit imports,
       the Flutter-template form.
-- [ ] Layer 2 decided and fixed. **The decision is Leo's**: raise AGP to
+- [x] Layer 2 decided and fixed. **The decision is Leo's**: raise AGP to
       ≥ 8.9.1, with the Gradle and Kotlin versions that AGP requires, or pin
       the three AndroidX artifacts below their AGP-8.9.1 floor. Record which
       one and why. Enable core library desugaring (`isCoreLibraryDesugaringEnabled
       = true` + a `coreLibraryDesugaring` dependency) for flutter_local_notifications.
 - [ ] `flutter build apk --debug` in `app/` exits 0 on a JDK matching CI
       (17). Its last lines are recorded in this spec's status log.
-- [ ] `flutter build appbundle --release` (ANDROID.md:317, the release
+- [x] `flutter build appbundle --release` (ANDROID.md:317, the release
       form) is also tried, and its result recorded. Signing may need
       `key.properties`; a signing failure gets recorded as one, not fixed here.
-- [ ] andph1's placeholder question is answered by the same build, either
+- [x] andph1's placeholder question is answered by the same build, either
       "merge succeeded" or the merger's exact error, on andph1's own status log.
-- [ ] If AGP moves to ≥ 8.12.1 (with Gradle ≥ 8.13 and Kotlin ≥ 2.2.0), say
+- [x] If AGP moves to ≥ 8.12.1 (with Gradle ≥ 8.13 and Kotlin ≥ 2.2.0), say
       on shake-to-report that sensors_plus 7.x became possible. Its plan pins
       6.1 *because* of the old toolchain (design RQ8). That is a `devx revise`
       over there, not a change made here.
@@ -128,3 +128,32 @@ SDK component for this bug.
 - 2026-11-25T11:50 — #135 merged into the workstream branch (`d2afd5f2`).
   shk103's apk criterion now gates shake-to-report's merge to `main`
   rather than #135. "Who is waiting on it" updated to match.
+- 2026-12-11 — fixed on `fix/andbld1-android-build`, five layers. The
+  commit messages give what failed, why, and the fix for each. Layers 1-4
+  are in the first commit; layer 2 raised AGP to 8.11.1 (Gradle 8.14.3,
+  Kotlin 2.2.20, the triple Flutter 3.41.7's template generates) rather than
+  pinning AndroidX. The task brief treats that choice as settled, but this
+  log has no record of Leo choosing it. Layer 5: receive_sharing_intent
+  pins no JVM target, so its Java compiled at 1.8 and its Kotlin at the
+  Gradle JDK (21 locally). Fixed by pinning every Kotlin plugin module to
+  17 in `app/android/build.gradle.kts`.
+  Local results on JBR 21.0.5 / Flutter 3.41.7, after `flutter clean`:
+  `flutter build apk --debug` exit 0, last lines
+  `Running Gradle task 'assembleDebug'... 41.4s` /
+  `✓ Built build/app/outputs/flutter-apk/app-debug.apk`.
+  `flutter build apk --release` exit 0 (69.5MB). It was **debug-signed**
+  (`CN=Android Debug`): with no `key.properties`, `app/build.gradle.kts`
+  falls back to the debug signing config instead of failing.
+  `flutter build appbundle --release`: Gradle `bundleRelease` succeeded
+  and `app-release.aab` (52MB, also debug-signed) was written. Flutter then
+  exited 1 with "failed to strip debug symbols", because its verifier needs
+  the SDK `cmdline-tools` (apkanalyzer), which this machine lacks, and it
+  fails closed. The AAB does contain `libflutter.so.sym` for arm64-v8a,
+  armeabi-v7a and x86_64, which is exactly what that verifier checks for. So
+  this is a local SDK gap, not a defect.
+  Both release builds ran with Crashlytics mapping and symbol upload switched
+  off by an uncommitted local edit (since reverted), so nothing reached the
+  production Firebase project. andph1 is answered on its own log. AGP 8.11.1
+  is below 8.12.1, so sensors_plus 7.x is still not possible and there is
+  nothing to say on shake-to-report. Still open: the JDK 17 run is the
+  `android-build` job on this branch's PR.
