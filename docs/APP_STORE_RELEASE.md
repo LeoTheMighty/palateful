@@ -476,7 +476,12 @@ A cheap guard worth adding to `mobile-builds.yml`: fail when the tag ≠ `v` + t
       and builds the push and MetricKit method channels from
       `window?.rootViewController` there (`:28-42`). The guide says that
       access "might crash" once scenes are on. Flutter 3.41 (our pin)
-      auto-migrates "eligible" apps; ours was not migrated. `flutter build ios`
+      auto-migrates "eligible" apps; ours was not migrated, and this is why.
+      **So the migration is not a manifest key plus a flag.** It reworks how
+      the push and MetricKit channels obtain their messenger (the guide's
+      `FlutterImplicitEngineDelegate.didInitializeImplicitFlutterEngine`),
+      and it must be proven by launching on a device, not by a green build.
+      Size it as real work (`uiscn1`), not as a March one-liner. `flutter build ios`
       on #141's tree still prints the UIScene warning (measured by the
       orchestrator session, 2026-12-11).
     - **Calendar.** v1 (Jan 2027) can ship built with Xcode 26, which App
@@ -606,7 +611,7 @@ review is a range, because review time is Apple's and Google's.
 | **Jan 5–12, 2027** | **Public on the App Store** (realistic) | 14-day clock running (F5) |
 | Jan 12–19 | — | Day 14 at the earliest; F6 apply for production |
 | **Jan 19–29** | — | Production access granted (≤ 7 d), F7 release review → **public on Google Play** (realistic) |
-| **before April 2027** | **UIScene migration landed and device-tested** (§7 #13): from April 2027 every upload must use the iOS 27 SDK | — |
+| **before April 2027** (Apple has not published the day) | **UIScene migration landed and device-tested** (§7 #13; story `uiscn1`): from "April 2027" every upload must use the iOS 27 SDK. Treat 1 April as the working date only because no later day is promised | — |
 | **mid-Feb 2027** | — | Planning-safe date: allows a slow ID verification, a closed-release rejection, or a tester shortfall that restarts the 14 days |
 
 **Best case** (everything first-time, no holidays): iOS ~Dec 24, Android ~Jan 15.
