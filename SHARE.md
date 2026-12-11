@@ -189,7 +189,7 @@ Per `sie-5` AC. Each combination = ~3 min.
 |---------------|--------|--------|
 | iPhone SE 3rd | [ ]    | [ ]    |
 | iPhone 15 Pro | [ ]    | [ ]    |
-| iPad          | [ ]    | [ ]    |
+| iPad — not a v1 target, iPhone-only since `ipadf1` (2026-12-11) | — | — |
 
 For each cell, run 3a + 3b + 3c + 3d + 3e from section 3.
 
@@ -200,7 +200,9 @@ flight. If you see > 80 MB, something in `PalatefulShare/` is
 buffering (the lint in `ci_post_clone.sh` catches the common
 offenders, but not all of them).
 
-**iPad**: on iPad the extension is presented as a popover. If it renders
+**iPad**: not a v1 target — `TARGETED_DEVICE_FAMILY = 1` on Runner and
+PalatefulShare since `ipadf1` (2026-12-11), so this paragraph applies only
+if iPad is added back. On iPad the extension is presented as a popover. If it renders
 stretched to full screen, verify `preferredContentSize` in
 `ShareViewController.swift` matches the design (340×300).
 

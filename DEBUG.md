@@ -66,3 +66,7 @@ Conventions: `[ ]` ready · `[/]` in-progress · `[-]` blocked · `[x]` done. St
 ## Found during shk103 (2026-11-25)
 
 - [/] `debug/debug-andbld1-2026-11-25T11:15-android-debug-build-broken-before-manifest-merge.md` — `flutter build apk --debug` fails on `main` before the manifest merger, in two layers: `app/android/app/build.gradle.kts:15/17` `java.util.Properties()` → `Unresolved reference: util` (JDK 22 and JBR 21); with that patched, `:app:checkDebugAarMetadata` — androidx `browser` 1.9.0 / `core` + `core-ktx` 1.17.0 need **AGP ≥ 8.9.1** (app is on 8.7.3) and `flutter_local_notifications` needs core library desugaring. `mobile-builds.yml` has never run, so the first `v*.*.*` tag would be the first Android build anyone sees. Status: in-review (`fix/andbld1-android-build`). From: shk103 (shake-to-report phase 3, PR #135, merged to the workstream branch as `d2afd5f2` with this criterion unmet; the apk build now gates shake-to-report's merge to `main`). Blocks andph1's "build is run" AC. AGP-vs-pin is Leo's decision.
+
+## Found during ipadf1 (2026-12-11)
+
+- [ ] `debug/debug-ttlflk1-2026-12-11T14:40-provider-ttl-test-wall-clock-flake.md` — `provider_ttl_test.dart` "timer fires revalidate on every maxAge interval" flakes under load: real 20 ms timer + wall-clock 80 ms wait got 1 tick instead of ≥3 during a full suite run (2026-12-11, ipadf1 worktree); green on isolated re-run. Status: ready. From: ipadf1 phase 5.
