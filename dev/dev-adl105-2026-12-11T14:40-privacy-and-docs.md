@@ -31,3 +31,6 @@ blocked_by: [adl103]
 ## Status log
 
 - 2026-12-11T14:40 — emitted by `/devx-plan` RED stage for workstream 78df0d (plan phase 5). Gate 4: PASS. Claimed by the same session; implemented on `feat/account-deletion`.
+- 2026-12-11T16:10 — phase 2: spec ACs direct (v2 native); 3 ACs; workstream=account-deletion; red-artifacts=_devx/workstreams/account-deletion/evals/E-7_privacy_claims.sh (RED: 3 phrases missing, 2 contradictions).
+- 2026-12-11T16:10 — phase 3: scope changed mid-phase. The orchestrating session relayed that story `pvpol1` owns `app/web/privacy.html` and `/delete-account`; this session's policy edits (which had turned E-7 GREEN) were reverted. Delivered: MANUAL.md provisioning section, CLAUDE.md note, debug-dlshared1 + debug-syncprov1. AC 1 (E-7) handed to pvpol1 as its acceptance check — not met in this PR, by decision. Commit `32802174`.
+- 2026-12-11T16:10 — phase 4: 1-agent single-pass adversarial review; 2 findings (0 HIGH, 1 MED, 1 LOW); ALL fixed — MED: `AUTH0_DOMAIN` is the custom domain `auth.palateful.app`, so MANUAL.md now makes `mgmt_domain` (tenant domain) a required key, not optional; LOW: a MANUAL line still told Leo to sign off on 'privacy.html v1.1', which this PR no longer writes. re-review clean.

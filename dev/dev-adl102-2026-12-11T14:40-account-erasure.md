@@ -31,3 +31,6 @@ blocked_by: [adl101]
 ## Status log
 
 - 2026-12-11T14:40 — emitted by `/devx-plan` RED stage for workstream 78df0d (plan phase 2). Gate 4: PASS. Claimed by the same session; implemented on `feat/account-deletion`.
+- 2026-12-11T16:10 — phase 2: spec ACs direct (v2 native); 3 ACs; workstream=account-deletion; red-artifacts=services/api/tests/test_account_erasure.py (RED: module missing; household seed built cleanly first).
+- 2026-12-11T16:10 — phase 3: `erase_user` + `unhandled_blocking_fks` (CASCADE closure from metadata: exactly 6 blocking keys). E-4/E-5 GREEN first run. Commit `a0680b47` (rebased from `f421e863`).
+- 2026-12-11T16:10 — phase 4: 1-agent single-pass adversarial review; 3 findings (0 HIGH, 1 MED, 2 LOW); ALL fixed in-place — calendar handover could IndexError when the user owned a calendar by `owner_id` with no other role-owner (now promotes the earliest other member via UPDATE … RETURNING); 4 branches uncovered by E-4 (co-owner present, user only a member of others' book/list/calendar) got `test_account_erasure_edges.py`; the 'delete even if owner_id names its creator' rule documented with why it is safe. ruff fix amended before push. re-review clean.

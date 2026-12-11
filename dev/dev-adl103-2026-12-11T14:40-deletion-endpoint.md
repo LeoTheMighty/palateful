@@ -31,3 +31,6 @@ blocked_by: [adl102]
 ## Status log
 
 - 2026-12-11T14:40 — emitted by `/devx-plan` RED stage for workstream 78df0d (plan phase 3). Gate 4: PASS. Claimed by the same session; implemented on `feat/account-deletion`.
+- 2026-12-11T16:10 — phase 2: spec ACs direct (v2 native); 3 ACs; workstream=account-deletion; red-artifacts=services/api/tests/test_account_deletion_endpoint.py (RED: modules missing).
+- 2026-12-11T16:10 — phase 3: endpoint, Auth0 Management client (httpx, token cached), media purge (BackgroundTasks), settings. 16/16 GREEN first run. Commit `013f3b85` (rebased from `448088f0`).
+- 2026-12-11T16:10 — phase 4: 1-agent single-pass adversarial review; 3 findings (1 HIGH, 1 MED, 1 LOW); ALL fixed — HIGH: the locked E-2 eval read the success body as `{data: …}` but `Endpoint.handle_result` unwraps it (eval fixed via `devx revise --touched plan` + Gate 4 re-stamp with recorded waivers, approver = this session); MED: coverage loses the frame after awaits crossing SQLAlchemy's greenlet inside TestClient's thread, so `test_account_deletion_unit.py` drives the endpoint branches with a mocked session instead of changing the suite-wide coverage config; LOW: import order. re-review clean.

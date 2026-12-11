@@ -215,6 +215,9 @@ async def _plan_calendars(sql: _Sql, u):
     to_delete, handed = [], 0
     for space in spaces:
         if space["others"] == 0:
+            # Deleted even when owner_id names someone else: every creation
+            # path adds an owner membership and an owner cannot leave without
+            # transferring, so such a creator already handed it over and left.
             to_delete.append(space["id"])
             continue
         if not (space["is_role_owner"] or space["owner_id"] == u):

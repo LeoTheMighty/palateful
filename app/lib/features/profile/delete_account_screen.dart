@@ -146,7 +146,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton(
-                        onPressed: _busy ? null : () => context.pop(),
+                        // A direct URL (web) leaves nothing to pop.
+                        onPressed: _busy
+                            ? null
+                            : () => context.canPop() ? context.pop() : context.go('/profile'),
                         child: const Text('Want a copy? Go back and use Export Collection first'),
                       ),
                     ),
