@@ -6,8 +6,8 @@ title: Device switch and discoverability hint
 from: plan/plan-f89791-2026-11-25T09:02-shake-to-report.md
 workstream: _devx/workstreams/shake-to-report
 phase: 5
-status: ready
-owner: null
+status: in-progress
+owner: /devx-01Dd56uB
 branch: feat/dev-shk105
 blocked_by: [shk104]
 ---
@@ -31,3 +31,4 @@ blocked_by: [shk104]
 ## Status log
 
 - 2026-11-25T10:03 — emitted by `/devx-plan` RED stage for workstream f89791 (plan phase 5). Gate 4: PASS.
+- 2026-12-11 — claimed by `/devx` on `feat/dev-shk105` (worktree pre-created), based on `feat/shake-report-workstream` at `f8925eee`, which carries shk101 (#134), shk103 (#135), shk102 (#138) and shk104 (#144), all MERGED into the workstream branch per `gh pr view`: `blocked_by` satisfied, checked with `git merge-base --is-ancestor`. Claim recorded on this branch, not through `devx devx-helper claim`, which commits and pushes to `origin/main`; this workstream reaches `main` only as one integration PR.
