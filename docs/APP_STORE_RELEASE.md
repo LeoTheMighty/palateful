@@ -97,7 +97,7 @@ in this repo; "Leo" = §1.
 | # | Item | State today | Who | Time |
 |---|---|---|---|---|
 | A1 | Android debug build green | ⚠️ Red on `main`, **green on PR #141** (not merged). The `android-build` job (`flutter build apk --debug`, PR-only) passed at `a9dd1788`, CI run 48859964085, 2026-12-11 19:36:24–19:46:09 UTC. It is the first time anything in this repo has compiled Android in CI (verified via the GitHub jobs API). The fixes: AGP 8.7.3 → 8.11.1, Gradle 8.14.3, Kotlin 2.2.20, core-library desugaring, Auth0 manifest placeholders, `flutter_timezone` 5.1.1 (`2382300d` on `fix/andbld1-android-agp-upgrade`), plus the `receive_sharing_intent` JVM-target layer. Owned by the "andbld1 — Android build green" session. **Release (AAB) builds remain unproven — A2.** | Agent (other session) | merge #141 |
-| A2 | Android **release** AAB builds and runs | ❌ Never built. andbld1 adds a PR-only **debug** APK job; nothing builds release (R8 shrinking, signing, Crashlytics upload). `arh-6`'s end-to-end smoke AC was never ticked. | Agent + emulator | 0.5 d |
+| A2 | Android **release** AAB builds and runs | ❌ Never built. andbld1 adds a PR-only **debug** APK job; nothing builds release (R8 shrinking, signing, Crashlytics upload). `arh-6`'s end-to-end smoke AC was never ticked. When someone does build one: `ANDROID.md` §10 (added by the andbld1 session on PR #141) documents three silent traps, each with a detection check: `apk --release` is **debug-signed** with exit 0 when `key.properties` is absent; a local release build **uploads a Crashlytics mapping file to production Firebase**; and `appbundle --release` fails in Flutter's verifier without SDK `cmdline-tools` (a tooling failure, not a compile one). `docs/DEPLOYMENT.md` has no Android build section at all. On the iOS side, the `flutter_timezone` 5.1.1 bump that the Android fix forced **compiles for iOS**: `flutter build ios` (codesigning off) produced `Runner.app` (35.7 MB), exit 0, on #141's exact `app/` tree (measured by the orchestrator session, 2026-12-11). That is a device build, not an archive, so release artifacts stay unproven on both platforms. | Agent + emulator | 0.5 d |
 | A3 | Fix the tag pipeline (`mobile-builds.yml` + `Fastfile`) | ❌ Four defects, [§6.2](#62-android--tag--play-internal). One change fixes the worst two: build with `flutter build appbundle --release` instead of Fastlane's raw `gradle` action. | Agent | 0.5 d |
 | A4 | Fix `promote-android.yml` track name + its fictional approval gate | ❌ [§6.3](#63-android--promotion). | Agent | 1 h |
 | A5 | Exact-alarm handling on Android 14+ | ❌ `cook_timer_notification_service.dart:129` schedules with `exactAllowWhileIdle`; `SCHEDULE_EXACT_ALARM` is **denied by default** for fresh installs on Android 14+, and the `catch` at line 134 only `debugPrint`s. Cook-timer notifications will silently not fire for most new Android users. Needs `canScheduleExactNotifications()` + a settings prompt or an inexact fallback. ⚠️ NOT VERIFIED on a device. | Agent | 0.5 d |
@@ -459,6 +459,38 @@ A cheap guard worth adding to `mobile-builds.yml`: fail when the tag ≠ `v` + t
     backend change, so the prod deploy (L8) is on the iOS critical path.
 12. **The Sept 20–25 TestFlight builds expire 90 days after upload** — late
     December. Testers lose the app unless a new build ships (E1 handles it).
+13. **Apple's UIScene lifecycle deadline — not a v1 blocker, a hard v1.1
+    deadline, and possibly a live risk today.**
+    - **The rule.** Apple, 2026-09-09: "Starting April 2027, apps and games
+      uploaded to App Store Connect need to meet the following minimum
+      requirements: iOS and iPadOS apps must be built with the iOS 27 &
+      iPadOS 27 SDK or later" (day in April not published). Flutter's
+      migration guide: "Beginning with Xcode 27 (iOS 27 SDK), Apple mandates
+      the `UIScene` lifecycle for UIKit apps. Flutter apps built with Xcode 27
+      that do not adopt `UIScene` fail to launch on startup." The failure is
+      an app that does not open. No build, test or upload gate here catches it.
+    - **Palateful is on the legacy lifecycle.** `app/ios/Runner/Info.plist`
+      has no `UIApplicationSceneManifest`. `AppDelegate` subclasses
+      `FlutterAppDelegate` without `FlutterImplicitEngineDelegate`, registers
+      plugins in `didFinishLaunchingWithOptions` (`AppDelegate.swift:26`),
+      and builds the push and MetricKit method channels from
+      `window?.rootViewController` there (`:28-42`). The guide says that
+      access "might crash" once scenes are on. Flutter 3.41 (our pin)
+      auto-migrates "eligible" apps; ours was not migrated. `flutter build ios`
+      on #141's tree still prints the UIScene warning (measured by the
+      orchestrator session, 2026-12-11).
+    - **Calendar.** v1 (Jan 2027) can ship built with Xcode 26, which App
+      Store Connect accepts until April 2027, so it is **not a v1 blocker**.
+      Every upload from April 2027 must use the iOS 27 SDK, so the migration
+      must land and be device-tested **before April 2027** — the deadline for
+      v1.1 or any v1 hotfix.
+    - **Why it may be live now.** Xcode 27 is out: App Store Connect release
+      notes list Xcode 27.3 RC uploads as accepted on 2026-12-07. If the
+      Xcode Cloud workflow is set to "latest release", or the Mac that runs
+      `bin/prod-ios-deploy` updates to Xcode 27, the next build is built with
+      the iOS 27 SDK and **will not launch** — and TestFlight processing will
+      not flag it. Q-A8 (which Xcode the workflow uses) is therefore urgent.
+      Pin the workflow to Xcode 26.x until the migration lands.
 
 ---
 
@@ -547,7 +579,7 @@ Leo, these are reads, not actions. Each one changes the plan.
 - **Q-A5** App record name (is "Palateful" reserved?), primary language, SKU.
 - **Q-A6** Auth0 `apple` connection configured with a Sign in with Apple key? Does deleting an Auth0 user revoke Apple tokens? → Auth0 dashboard.
 - **Q-A7** EU DSA trader status declared?
-- **Q-A8** Which Xcode version does the "Prod Deploy" workflow use, and does it have a TestFlight post-action with a tester group?
+- **Q-A8** **(urgent — §7 #13)** Which Xcode version does the "Prod Deploy" workflow use (Xcode 27 builds without UIScene do not launch), and does it have a TestFlight post-action with a tester group?
 - **Q-A9** Did the last upload's email mention **ITMS-91053**?
 
 **Google / Play Console**
@@ -574,6 +606,7 @@ review is a range, because review time is Apple's and Google's.
 | **Jan 5–12, 2027** | **Public on the App Store** (realistic) | 14-day clock running (F5) |
 | Jan 12–19 | — | Day 14 at the earliest; F6 apply for production |
 | **Jan 19–29** | — | Production access granted (≤ 7 d), F7 release review → **public on Google Play** (realistic) |
+| **before April 2027** | **UIScene migration landed and device-tested** (§7 #13): from April 2027 every upload must use the iOS 27 SDK | — |
 | **mid-Feb 2027** | — | Planning-safe date: allows a slow ID verification, a closed-release rejection, or a tester shortfall that restarts the 14 days |
 
 **Best case** (everything first-time, no holidays): iOS ~Dec 24, Android ~Jan 15.
@@ -604,3 +637,6 @@ wait on it.
 - Apple — SDK minimum (Xcode 26 / iOS 26 SDK): <https://developer.apple.com/news/upcoming-requirements/?id=04282026a>
 - Apple — EU DSA trader requirements: <https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements>
 - Fastlane `supply` (first upload must be manual; draft-app error): <https://docs.fastlane.tools/actions/supply/>
+- Apple — "App Store submissions now open for the latest OS releases" (2026-09-09; iOS 27 SDK required from April 2027): <https://developer.apple.com/news/?id=k1mtkt1k>
+- Flutter — UIScene migration guide (Xcode 27 apps without UIScene fail to launch): <https://docs.flutter.dev/release/breaking-changes/uiscenedelegate>
+- App Store Connect release notes (Xcode 27.3 RC uploads accepted, 2026-12-07): <https://developer.apple.com/help/app-store-connect/release-notes/>
