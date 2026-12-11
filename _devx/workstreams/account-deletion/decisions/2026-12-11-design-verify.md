@@ -1,6 +1,6 @@
 ---
 gate: CONCERNS
-status_reason: 'G-2 is ⚠️ partial (self-judged by the authoring session (no subagent tool). Code side complete; passing review also needs Leo''s M2M secret, a deployed backend and a release (Migration plan 3-4) and the Apple-revocation check.) hygiene: 1 advisory finding (ungrounded 1) — CONCERNS at most, never FAIL'
+status_reason: 'G-2 is ⚠️ partial (self-judged by the authoring session (no subagent tool). Code side complete; passing review also needs Leo''s M2M secret, a deployed backend and a release (Migration plan 3-4) and the Apple-revocation check.)'
 reviewer: 'devx gate coverage (design mode)'
 updated: 2026-12-11
 waiver: { active: false, approver: null, reason: null }
@@ -49,13 +49,8 @@ waiver: { active: false, approver: null, reason: null }
 
 ## Hygiene (advisory)
 
-Holds the verdict at CONCERNS at most; never FAILs it.
-
-| Kind | Where | Note | By |
-|---|---|---|---|
-| ungrounded | _devx/workstreams/account-deletion/design/research.md | no captured research — load-bearing claims about existing code have no findings to trace to; run the Design stage's research step | cli |
+- none
 
 ## Verdict detail
 
 - G-2 is ⚠️ partial (self-judged by the authoring session (no subagent tool). Code side complete; passing review also needs Leo's M2M secret, a deployed backend and a release (Migration plan 3-4) and the Apple-revocation check.)
-- hygiene: 1 advisory finding (ungrounded 1) — CONCERNS at most, never FAIL

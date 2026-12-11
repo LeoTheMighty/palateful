@@ -21,7 +21,13 @@ spaces: `cooking_logs.pantry_id` (none, NOT NULL), `cooking_logs.recipe_id`
 (none), `meal_recipes.recipe_id` (RESTRICT), `meal_events.calendar_id` and
 `meal_recurrence_rules.calendar_id` (RESTRICT). `recipe_books` and `pantries`
 have no owner column (role on `recipe_book_users` / `pantry_users`, both
-`JoinsBase` with `archived_at`).
+`JoinsBase` with `archived_at`). Found while writing E-4's fixture:
+`ck_cooking_logs_target` requires exactly one of `recipe_id`/`meal_id`
+(`libraries/utils/utils/models/cooking_log.py:44-48`), so those logs must be
+deleted, not nulled; `uq_calendar_users_one_owner_active` allows one active
+owner per calendar (`models/calendar_user.py:35-40`); the existing calendar
+transfer flips roles only and leaves `calendars.owner_id` on the creator
+(`services/api/src/api/v1/calendar/update_calendar_member.py:131-137`).
 
 ## RQ3: Does deleting an Auth0 user end its sessions?
 

@@ -67,7 +67,7 @@
 - **Blocks:** gate-design
 - **Origin:** devx gate coverage · _devx/workstreams/account-deletion/design/agent.md
 - **Recommendation:** no captured research — load-bearing claims about existing code have no findings to trace to; run the Design stage's research step
-- **Status:** open
-- **Resolution:** —
+- **Status:** resolved
+- **Resolution:** _devx/workstreams/account-deletion/decisions/2026-12-11-design-verify.md
 
 ---

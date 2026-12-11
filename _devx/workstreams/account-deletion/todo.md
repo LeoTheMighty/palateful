@@ -22,5 +22,10 @@
 - [ ] Stage: RED
 - [ ] Gate: evals
 - [ ] Stage: Execute
+  - [ ] Phase 1: Tombstone and re-provisioning guard → adl101
+  - [ ] Phase 2: Account erasure → adl102
+  - [ ] Phase 3: Deletion endpoint, Auth0 Management client, media purge → adl103
+  - [ ] Phase 4: In-app delete-account flow → adl104
+  - [ ] Phase 5: Privacy policy and operator docs → adl105
 - [ ] Stage: Retro
 - [ ] Stage: Outcome

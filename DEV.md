@@ -99,6 +99,16 @@ A deliberate shake on an iOS or Android phone shows a prompt; a tap opens the de
 - [ ] `dev/dev-shk105-2026-11-25T10:03-switch-and-hint.md` — Device switch and discoverability hint. Status: ready. Blocked-by: shk104.
 - [ ] `dev/dev-shk106-2026-11-25T10:03-admin-dev-request-route.md` — Admins get the dev-request form. Status: ready. Blocked-by: shk105. External gate X-1: merge only after arq103's route is on `main`; then E-7 on a release build (X-2).
 
+### Epic — account-deletion (workstream 78df0d; RED gate passed 2026-12-11)
+
+Self-service account deletion — Apple 5.1.1(v) / Play blocker (APP_STORE_RELEASE B1). `DELETE /v1/users/me` erases solo spaces, hands shared ones over, deletes the Auth0 identity before commit and tombstones it so no still-valid token re-provisions the user. Ships dark (503) until Leo provisions the Auth0 M2M secret (`MANUAL.md`). All five phases in ONE PR against `main`, not to be merged by an agent — it deletes user data. Plan: `_devx/workstreams/account-deletion/plan/agent.md`.
+
+- [/] `dev/dev-adl101-2026-12-11T14:40-tombstone-and-guard.md` — Tombstone and re-provisioning guard. Status: in-progress. Blocked-by: —.
+- [/] `dev/dev-adl102-2026-12-11T14:40-account-erasure.md` — Account erasure. Status: in-progress. Blocked-by: adl101.
+- [/] `dev/dev-adl103-2026-12-11T14:40-deletion-endpoint.md` — Deletion endpoint, Auth0 Management client, media purge. Status: in-progress. Blocked-by: adl102.
+- [/] `dev/dev-adl104-2026-12-11T14:40-delete-account-screen.md` — In-app delete-account flow. Status: in-progress. Blocked-by: adl103. Parallel-safe with adl105.
+- [/] `dev/dev-adl105-2026-12-11T14:40-privacy-and-docs.md` — Privacy policy and operator docs. Status: in-progress. Blocked-by: adl103. Parallel-safe with adl104.
+
 ### Epic — rotation-self-heal (workstream 462355; RED gate passed 2026-07-27)
 
 Seeded from the 2026-07-21 credential-rotation outage (6 days; prod frozen on image `c85e350` since 2026-04-26 because `main` has been un-deployable). Critical path: rsh101 → rsh102 → {rsh105 → rsh106} ∥ {rsh103 → rsh104} → rsh107 → rsh109. **rsh101–rsh104 are deadline-bound to 2026-07-29** (next scheduled rotation under the current 7-day cadence); rsh105–rsh109 land after. rsh103 and rsh108 are parallel-safe with everything. Note rsh102's push carries the **first `terraform apply` since 2026-04-26** — including the pending 90-day rotation cadence from `e74303f` — because `terraform-prod` runs `-auto-approve` (`ci.yml:748`); its T2.1 line-by-line plan review is the only gate. rsh104 and rsh107 are terraform-only and need **Actions → Force Deploy**, not a `main` push. RED artifacts were authored at RED — stories re-run them, never re-author them.

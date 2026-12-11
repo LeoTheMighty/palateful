@@ -52,11 +52,11 @@
 
 ## Phase checklist
 
-- [ ] Phase 1: Tombstone and re-provisioning guard
-- [ ] Phase 2: Account erasure
-- [ ] Phase 3: Deletion endpoint, Auth0 Management client, media purge
-- [ ] Phase 4: In-app delete-account flow
-- [ ] Phase 5: Privacy policy and operator docs
+- [ ] Phase 1: Tombstone and re-provisioning guard (dev spec: adl101)
+- [ ] Phase 2: Account erasure (dev spec: adl102)
+- [ ] Phase 3: Deletion endpoint, Auth0 Management client, media purge (dev spec: adl103)
+- [ ] Phase 4: In-app delete-account flow (dev spec: adl104)
+- [ ] Phase 5: Privacy policy and operator docs (dev spec: adl105)
 
 ## Execution graph
 

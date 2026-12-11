@@ -166,9 +166,10 @@ In the deletion transaction:
   shopping lists the user owns, calendars the user owns (their events and
   recurrence rules).
 - Rows that would block those deletes are cleared first: `meal_recipes` rows
-  pointing at deleted recipes (also in other people's meals),
-  `cooking_logs.recipe_id` nulled where the log survives, cooking logs of
-  deleted pantries deleted, `ingredients.submitted_by_id` nulled.
+  pointing at deleted recipes (also in other people's meals), cooking logs
+  that point at a deleted recipe, meal or pantry (deleted, not nulled: the
+  `ck_cooking_logs_target` CHECK forbids a log with neither),
+  `ingredients.submitted_by_id` nulled.
 - Then the `users` row is deleted; every other user-owned row (chats,
   threads, imports, parser jobs, favorites, friendships, invitations, invite
   links, notifications, suggestions, feedback, timers, memberships, push
