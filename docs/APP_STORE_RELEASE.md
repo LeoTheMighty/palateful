@@ -611,7 +611,7 @@ review is a range, because review time is Apple's and Google's.
 | **Jan 5–12, 2027** | **Public on the App Store** (realistic) | 14-day clock running (F5) |
 | Jan 12–19 | — | Day 14 at the earliest; F6 apply for production |
 | **Jan 19–29** | — | Production access granted (≤ 7 d), F7 release review → **public on Google Play** (realistic) |
-| **before April 2027** (Apple has not published the day) | **UIScene migration landed and device-tested** (§7 #13; story `uiscn1`): from "April 2027" every upload must use the iOS 27 SDK. Treat 1 April as the working date only because no later day is promised | — |
+| **before April 2027** (Apple has not published the day) | **UIScene migration landed and device-tested** (§7 #13; story `uiscn1`): from "April 2027" every upload must use the iOS 27 SDK. Any day in April is possible, so plan to finish by the end of March | — |
 | **mid-Feb 2027** | — | Planning-safe date: allows a slow ID verification, a closed-release rejection, or a tester shortfall that restarts the 14 days |
 
 **Best case** (everything first-time, no holidays): iOS ~Dec 24, Android ~Jan 15.
