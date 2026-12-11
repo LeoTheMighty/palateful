@@ -1,3 +1,9 @@
+// andbld1 layer 1: imported, not fully qualified. Inside this script's body
+// `java` does not resolve to the JDK package, so `java.util.Properties()`
+// failed with "Unresolved reference: util". Flutter's template uses this form.
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -12,9 +18,9 @@ plugins {
 // Load key.properties for local release signing (file is git-ignored, never commit)
 // In CI, signing is injected by Fastlane via android.injected.signing.* Gradle properties
 val keystorePropertiesFile = rootProject.file("key.properties")
-val keystoreProperties = java.util.Properties()
+val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
 android {
@@ -25,6 +31,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        // andbld1 layer 3: flutter_local_notifications uses java.time APIs
+        // below their native API level, and AGP's AAR-metadata check fails
+        // the build unless the app enables core library desugaring.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -47,6 +57,17 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // andbld1 layer 4 / andph1: auth0_flutter's own manifest registers
+        // RedirectActivity with host="${auth0Domain}" scheme="${auth0Scheme}",
+        // and the manifest merger fails the build when the app supplies no
+        // value. They must equal Environment.auth0Domain / .auth0Scheme
+        // (lib/core/config/environment.dart), the values the Android SDK
+        // builds its callback URL from; test/core/config/
+        // android_auth0_placeholders_test.dart fails if they drift. Building
+        // with --dart-define=AUTH0_DOMAIN=<other> does NOT reach this file.
+        manifestPlaceholders["auth0Domain"] = "auth.palateful.app"
+        manifestPlaceholders["auth0Scheme"] = "com.palateful.app"
     }
 
     signingConfigs {
@@ -96,4 +117,7 @@ dependencies {
     // caught on a `Window` and rolled up per-minute by the bridge.
     // Stable 1.0.0 (April 2024); upgrade on Google Maven notifications.
     implementation("androidx.metrics:metrics-performance:1.0.0")
+
+    // andbld1 layer 3: the library that desugaring (above) links in.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

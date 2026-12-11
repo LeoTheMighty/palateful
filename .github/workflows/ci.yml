@@ -25,7 +25,8 @@
 #   test            - Python pytest via NX affected with PostgreSQL
 #   check-models    - SQLAlchemy ↔ Alembic drift check (continue-on-error)
 #   flutter-test    - Flutter analyze + test
-#   terraform       - Terraform fmt + validate (offline — no AWS creds)
+#   android-build   - Flutter debug APK compile (PR only, when app/ changed)
+#   terraform      - Terraform fmt + validate (offline — no AWS creds)
 #
 #   === Deploy (main push only, after every CI job above) ===
 #   detect-changes  - Which services are NX-affected
@@ -526,6 +527,83 @@ jobs:
           steps.app_changed.outputs.changed == 'true'
         working-directory: app
         run: flutter build web --release
+
+  # ─── andbld1 — compile Android on PRs that touch app/ ─────────────
+  #
+  # Before this job nothing built Android short of a `v*.*.*` tag, and
+  # mobile-builds.yml had never run, so `flutter build apk --debug` was
+  # broken on main for months unseen (Kotlin script error, AGP 8.7.3 too
+  # old for the resolved AndroidX, missing core-library desugaring).
+  # Same JDK (Temurin 17) and Flutter pin as mobile-builds.yml, so a green
+  # here means the release toolchain compiles. Debug, not release: it
+  # needs no signing secrets and still runs the AAR-metadata check, the
+  # manifest merger and the Kotlin/Java compile that broke. PR-only and
+  # skipped when app/ is untouched, like webpr1's web compile. Not in any
+  # deploy job's `needs` — it gates PRs, not deploys.
+  android-build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # Ceiling, not a target: cold Gradle + SDK/NDK fetch on first run.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect app/ changes
+        id: app_changed
+        run: |
+          if git diff --name-only \
+               "${{ github.event.pull_request.base.sha }}" HEAD -- app/ \
+               | grep -q .; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Keep in sync with mobile-builds.yml (java-version + Flutter pin).
+      - uses: actions/setup-java@v4
+        if: steps.app_changed.outputs.changed == 'true'
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - uses: subosito/flutter-action@v2
+        if: steps.app_changed.outputs.changed == 'true'
+        with:
+          channel: stable
+          flutter-version: '3.41.7'
+          cache: true
+
+      - name: Cache pub dependencies
+        if: steps.app_changed.outputs.changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('app/pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      - name: Cache Gradle
+        if: steps.app_changed.outputs.changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/android/**/*.gradle*', 'app/android/gradle/wrapper/gradle-wrapper.properties', 'app/pubspec.lock') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Install dependencies
+        if: steps.app_changed.outputs.changed == 'true'
+        working-directory: app
+        run: flutter pub get
+
+      - name: Build Android debug APK (PR compile check)
+        if: steps.app_changed.outputs.changed == 'true'
+        working-directory: app
+        run: flutter build apk --debug
 
   # ptd-5 — `perf-budget-change` label auto-applied when the budget
   # yaml or waiver file is in the diff. Gives PR reviewers a fourth
