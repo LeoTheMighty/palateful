@@ -1,7 +1,7 @@
 """Add user_blocks, and a 'report' category on user_feedbacks.
 
 Revision ID: userblocks01
-Revises: devrequests01
+Revises: aiconsent01
 Create Date: 2026-12-11
 
 Story ugcrb1 (Apple guideline 1.2: block and report).
@@ -28,7 +28,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "userblocks01"
-down_revision: str | None = "devrequests01"
+down_revision: str | None = "aiconsent01"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

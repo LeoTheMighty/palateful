@@ -766,8 +766,21 @@ class TestSearch:
         assert self._public(blocks_db, c, near_miss) >= {str(recipe.id)}, "control"
         assert str(recipe.id) not in self._public(blocks_db, a, near_miss)
 
-    def test_public_recipes_semantic_tier(self, blocks_db, public_recipe):
+    def test_public_recipes_semantic_tier(self, engine, blocks_db, public_recipe):
+        from utils.models.user import AI_CONSENT_VERSION
+
         tag, a, b, c, recipe, orphan, vector = public_recipe
+        # aicns1: tier 3 runs only for a viewer who granted AI consent for
+        # the current disclosure; without it the control below fails.
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "UPDATE users SET ai_consent_status = 'granted', "
+                    "ai_consent_version = :version, ai_consent_decided_at = now() "
+                    "WHERE id IN (:a, :c)"
+                ),
+                {"version": AI_CONSENT_VERSION, "a": a.id, "c": c.id},
+            )
         unrelated = "qqqqqqqq"  # matches nothing exactly or by trigram
         assert self._public(blocks_db, c, unrelated, vector) >= {str(recipe.id)}, "control"
         assert str(recipe.id) not in self._public(blocks_db, a, unrelated, vector)
