@@ -96,7 +96,7 @@ SDK component for this bug.
       the three AndroidX artifacts below their AGP-8.9.1 floor. Record which
       one and why. Enable core library desugaring (`isCoreLibraryDesugaringEnabled
       = true` + a `coreLibraryDesugaring` dependency) for flutter_local_notifications.
-- [ ] `flutter build apk --debug` in `app/` exits 0 on a JDK matching CI
+- [x] `flutter build apk --debug` in `app/` exits 0 on a JDK matching CI
       (17). Its last lines are recorded in this spec's status log.
 - [x] `flutter build appbundle --release` (ANDROID.md:317, the release
       form) is also tried, and its result recorded. Signing may need
@@ -157,3 +157,11 @@ SDK component for this bug.
   is below 8.12.1, so sensors_plus 7.x is still not possible and there is
   nothing to say on shake-to-report. Still open: the JDK 17 run is the
   `android-build` job on this branch's PR.
+- 2026-12-11 — JDK 17 run: PR #141, `ci.yml` run `48859964085`, job
+  `android-build` (`150247891165`) on head `a9dd1788`, Temurin 17.0.21,
+  Flutter 3.41.7. The job succeeded with every build step run, none skipped.
+  Last lines:
+  `Running Gradle task 'assembleDebug'... 401.7s` /
+  `✓ Built build/app/outputs/flutter-apk/app-debug.apk`.
+  The runner also auto-installed CMake 3.22.1 (Flutter's forceNdkDownload).
+  devx-ci (`48859964024`) was green on the same head.
