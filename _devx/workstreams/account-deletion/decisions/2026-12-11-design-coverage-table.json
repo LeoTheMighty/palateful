@@ -1,0 +1,160 @@
+{
+  "rows": [
+    {
+      "id": "G-1",
+      "status": "covered",
+      "where": "Design \u00a7 The guard; Risks 1-2",
+      "note": "self-judged by the authoring session (no subagent tool). Mechanism refuses every pre-cutoff token on all three paths; the count is an outcome scored later."
+    },
+    {
+      "id": "G-2",
+      "status": "partial",
+      "where": "Design \u00a7 Architecture, \u00a7 The screen; Migration plan 3-4",
+      "note": "self-judged by the authoring session (no subagent tool). Code side complete; passing review also needs Leo's M2M secret, a deployed backend and a release (Migration plan 3-4) and the Apple-revocation check."
+    },
+    {
+      "id": "G-3",
+      "status": "covered",
+      "where": "Design \u00a7 Failure handling; \u00a7 Erasure step 8",
+      "note": "self-judged by the authoring session (no subagent tool). Success and failure audit rows give the numerator/denominator."
+    },
+    {
+      "id": "UC-1",
+      "status": "covered",
+      "where": "Design \u00a7 The screen; \u00a7 Architecture",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "UC-2",
+      "status": "covered",
+      "where": "Design \u00a7 Failure handling; \u00a7 The screen",
+      "note": "self-judged by the authoring session (no subagent tool). Every failure before commit rolls back; app keeps the user signed in."
+    },
+    {
+      "id": "UC-3",
+      "status": "covered",
+      "where": "Design \u00a7 Erasure steps 2, 5",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "UC-4",
+      "status": "covered",
+      "where": "Design \u00a7 The guard",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "UC-5",
+      "status": "covered",
+      "where": "Design \u00a7 Failure handling (admin row)",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "UC-6",
+      "status": "covered",
+      "where": "Design \u00a7 The guard (iat \u2265 cutoff provisions); Data",
+      "note": "self-judged by the authoring session (no subagent tool). Re-signup inside the 1 h window is refused by design (D-6)."
+    },
+    {
+      "id": "UC-7",
+      "status": "covered",
+      "where": "Design \u00a7 Erasure step 8; \u00a7 Failure handling",
+      "note": "self-judged by the authoring session (no subagent tool). Audit rows carry ids and counts only."
+    },
+    {
+      "id": "CAP-1",
+      "status": "covered",
+      "where": "Design \u00a7 Auth0 Management client",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "CAP-2",
+      "status": "covered",
+      "where": "Design \u00a7 The guard; Data (deleted_identities)",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "CAP-3",
+      "status": "covered",
+      "where": "Design \u00a7 Erasure; \u00a7 Media purge",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "CAP-4",
+      "status": "covered",
+      "where": "Design \u00a7 The screen",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "CAP-5",
+      "status": "covered",
+      "where": "Out of scope (what is not changed); decisions D-7",
+      "note": "self-judged by the authoring session (no subagent tool). Policy text is an artifact of the plan; design fixes which passages change."
+    },
+    {
+      "id": "FR-1",
+      "status": "covered",
+      "where": "Design \u00a7 Interfaces",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "FR-2",
+      "status": "covered",
+      "where": "Design \u00a7 Architecture; \u00a7 Failure handling",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "FR-3",
+      "status": "covered",
+      "where": "Design \u00a7 The guard",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "FR-4",
+      "status": "covered",
+      "where": "Design \u00a7 Erasure steps 1-4, 6",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "FR-5",
+      "status": "covered",
+      "where": "Design \u00a7 Erasure steps 2, 5",
+      "note": "self-judged by the authoring session (no subagent tool). Calendar handover clears is_default (partial unique index)."
+    },
+    {
+      "id": "FR-6",
+      "status": "covered",
+      "where": "Design \u00a7 Failure handling",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "FR-7",
+      "status": "covered",
+      "where": "Design \u00a7 Auth0 Management client (get_\u2026 returns None); \u00a7 Failure handling",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "FR-8",
+      "status": "covered",
+      "where": "Design \u00a7 Erasure step 8; \u00a7 Failure handling",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "FR-9",
+      "status": "covered",
+      "where": "Design \u00a7 Media purge",
+      "note": "self-judged by the authoring session (no subagent tool). Noncurrent versions persist until Leo's lifecycle rule \u2014 disclosed."
+    },
+    {
+      "id": "FR-10",
+      "status": "covered",
+      "where": "Design \u00a7 The screen; \u00a7 Interfaces",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "FR-11",
+      "status": "covered",
+      "where": "Decisions D-3, D-7; \u00a7 The screen copy",
+      "note": "self-judged by the authoring session (no subagent tool). The screen copy and the policy state the same retention facts."
+    }
+  ]
+}

@@ -47,3 +47,27 @@
 - **Resolution:** —
 
 ---
+
+## Q-4: G-2 coverage
+
+- **Kind:** gate-concern
+- **Severity:** concern
+- **Blocks:** gate-design
+- **Origin:** devx gate coverage · _devx/workstreams/account-deletion/design/agent.md
+- **Recommendation:** G-2 is ⚠️ partial (self-judged by the authoring session (no subagent tool). Code side complete; passing review also needs Leo's M2M secret, a deployed backend and a release (Migration plan 3-4) and the Apple-revocation check.)
+- **Status:** open
+- **Resolution:** —
+
+---
+
+## Q-5: hygiene ungrounded · _devx/workstreams/account-deletion/design/research.md
+
+- **Kind:** gate-concern
+- **Severity:** concern
+- **Blocks:** gate-design
+- **Origin:** devx gate coverage · _devx/workstreams/account-deletion/design/agent.md
+- **Recommendation:** no captured research — load-bearing claims about existing code have no findings to trace to; run the Design stage's research step
+- **Status:** open
+- **Resolution:** —
+
+---

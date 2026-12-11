@@ -1,0 +1,94 @@
+{
+  "rows": [
+    {
+      "id": "E-1",
+      "status": "covered",
+      "phase": 1,
+      "type": "tests-first",
+      "artifact": "services/api/tests/test_account_deletion_reprovision.py",
+      "coverage": "full",
+      "where": "plan/agent.md \u00a7 Phase 1",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "E-9",
+      "status": "covered",
+      "phase": 1,
+      "type": "tests-first",
+      "artifact": "services/api/tests/test_account_deletion_reprovision.py",
+      "coverage": "full",
+      "where": "plan/agent.md \u00a7 Phase 1",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "E-4",
+      "status": "covered",
+      "phase": 2,
+      "type": "tests-first",
+      "artifact": "services/api/tests/test_account_erasure.py",
+      "coverage": "full",
+      "where": "plan/agent.md \u00a7 Phase 2",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "E-5",
+      "status": "covered",
+      "phase": 2,
+      "type": "tests-first",
+      "artifact": "services/api/tests/test_account_erasure.py",
+      "coverage": "full",
+      "where": "plan/agent.md \u00a7 Phase 2",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "E-2",
+      "status": "covered",
+      "phase": 3,
+      "type": "tests-first",
+      "artifact": "services/api/tests/test_account_deletion_endpoint.py",
+      "coverage": "full",
+      "where": "plan/agent.md \u00a7 Phase 3",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "E-3",
+      "status": "covered",
+      "phase": 3,
+      "type": "tests-first",
+      "artifact": "services/api/tests/test_account_deletion_endpoint.py",
+      "coverage": "full",
+      "where": "plan/agent.md \u00a7 Phase 3",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "E-8",
+      "status": "covered",
+      "phase": 3,
+      "type": "tests-first",
+      "artifact": "services/api/tests/test_account_deletion_endpoint.py",
+      "coverage": "full",
+      "where": "plan/agent.md \u00a7 Phase 3",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "E-6",
+      "status": "covered",
+      "phase": 4,
+      "type": "tests-first",
+      "artifact": "app/test/features/profile/delete_account_screen_test.dart",
+      "coverage": "full",
+      "where": "plan/agent.md \u00a7 Phase 4",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    },
+    {
+      "id": "E-7",
+      "status": "covered",
+      "phase": 5,
+      "type": "tests-first",
+      "artifact": "_devx/workstreams/account-deletion/evals/E-7_privacy_claims.sh",
+      "coverage": "full",
+      "where": "plan/agent.md \u00a7 Phase 5",
+      "note": "self-judged by the authoring session (no subagent tool)."
+    }
+  ]
+}
