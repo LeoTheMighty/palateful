@@ -83,6 +83,20 @@ end
   group.new_reference(filename)
 end
 
+# Privacy manifest (iospm1, 2026-12-11). Unlike Info.plist it MUST be a
+# Copy Bundle Resources entry, or it is in the repo and not in the .appex —
+# and nothing in CI tells you. Idempotent: re-runs neither duplicate the
+# reference nor the build-phase entry.
+privacy_manifest = "PrivacyInfo.xcprivacy"
+if File.exist?(File.join(target_dir, privacy_manifest))
+  ref = group.files.find { |f| f.path == privacy_manifest } ||
+    group.new_reference(privacy_manifest)
+  ref.last_known_file_type = "text.xml"
+  unless target.resources_build_phase.files_references.include?(ref)
+    target.resources_build_phase.add_file_reference(ref, true)
+  end
+end
+
 # Build settings (apply to every configuration: Debug, Release, Profile).
 target.build_configurations.each do |config|
   bs = config.build_settings
