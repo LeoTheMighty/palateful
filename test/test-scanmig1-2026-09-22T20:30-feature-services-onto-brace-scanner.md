@@ -4,7 +4,7 @@ type: test
 created: 2026-09-22T20:30:00-06:00
 title: migrate the feature-services silent-catch section onto the brace-matched scanner
 from: dev/dev-authrep1-2026-09-22T19:00-auth-path-error-reporting.md
-status: in-review
+status: done
 owner: null
 branch: fix/silent-catch-guard
 ---
@@ -55,3 +55,4 @@ not a side effect of the auth work.
 ## Status log
 - 2026-09-22T20:30 — filed from authrep1 (out-of-scope work revealed while widening the guard to core). Blocked-by: —.
 - 2026-12-11 — implemented on `fix/silent-catch-guard`. Section 1 now runs `silent_catch_scan.py` over the same file set (found relative to the root, with a 10-file floor); `SAFE_TOKENS` is gone from the shell. Negative control first: the self-test never ran the guard against a planted file, so it passed with the hole open; a new end-to-end section failed 2/2 against the old guard before any fix. Newly revealed catches: `shopping_cart_service.dart:358` and `recipe_book_sync_service.dart:96` both now report; `recipe_book_sync_service.dart:156` (allowlisted, same shape as :358) reports too and its entry is gone. Allowlist parse splits at the first `.dart:` (colon-safe on both sides), requires a rationale, and fails on stale entries. Audit: `feedback_cache_service.dart:38`'s rationale is wrong — the sheet says "Saved" after a failed queue write — kept listed with the finding written beside it, not fixed here.
+- 2026-12-11T13:08 — merged as `82f67133` (#143). The finding that outlives it: **the proof suite was pointed at the wrong artifact.** It confirmed `silent_catch_scan.py`, which was already correct, while CI ran the 40-line window; its only runs of the actual guard were against a repo that passes by construction, checking the exit code alone. Recorded in LESSONS.md. Spawned `debug/debug-fbsaved1-…` (feedback sheet false "Saved") and `debug/debug-scanrem1-…` (the 73% of app/lib the guard does not scan, and non-catch handlers).

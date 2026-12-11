@@ -757,3 +757,17 @@
   An accident that looks like judgement has to be written down as an
   accident, or the next person inherits a rule with no mechanism under it
   and applies it where it does not hold.
+
+- **A proof suite pointed at the wrong artifact passes with the hole open.**
+  `tools/silent-catch-self-test.sh` gated every PR and passed from 2026-09-22 to
+  2026-12-11 while the silent-catch guard let a swallowed exception through whenever a
+  *neighbouring* function reported (shk102: 2 of 3 catches missed). The suite
+  confirmed `silent_catch_scan.py`, which was already correct, while CI ran the
+  guard's 40-line window for feature services. Its header even described the
+  hole. Its only runs of the actual guard were against the real repo, which
+  passes by construction, and they checked the exit code alone, so a failure
+  from the wrong section would have satisfied them too. Rule for the next
+  guard: the proof suite runs **the exact bytes CI runs** (copy the script into
+  a throwaway tree; no env seam), against **planted** input, and asserts **what
+  the output names**, not just the exit code. Its first commit shows the new
+  case failing against the unfixed check. Measured instance: scanmig1 (#143).
