@@ -79,3 +79,12 @@ land before the first submission.
   §4 test matrix and iPad popover note still assumed iPad (marked not a v1
   target). Not checked: iPad compatibility mode on a device — no iPad on
   this machine and the local simulator is broken (memory).
+- 2026-12-11T15:00 — phase 5: `flutter test` 1806 passed / 1 failed
+  (`provider_ttl_test.dart`, wall-clock flake, green on isolated re-run; filed
+  `debug/ttlflk1`); `tools/stale-pointer-check.py` green. phase 7: PR #148
+  https://github.com/LeoTheMighty/palateful/pull/148 against `main`, hold in
+  the body (Leo merges). First probe: `pr-conflicting` — `main` had moved
+  (#141 appended to DEBUG.md); rebased onto e31f386c keeping both sections,
+  force-with-lease pushed. CI (`devx-ci` + `CI & Deploy`) in progress at
+  push. phase 7.5: tour unavailable — installed devx 0.1.0+c80d253 has no
+  `tour` subcommand; fail-soft, PR body carries the unavailable line.
