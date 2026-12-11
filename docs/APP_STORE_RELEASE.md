@@ -75,6 +75,15 @@ on both listings) · DEC3 whether to write Terms of Use or rely on Apple's
 standard EULA · DEC4 report/block for the friends feature · DEC5 "Free forever"
 wording in store metadata.
 
+**Decided by Leo, 2026-12-11:** DEC1 **iPhone-only for v1** · DEC4 **build a
+minimal report + block, plus a short Terms page** (which also settles DEC3) ·
+DEC5 **"free" stays in the description only** — not in the subtitle, keywords
+or screenshots · B5 **one AI-consent screen covering every AI feature**, shown
+once; declining disables AI-backed imports, chat and smart search. Open: DEC2.
+The resulting dev specs are filed at the top of `DEV.md` under
+`epic-app-store-ios-release`; account deletion is owned by branch
+`feat/account-deletion`.
+
 ---
 
 ## 2. The checklist, in blocking order
@@ -301,6 +310,7 @@ script submits for review.
 - The repo's habit is to bump **only the build number** (`+89` … `+92` all on `1.0.64`). **That stops working after the first App Store release:** once 1.0.64 is live, App Store Connect closes that version train and rejects new builds that reuse `1.0.64`. Every release after the first must bump the version name.
 - A `pubspec.yaml` edit that is not a bump still fires Xcode Cloud: `c1d17843` (a dependency edit, version unchanged at `+92`) got `success`. That means either Xcode Cloud assigns its own build number or the second `+92` was not uploaded. ⚠️ Q-A4. Until answered, the repo's `+N` is not a reliable record of App Store Connect's build numbers — the drift DEPLOYMENT.md already describes.
 - The `andbld1` merge edits `pubspec.yaml` (`flutter_timezone`) and will therefore fire Xcode Cloud. Harmless, but expected.
+- **`main` ships the shake-to-report dependency without the feature.** `bff0ea2b` (#133, a plan merge) put `sensors_plus` on `main` (`app/pubspec.yaml:93`), the motion permission string in `app/ios/Runner/Info.plist:74-75` ("…shake your phone to send feedback"), and `app/lib/core/shake/motion_source.dart` + `shake_recognizer.dart` with their tests. Nothing in `app/lib` imports `core/shake/` (`git grep` on `origin/main`: only the two files themselves and `app/test/core/shake/`). So any build cut from `main` today carries a motion dependency and a motion usage string for a feature no user can reach. That is not a review blocker — iOS shows the string only when motion is requested — but it is the kind of asymmetry that later looks like a bug. Expect it in the first App Store build unless the shake stories land first.
 
 ### 6.2 Android — tag → Play internal
 
