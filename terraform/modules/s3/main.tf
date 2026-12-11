@@ -49,6 +49,25 @@ resource "aws_s3_bucket_public_access_block" "parser_inputs" {
 }
 
 # CORS configuration for browser uploads via presigned URLs
+# Lifecycle for parser inputs (recipe photos, photos uploaded for OCR).
+# Versioned, so a delete leaves the earlier version behind; expire it 30 days
+# after it becomes noncurrent. Same reason and same number as
+# parser_outputs_lifecycle below (privacy policy v1.1, section 4).
+resource "aws_s3_bucket_lifecycle_configuration" "parser_inputs" {
+  bucket = aws_s3_bucket.parser_inputs.id
+
+  rule {
+    id     = "expire-noncurrent-versions"
+    status = "Enabled"
+
+    filter {} # Apply to all objects
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+  }
+}
+
 resource "aws_s3_bucket_cors_configuration" "parser_inputs" {
   bucket = aws_s3_bucket.parser_inputs.id
 
@@ -98,21 +117,52 @@ resource "aws_s3_bucket_public_access_block" "parser_outputs" {
   restrict_public_buckets = true
 }
 
-# Lifecycle rule for dev environment (expire after 30 days)
+# Lifecycle for parser outputs (OCR results). A bucket has exactly one
+# lifecycle configuration, so the dev-only expiry and the all-environment
+# noncurrent-version expiry share this resource.
+#
+# Why noncurrent expiry (pvpol1, privacy policy v1.1): the bucket is
+# versioned, so deleting an object -- by a user, or by account deletion's
+# media purge (services/api/src/account_deletion/media.py), which calls
+# delete_objects without a VersionId -- only adds a delete marker. Without
+# this rule the earlier version is kept forever. The privacy policy (section
+# 4) promises earlier copies are deleted after 30 days; keep the number in
+# step with app/web/privacy.html and docs/PRIVACY_POLICY_CLAIMS.md row 4.9.
 resource "aws_s3_bucket_lifecycle_configuration" "parser_outputs_lifecycle" {
-  count  = var.environment == "dev" ? 1 : 0
   bucket = aws_s3_bucket.parser_outputs.id
 
+  dynamic "rule" {
+    for_each = var.environment == "dev" ? [1] : []
+    content {
+      id     = "expire-dev-outputs"
+      status = "Enabled"
+
+      filter {} # Apply to all objects
+
+      expiration {
+        days = 30
+      }
+    }
+  }
+
   rule {
-    id     = "expire-dev-outputs"
+    id     = "expire-noncurrent-versions"
     status = "Enabled"
 
     filter {} # Apply to all objects
 
-    expiration {
-      days = 30
+    noncurrent_version_expiration {
+      noncurrent_days = 30
     }
   }
+}
+
+# The resource used to exist only in dev, as [0]. Moving it keeps dev's
+# existing configuration instead of destroying and recreating it; in prod
+# there is nothing at the old address, so this block does nothing there.
+moved {
+  from = aws_s3_bucket_lifecycle_configuration.parser_outputs_lifecycle[0]
+  to   = aws_s3_bucket_lifecycle_configuration.parser_outputs_lifecycle
 }
 
 # ─── Imports Bucket (presigned user uploads for share extensions) ───
