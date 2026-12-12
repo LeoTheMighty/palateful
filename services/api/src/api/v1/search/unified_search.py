@@ -1,5 +1,6 @@
 """Unified search endpoint - recipes (my + public), meals, and users."""
 
+from api.v1.user_blocks.guard import BLOCKED_USER_IDS_SQL, blocked_user_ids
 from pydantic import BaseModel
 from sqlalchemy import exists, func, or_, select, text
 from sqlalchemy.orm import selectinload
@@ -174,6 +175,16 @@ class UnifiedSearch(AsyncEndpoint):
         # everything so legacy callers keep their results.
         return (True, True, True)
 
+    @staticmethod
+    def _owner_not_blocked(owner_subq, user: User):
+        """Public recipes whose book owner is in a block with the viewer are
+        hidden: the result card shows the owner (ugcrb1). A book with no
+        owner row has a NULL owner_id, which NOT IN alone would drop."""
+        return or_(
+            owner_subq.c.owner_id.is_(None),
+            owner_subq.c.owner_id.notin_(blocked_user_ids(user.id)),
+        )
+
     async def _get_my_book_ids(self, user: User) -> list:
         """Return recipe book IDs the user is a member of.
 
@@ -329,6 +340,7 @@ class UnifiedSearch(AsyncEndpoint):
                     select(RecipeBookUser.recipe_book_id)
                     .where(RecipeBookUser.user_id == user.id)
                 ),
+                self._owner_not_blocked(owner_subq, user),
                 self._recipe_matches(query),
                 *filter_conditions,
             )
@@ -473,6 +485,7 @@ class UnifiedSearch(AsyncEndpoint):
             )
             params: dict = {
                 "user_id": str(user.id),
+                "block_viewer_id": str(user.id),
                 "query": query,
                 "limit": limit,
             }
@@ -504,6 +517,7 @@ class UnifiedSearch(AsyncEndpoint):
                           SELECT recipe_book_id FROM recipe_book_users
                           WHERE user_id = :user_id
                       )
+                      AND (u.id IS NULL OR u.id NOT IN ({BLOCKED_USER_IDS_SQL}))
                       {exclude_clause}
                       {prep_clause}
                       {cook_clause}
@@ -674,6 +688,7 @@ class UnifiedSearch(AsyncEndpoint):
                         select(RecipeBookUser.recipe_book_id)
                         .where(RecipeBookUser.user_id == user.id)
                     ),
+                    self._owner_not_blocked(owner_subq, user),
                     Recipe.embedding.is_not(None),
                     distance < 0.7,
                     *filter_conditions,
@@ -876,6 +891,8 @@ class UnifiedSearch(AsyncEndpoint):
             )
             .where(
                 User.id != user.id,
+                # Neither side of a block finds the other (ugcrb1).
+                User.id.notin_(blocked_user_ids(user.id)),
                 User.username.isnot(None),
                 or_(
                     User.username.ilike(f"%{search_query}%"),

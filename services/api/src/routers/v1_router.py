@@ -20,6 +20,7 @@ from routers.v1.parser_router import parser_router
 from routers.v1.recipe_book_router import recipe_book_router
 from routers.v1.recipe_router import recipe_router
 from routers.v1.recurrence_rule_router import recurrence_rule_router
+from routers.v1.report_router import report_router
 from routers.v1.search_router import search_router
 from routers.v1.shopping_list_router import shopping_list_router
 from routers.v1.timer_router import timer_router
@@ -53,3 +54,4 @@ v1_router.include_router(invite_links_router)
 v1_router.include_router(units_router)
 v1_router.include_router(client_latency_router)
 v1_router.include_router(flags_router)
+v1_router.include_router(report_router)

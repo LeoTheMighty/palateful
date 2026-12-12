@@ -6,6 +6,7 @@ from api.v1.invitations.helpers import (
     check_existing_membership,
     get_resource_name,
 )
+from api.v1.user_blocks import guard
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
@@ -37,6 +38,9 @@ class PreviewInviteLink(AsyncEndpoint):
                 detail="Invite link not found",
                 code=ErrorCode.INVITE_LINK_NOT_FOUND,
             )
+
+        # The preview shows the creator's profile; a block either way hides it.
+        await guard.ensure_not_blocked(self.db, user.id, invite_link.created_by_id)
 
         # Determine state
         now = datetime.now(UTC)

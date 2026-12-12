@@ -169,12 +169,19 @@ async def add_recipe_book_member(
         user=user,
         database=database,
     )
+    if result.status_code >= 400:
+        # A refused add (403 blocked, 409 already a member, ...) must not
+        # tell the target they were added. Before ugcrb1 this pushed
+        # "book shared" whatever the endpoint returned.
+        return result
     # Notify the newly added member via the threadpool bridge — the sync
     # `notify_book_shared` helper still takes `database: Database` so it
     # runs on a fresh sync session inside the threadpool thread.
     target_user = await database.find_by(User, id=params.user_id)
     book = await database.find_by(RecipeBook, id=recipe_book_id)
-    if target_user and book:
+    # Both exist after a successful add (the endpoint found the target and
+    # the owner's membership row); the guard is defensive.
+    if target_user and book:  # pragma: no branch
         # Commit the async state so the sync helper (on a separate
         # session) sees the new membership row if it queries.
         await database.db.commit()

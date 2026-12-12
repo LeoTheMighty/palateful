@@ -1,5 +1,6 @@
 """Search users by username endpoint."""
 
+from api.v1.user_blocks.guard import blocked_user_ids
 from pydantic import BaseModel
 from sqlalchemy import or_, select
 from utils.api.endpoint import APIException, AsyncEndpoint, success
@@ -42,6 +43,8 @@ class SearchUsers(AsyncEndpoint):
             select(User)
             .where(
                 User.id != user.id,  # Exclude current user
+                # Neither side of a block finds the other (ugcrb1).
+                User.id.notin_(blocked_user_ids(user.id)),
                 User.username.isnot(None),  # Only users with usernames
                 or_(
                     User.username.startswith(query),

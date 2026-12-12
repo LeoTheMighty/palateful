@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from api.v1.shopping_list.utils.notifications import notify_list_shared
+from api.v1.user_blocks import guard
 from pydantic import BaseModel
 from sqlalchemy.orm import selectinload
 from utils.api.endpoint import APIException, AsyncEndpoint, success
@@ -68,6 +69,8 @@ class InviteShoppingListMember(AsyncEndpoint):
                 detail="User not found",
                 code=ErrorCode.USER_NOT_FOUND,
             )
+
+        await guard.ensure_not_blocked(self.db, user.id, invited_user.id)
 
         existing = await self.database.find_by(
             ShoppingListUser, shopping_list_id=list_id, user_id=invited_user.id
