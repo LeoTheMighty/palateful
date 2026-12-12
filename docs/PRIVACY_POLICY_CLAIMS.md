@@ -39,6 +39,7 @@ still a promise, Leo re-signs).
 
 Each bullet restates a row below: chats stored (3.10), diagnostics linked
 (2.13–2.16), AI on imports with consent (3.1–3.7), in-app deletion (7.1),
+in-app deletes kept until the account is deleted (4.1, 3.12),
 blocks/reports and visibility (2.6–2.11), contact address (SW: `ANDROID.md`
 pin, Leo 2026-12-11, `INTERVIEW.md`).
 
