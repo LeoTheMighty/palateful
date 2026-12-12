@@ -13,7 +13,9 @@ if TYPE_CHECKING:
     from utils.models.user import User
 
 
-FEEDBACK_CATEGORIES = ("bug", "idea", "praise", "other")
+# "report" rows are written by POST /v1/reports (ugcrb1), never by
+# POST /v1/users/me/feedback, whose own Literal stays the first four.
+FEEDBACK_CATEGORIES = ("bug", "idea", "praise", "other", "report")
 FEEDBACK_STATUSES = ("unread", "read", "archived")
 FEEDBACK_MAX_BODY_LENGTH = 4000
 
@@ -54,7 +56,7 @@ class UserFeedback(Base):
             name="ck_user_feedbacks_body_length",
         ),
         CheckConstraint(
-            "category IS NULL OR category IN ('bug', 'idea', 'praise', 'other')",
+            "category IS NULL OR category IN ('bug', 'idea', 'praise', 'other', 'report')",
             name="ck_user_feedbacks_category",
         ),
         CheckConstraint(

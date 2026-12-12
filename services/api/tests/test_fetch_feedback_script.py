@@ -161,6 +161,43 @@ class TestBuildQuery:
         assert " WHERE " not in sql
         assert params == {}
 
+    def test_category_filter(self, fetch_feedback):
+        """ugcrb1: `--category report` is how Leo lists user reports."""
+        sql, params = fetch_feedback._build_query(
+            status="all", cutoff=None, category="report"
+        )
+        assert "f.category = :category" in sql
+        assert params == {"category": "report"}
+
+    def test_category_all_drops_category_filter(self, fetch_feedback):
+        sql, params = fetch_feedback._build_query(
+            status="all", cutoff=None, category="all"
+        )
+        assert "category" not in params
+        assert "f.category" not in sql.split("FROM", 1)[1]
+
+    def test_category_choices_track_the_model(self, fetch_feedback):
+        """The script stays import-free; this keeps its copy honest."""
+        from utils.models.user_feedback import FEEDBACK_CATEGORIES
+
+        choices = fetch_feedback._VALID_CATEGORY
+        assert choices == (*FEEDBACK_CATEGORIES, "all")
+
+    def test_category_flag_reaches_the_query_and_the_audit_row(
+        self, fetch_feedback, capsys
+    ):
+        conn = _fake_conn([_row(category="report")])
+        engine = _fake_engine(conn)
+        with patch.object(fetch_feedback, "_get_engine", return_value=engine):
+            rc = fetch_feedback.main(
+                ["--since", "all", "--status", "all", "--category", "report"]
+            )
+        assert rc == 0
+        sql_params = conn.execution_options.return_value.execute.call_args[0][1]
+        assert sql_params == {"category": "report"}
+        audit_params = engine.begin.return_value.__enter__.return_value.execute.call_args[0][1]
+        assert "category=report" in audit_params["emsg"]
+
 
 # ---------------------------------------------------------------------------
 # Output formats (CSV / TSV / JSON-lines)
