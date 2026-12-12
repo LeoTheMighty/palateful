@@ -4,8 +4,8 @@ type: dev
 created: 2026-12-11T13:00:00-07:00
 title: Privacy policy v1.1 matches the code, plus a /delete-account page
 from: _bmad-output/planning-artifacts/epic-app-store-ios-release.md
-status: ready
-owner: null
+status: in-progress
+owner: claude-session-01Dd56uBXUVKWHLTN4QQsXGQ
 branch: feat/dev-pvpol1
 ---
 
@@ -54,5 +54,19 @@ code in four places (`docs/APP_STORE_RELEASE.md` §3.3):
 `feat/account-deletion` (retention facts), `aicns1` (consent semantics),
 `ugcrb1` (report storage). Drafting can start earlier; merging cannot.
 
+Added by Leo's decisions, 2026-12-11: PR #160 (30-day expiry of earlier
+photo versions, which makes §4 true), `debug-dlshared1` (so an email
+deletion does what the page says), `pvnote1` (the in-app notice §9
+promises; v1.1 goes live with the release that ships it), and #147
+(stweb1), which this branch is stacked on.
+
 ## Status log
 - 2026-12-11T13:00 — filed from `docs/APP_STORE_RELEASE.md` B2 + B4.
+- 2026-12-11T19:40 — phase 1: claimed in this PR's own commit, NOT via `devx devx-helper claim` — the helper pushes to `origin/main`, and every push to `main` deploys to production; this run was told never to touch production or merge. `main`'s DEV.md reads `ready` until this PR merges. Branch stacked on `feat/dev-stweb1` (PR #147) at `0056514c` by a merge commit: the `/delete-account` row belongs in stweb1's `tools/web-pages-check.py`.
+- 2026-12-11T19:40 — phase 2: spec ACs direct (v2 native); 8 ACs; workstream=none; red-artifacts=`_devx/workstreams/account-deletion/evals/E-7_privacy_claims.sh` (feat/account-deletion; RED on v1.0: 3 missing + 2 contradictions, re-run here as a control).
+- 2026-12-11T19:40 — phase 3: privacy.html v1.1 rewritten from the measured facts (AI_CONSENT.md @ aicns1 `51b7bf8f`, BLOCK_AND_REPORT.md @ ugcrb1 `30cdc4d4`, account-deletion @ `39665638`) and from code read at the line; `app/web/delete-account.html`; `docs/PRIVACY_POLICY_CLAIMS.md` (every sentence → code path; promises and third-party facts marked); `/delete-account` added to `tools/web-pages-check.py` PAGES + 2 self-test cases (page count now derived from PAGES); deploy-web step names; ANDROID.md table + Data-safety blocks 1–7; copy-grep allowlist renumbered (privacy.html 384/389 → 673/678). Found and disclosed rather than hidden: members of shared lists/calendars see each other's email; a list's `member_joined` event keeps name+email after deletion; Firebase Performance gets full URLs incl. search text (filed debug-fbpurl1); API logs token claims at INFO (filed debug-clmlog1); parser buckets keep deleted photos' prior versions forever (TODO(Leo)); request_latencies.user_id is never set. Four `TODO(Leo)` boxes + two `TODO(release)` dates hold the merge mechanically (stweb1's static check).
+- 2026-12-11T20:30 — phase 4: 1-agent single-pass adversarial review (no subagent tool in this session; read the rendered text sentence by sentence against the code); 12 findings (4 HIGH, 6 MED, 2 LOW); ALL fixed in-place — HIGH: my own draft said a shared list's history keeps a deleted user's name + email, but nothing calls `log_member_joined` (removed); said every upload expires at 30 days, but photos for text reading go to `parser_inputs`, which has no prod lifecycle (corrected); said server request timings are account-linked, but `request.state.user` is never set (corrected); implied Firebase Performance is account-linked (corrected). MED: "searches" do not send other members' recipes (removed); server access logs carry query strings (added); in-app "delete conversations" — the assistant's only entry is admin-only (removed from §6); invite links + invitations-to-you wording; "keep working" → "not affected" for non-AI imports (the text-import defect in AI_CONSENT.md); vibes added to the declined list. LOW: Firebase SDK installation id (3p); dropped unverifiable claim examples. Re-review clean.
+- 2026-12-11T20:30 — phase 5: E-7 GREEN on v1.1 (control: RED on main's v1.0, 3 missing + 2 contradictions); `tools/web-pages-check-self-test.py` 30/30 (2 new cases bite on a missing /delete-account); `tools/web-pages-check.py static` exit 1 with exactly 14 problems, all unsigned `TODO(` (8 stweb1's, 6 mine) — the intended merge hold, nothing else; `tools/copy-grep-guard.sh` OK (allowlist renumbered from the live line numbers); `tools/stale-pointer-check.py` exit 0; ci.yml parses; HTML tags balanced. No api/app code touched, so no pytest/flutter gate applies.
+- 2026-12-11T21:10 — PR https://github.com/LeoTheMighty/palateful/pull/158 opened. Correction to the phase-3 line and to the first PR body and commit message: there were **three** `TODO(Leo)` boxes, not four, plus three `TODO(release)` dates.
+- 2026-12-11T21:10 — Leo's decisions (AskUserQuestion): §9 → **in-app notice** (filed `pvnote1`; §9 now promises it; iship1 carries it); earlier photo versions → **30-day noncurrent expiry** (PR https://github.com/LeoTheMighty/palateful/pull/160, Terraform, Leo merges = prod apply; §4/§7 now say 30 days); email deletion → **30 days, dlshared1 fixed first** (page now says it is the same deletion as in the app); the leaks (Firebase Performance URLs, token claims in logs, member emails) → **publish as written, fix later**. All three `TODO(Leo)` boxes resolved; the three `TODO(release)` dates remain by design. aicns1's backend landed on `main` inside #155 (`e8ae8b37`).
+

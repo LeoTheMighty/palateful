@@ -274,3 +274,7 @@ class ErrorCode(BaseEnum):
     # PUT /v1/users/me/ai-consent granted a disclosure version other than
     # the current one: the app is showing outdated disclosure text.
     AI_CONSENT_VERSION_MISMATCH = 321
+    # PUT /v1/users/me/privacy-policy-notice named a policy version other
+    # than the current one: the app's "what changed" copy is for a different
+    # page than the one that is live (pvnote1).
+    PRIVACY_POLICY_VERSION_MISMATCH = 322

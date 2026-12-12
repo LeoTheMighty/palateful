@@ -10,6 +10,7 @@ stay async; no sync handlers remain on this router.
 import uuid
 
 from api.v1.user import (
+    AcknowledgePrivacyPolicy,
     CheckUsername,
     CompleteOnboarding,
     CreateUserFeedback,
@@ -100,6 +101,16 @@ async def set_ai_consent(
 ):
     """Grant, decline or withdraw consent to send content to AI providers (aicns1)."""
     return await SetAiConsent.call(params=params, user=user, database=database)
+
+
+@user_router.put("/me/privacy-policy-notice")
+async def acknowledge_privacy_policy(
+    params: AcknowledgePrivacyPolicy.Params,
+    user: User = Depends(get_current_user_async),
+    database: AsyncDatabase = Depends(get_async_database),
+):
+    """Record that the user was shown the privacy-policy update notice (pvnote1)."""
+    return await AcknowledgePrivacyPolicy.call(params=params, user=user, database=database)
 
 
 # ============================================================

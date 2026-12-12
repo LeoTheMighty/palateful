@@ -45,8 +45,9 @@ releasing stay Leo's.
 
 ## Blocked-by
 
-`ipadf1`, `iospm1`, `stweb1`, `aicns2`, `ugcrb2`, `pvpol1`, `aslist`,
-`asshot`, `iosrel`, and `feat/account-deletion`.
+`ipadf1`, `iospm1`, `stweb1`, `aicns2`, `ugcrb2`, `pvpol1`, `pvnote1`,
+`aslist`, `asshot`, `iosrel`, and `feat/account-deletion`.
 
 ## Status log
 - 2026-12-11T13:00 — filed from `docs/APP_STORE_RELEASE.md` Phase E.
+- 2026-12-11T21:00 — pvpol1: added `pvnote1` (in-app privacy-policy update notice) as a blocker. Leo chose an in-app notice for policy §9, so this release must carry it, and privacy policy v1.1 goes live with this release.

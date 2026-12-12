@@ -10,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'firebase_options.dart';
 import 'core/ai_consent/ai_consent.dart';
+import 'core/privacy_policy/privacy_policy.dart';
 import 'core/debug/perf_dio_interceptor.dart';
 import 'core/debug/perf_overlay.dart';
 import 'core/di/injection.dart';
@@ -167,6 +168,8 @@ void main() async {
         );
         authService.updateAdminState(response.data['is_admin'] ?? false);
         authService.updateAiConsentState(AiConsentState.fromMe(response.data));
+        authService.updatePrivacyPolicyState(
+            PrivacyPolicyState.fromMe(response.data));
       }
     } catch (e) {
       debugPrint('E2E: getMe failed: $e');
@@ -222,6 +225,10 @@ void main() async {
           // aicns2: `ai_consent.needs_prompt` is what shows the one-time
           // consent screen; the router reads it from AuthService.
           authService.updateAiConsentState(AiConsentState.fromMe(userData));
+          // pvnote1: `privacy_policy.needs_notice` is what shows the one-time
+          // policy-update notice; the shell reads it from AuthService.
+          authService.updatePrivacyPolicyState(
+              PrivacyPolicyState.fromMe(userData));
 
           // Tag crash reports with user ID
           if (!kE2EMode && userData['id'] != null) {
@@ -246,6 +253,8 @@ void main() async {
                 authService.updateAdminState(userData['is_admin'] ?? false);
                 authService.updateAiConsentState(
                     AiConsentState.fromMe(userData));
+                authService.updatePrivacyPolicyState(
+                    PrivacyPolicyState.fromMe(userData));
               }
             } catch (retryError, retrySt) {
               debugPrint('Retry after refresh also failed: $retryError');

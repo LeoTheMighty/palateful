@@ -9,19 +9,35 @@
        field and the Data Safety form, where this URL is pasted.
     3. Updating the matching URL on the iOS App Store Connect listing.
 
-  The file is served by Cloudflare Pages from the Flutter-web bundle
-  (CI job: deploy-web). A `_redirects` sibling file maps /privacy →
-  /privacy.html as a belt-and-suspenders fallback.
+  Served by Cloudflare Pages from the Flutter-web bundle (CI job:
+  deploy-web). Pages strips `.html`, so /privacy serves this file;
+  `_redirects` is deliberately empty (a rewrite loops).
+
+  EVERY FACTUAL SENTENCE HERE IS A CLAIM ABOUT CODE. Each one is listed,
+  with the code path that makes it true, in docs/PRIVACY_POLICY_CLAIMS.md.
+  Change the code and that file together; a sentence with no code path
+  is deleted, not softened. Sentences that are promises rather than
+  descriptions of code are marked as promises there.
+
+  Checks: tools/web-pages-check.py (marker, contact address, email_off
+  wrapping, no unsigned TODO, no dead internal link) and the
+  account-deletion acceptance check E-7
+  (_devx/workstreams/account-deletion/evals/E-7_privacy_claims.sh).
+  Keep "Free forever" as section 10: terms.html section 8 cites it, and
+  tools/copy-grep-allowlist.txt pins its line numbers.
 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Palateful privacy policy — what we collect, who we share it with, how long we keep it, and how to request deletion.">
+  <meta name="description" content="Palateful privacy policy — what we collect, who receives it, how long we keep it, and what deleting your account removes and keeps.">
   <meta name="robots" content="index,follow">
+  <!-- Page marker: the deploy smoke (tools/web-pages-check.py) requires it.
+       The SPA shell served for unknown paths never carries it. -->
+  <meta name="palateful-page" content="privacy">
 
   <meta property="og:title" content="Privacy Policy — Palateful">
-  <meta property="og:description" content="Palateful privacy policy — what we collect, who we share it with, how long we keep it, and how to request deletion.">
+  <meta property="og:description" content="Palateful privacy policy — what we collect, who receives it, how long we keep it, and what deleting your account removes and keeps.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://palateful.app/privacy">
 
@@ -79,6 +95,21 @@
       font-size: 0.95rem;
       margin: 0 0 1.5rem;
     }
+    .changes {
+      background: #f6f8fa;
+      border-left: 4px solid #1a73e8;
+      padding: 0.75rem 1rem 0.25rem;
+      margin: 0 0 1.5rem;
+    }
+    .changes h2 { margin-top: 0; font-size: 1.05rem; }
+    /* Visible on purpose: an unsigned decision must not be easy to miss.
+       None may remain when this page merges (tools/web-pages-check.py). */
+    .todo {
+      background: #fff4d6;
+      border-left: 4px solid #e0a800;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.95rem;
+    }
     .footer-meta {
       margin-top: 3rem;
       padding-top: 1.5rem;
@@ -104,210 +135,383 @@
   <p class="breadcrumb"><a href="https://palateful.app">← Palateful</a></p>
 
   <h1>Privacy Policy</h1>
-  <p class="effective-date">Effective 18 April 2026 · Version 1.0</p>
+  <p class="effective-date">Effective TODO(release): the date this version goes live · Version 1.1</p>
+
+  <div class="changes">
+    <h2>What changed in version 1.1</h2>
+    <ul>
+      <li>
+        Conversations with the AI assistant are stored with your account.
+        Version 1.0 said they were not.
+      </li>
+      <li>
+        Performance samples, error records and crash reports are linked to
+        your account. Version 1.0 called them anonymous.
+      </li>
+      <li>
+        AI features — including reading the photos, recordings, files and
+        web pages you import — send your content to OpenAI, and only after
+        you agree. Version 1.0 mentioned only the AI assistant.
+      </li>
+      <li>
+        You can delete your account in the app. Section 7 now says what
+        deletion removes, what stays with other people and what we keep
+        for a while.
+      </li>
+      <li>
+        New: what blocking and reporting store, and what other Palateful
+        users can see about you.
+      </li>
+      <li>Our contact address is now <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->.</li>
+    </ul>
+  </div>
 
   <h2>1. Who we are</h2>
   <p>
-    Palateful is a kitchen-management mobile app (iOS and Android) and
-    companion web experience that helps you capture, organize, and cook
-    your recipes. This policy explains what data the Palateful app and
-    backend services collect, who we share it with, and how long we
-    keep it. If anything here is unclear, or you want a copy of your
-    data or a deletion, email us at
-    <a href="mailto:leonid@ac93.org">leonid@ac93.org</a>.
+    Palateful is a kitchen app — apps for iPhone and Android, and a web
+    app at palateful.app — for saving recipes, planning meals, and
+    keeping a pantry and shopping list with the people you cook with.
+    This policy says what the app and our servers collect, which other
+    companies receive it, how long we keep it, and what deleting your
+    account removes. Questions, or a request for a copy of your data:
+    <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->.
   </p>
 
   <h2>2. Data we collect</h2>
 
-  <h3>Account data</h3>
+  <h3>Your account</h3>
   <p>
-    When you sign in we store your email address, your display name,
-    and a stable account identifier issued by our auth provider
-    (Auth0). If you sign in with Google or Apple, we additionally
-    receive the subset of profile fields those providers return
-    (typically email, name, and profile picture URL). We do not
-    receive or store your password — Auth0 handles authentication.
+    You sign in through Auth0, our sign-in provider — with Apple, with
+    Google, or on Auth0's own sign-in page. Auth0 checks who you are and
+    gives us a stable account identifier, your email address, your name,
+    a link to your profile picture, whether your email is verified, and
+    any other profile details your sign-in token carries. We never
+    receive your password.
+  </p>
+  <p>
+    We also store what you set in Palateful: your username, your display
+    name, whether you finished onboarding, your notification settings,
+    and your answer about AI features (section 3).
   </p>
 
-  <h3>Recipe content you create</h3>
+  <h3>What you create</h3>
   <p>
-    Recipes, ingredients, steps, notes, photos, audio memos, and video
-    memos you add to the app are stored in our database and (for
-    media) in Amazon S3 buckets we control. This content is yours — we
-    only use it to provide the app's core features (syncing across
-    your devices, searching your library, cooking mode playback).
+    Your recipes — ingredients, steps, notes, photos and earlier
+    versions — and your recipe books, meal plans, calendars, pantry,
+    shopping lists, cooking history, favorites and timers are stored in
+    our database. Photos are stored in our file storage. Both run on
+    Amazon Web Services.
   </p>
 
-  <h3>Shared household data</h3>
+  <h3>What you import</h3>
   <p>
-    If you invite someone to a shared recipe book, shopping list, or
-    meal-plan calendar, the contents of those resources are visible to
-    the members you invite. Membership is explicit: nothing is shared
-    publicly or discovered by other users without an invitation.
+    When you import a recipe we receive what you give us: a link to a
+    web page (our servers then download that page), pasted text, a
+    photo, a PDF or spreadsheet, an audio or video file, or a link to a
+    video on a social site. Most uploaded files are kept in a separate
+    store that deletes them automatically 30 days after upload. Photos
+    you upload to have their text read are different: that is done by a
+    text-recognition model on our own servers, and the photo and the
+    text read from it are kept until you delete your account. Turning what you import into a recipe uses AI for
+    most kinds of import — section 3 says what is sent, and what works
+    without it.
   </p>
 
-  <h3>Device and crash data</h3>
+  <h3>What other people can see</h3>
+  <ul>
+    <li>
+      People you share a recipe book, pantry, shopping list or calendar
+      with can see everything in it, and your display name as a member.
+      Members of a shared shopping list or calendar, and people at a
+      meal event you join, can also see your email address.
+    </li>
+    <li>
+      Once you choose a username, any signed-in Palateful user can find
+      you by your username or name, and see your username, display name
+      and profile picture.
+    </li>
+    <li>
+      If you make a recipe book public, anyone can view it without
+      signing in, and other users can find its recipes in search. If you
+      create a share link for a recipe, anyone with the link can view
+      that recipe until you turn the link off.
+    </li>
+    <li>
+      If you invite someone by email address, we store that address with
+      the invitation so it can be matched to them when they sign up.
+      Palateful's servers do not send email.
+    </li>
+  </ul>
+
+  <h3>Friends, blocks and reports</h3>
   <p>
-    We use Firebase Crashlytics to capture crash reports. A crash
-    report includes your device model, operating system version, a
-    stack trace, and an anonymous install identifier generated by
-    Firebase. Crash reports do not include your recipes, photos, or
-    account email.
+    We store your friends and the friend requests and invitations you
+    send and receive.
+  </p>
+  <p>
+    When you block someone, we store who you blocked and when. Blocking
+    ends a friendship between you, declines pending friend requests and
+    cancels pending invitations between you, stops either of you sending
+    the other new ones, and hides each of you from the other's user
+    search. The person is not told. Recipe books, lists, pantries and
+    calendars you already share stay shared until one of you leaves. If
+    you unblock someone, we keep a record of the past block until either
+    account is deleted.
+  </p>
+  <p>
+    When you report a person, recipe or recipe book, we store who and
+    what you reported, the reason, any details you wrote, and a snapshot
+    of the reported account's username or name, or the recipe or book
+    title, as it was at that moment. Reports reach us as a push
+    notification and in our admin inbox.
   </p>
 
-  <h3>Notification data</h3>
+  <h3>Feedback</h3>
   <p>
-    If you opt into push notifications, we register your device with
-    Firebase Cloud Messaging (on Android) and Apple Push Notification
-    Service (on iOS). We store the resulting push token alongside
-    your account so we can deliver notifications you asked for
-    (import finished, household activity, cooking timers). You can
-    turn these off at any time from the operating system's
-    notification settings.
+    When you send feedback — from Profile → Send Feedback, or by shaking
+    your phone — we store your message with your account, along with the
+    app version, your platform and the screen you were on. It reaches us
+    as a push notification, with the start of your message in it.
   </p>
 
-  <h3>Diagnostic and performance data</h3>
+  <h3>Notifications</h3>
   <p>
-    Palateful collects anonymous performance telemetry so we can detect
-    app slowdowns and crashes before they affect you. The data is
-    aggregate, not per-person, and never includes recipe content, photos,
-    messages, or other personal data. Specifically we measure:
+    If you allow notifications, we store your device's push token, your
+    permission choice and your notification settings with your account.
+    We send notifications through Google's Firebase Cloud Messaging,
+    which delivers them to Android phones directly and to iPhones through
+    Apple's push service. So the text of each notification — for example
+    "Sam added milk", or the name of a recipe book — passes through Google
+    and Apple. You can turn notifications off in your phone's settings.
+  </p>
+
+  <h3>Performance, errors and crashes</h3>
+  <p>
+    To find slow and broken parts of the app, we collect the following.
   </p>
   <ul>
     <li>
-      <strong>Cold-start time</strong> — how long the app takes to reach
-      the first frame after launch.
+      <strong>Performance samples from the app</strong> — how long the
+      app takes to start, to show each screen and to complete each
+      request to our servers, and how often animation stutters; on
+      iPhone, Apple's daily MetricKit summaries of launch time,
+      responsiveness, CPU, disk and memory use; on Android, JankStats
+      counts of slow frames. Each sample records the app version, the
+      platform, a device class, the timing, and the screen or request it
+      measured, with record IDs replaced by placeholders
+      (<code>/recipes/:id</code>). Samples sent while you are signed in
+      are linked to your account.
     </li>
     <li>
-      <strong>Screen paint time</strong> — how long each screen takes to
-      render after you tap its tab or link. Screen identifiers are
-      redacted to templates (e.g. <code>/recipes/:id/edit</code> rather
-      than the literal recipe ID).
+      <strong>Request timings on our servers</strong> — for each request:
+      the kind of request, its outcome and how long it took. These are
+      not linked to your account.
     </li>
     <li>
-      <strong>Network-request latency</strong> — how long each HTTP
-      request to our backend takes, with the URL likewise redacted to
-      its template form.
+      <strong>Error records</strong> — when something fails in the app or
+      on our servers: the error message, where in the code it happened,
+      the request that failed, and short notes the app keeps about what
+      it was doing (for example, the steps of registering for
+      notifications). Records the app sends while you are signed in are
+      linked to your account, and so are some of our servers' records.
     </li>
     <li>
-      <strong>Frame jank</strong> — a per-minute aggregate of frames
-      that rendered slower than the target refresh rate. No frame
-      content is sampled.
+      <strong>Crash reports</strong> (Firebase Crashlytics, iPhone and
+      Android) — your device model, operating system and app version,
+      the error and where it happened, the screen you were on, the
+      screens and events just before it, the request that failed, and
+      your Palateful account ID.
     </li>
     <li>
-      <strong>iOS MetricKit daily aggregates</strong> — the iOS operating
-      system reports daily roll-ups of launch time, responsiveness,
-      CPU time, cellular upload, disk writes, and memory usage. Apple
-      generates these on-device; we forward the aggregate, not the
-      individual events.
+      <strong>Firebase Performance</strong> (iPhone and Android) — how
+      long the app takes to start, and for each request the app makes to
+      our servers, its full web address, its outcome and its timing. A
+      search request's address includes what you typed into search.
     </li>
     <li>
-      <strong>Android JankStats per-minute aggregates</strong> — the
-      Android operating system reports the number of janky frames per
-      minute. We forward the count, not the rendered content.
+      <strong>Server logs</strong> — our servers log each request they
+      handle, including its web address (for a search, what you typed)
+      and the details of your sign-in token, among them your account
+      identifier at Auth0.
     </li>
   </ul>
   <p>
-    The same data is also sampled by Google Firebase Performance
-    Monitoring as a secondary cross-check. Firebase receives the URL
-    + status code of HTTP requests (with the same redaction) and the
-    app-start timing. Diagnostic data is kept for 30 days and then
-    purged automatically.
+    Performance samples, request timings and error records are deleted
+    30 days after they are recorded. Server logs are kept for 30 days.
+    Firebase keeps crash reports for up to 90 days.
   </p>
 
-  <h3>AI chat messages (opt-in)</h3>
+  <h3>Fonts</h3>
   <p>
-    If you use the in-app AI assistant, the prompts you send and the
-    responses you receive are forwarded to our language-model
-    subprocessors (OpenAI and/or Anthropic) to generate the reply.
-    The assistant is strictly opt-in and clearly labelled in the UI.
-    We do not persist AI chat content on our servers beyond the
-    request lifecycle, except that we may retain a small random
-    sample for up to 90 days to review reply quality and debug
-    incidents.
+    The app downloads its typefaces from Google Fonts, and this page
+    loads one too, so Google receives your device's IP address when
+    they are fetched.
   </p>
 
-  <h2>3. Third-party subprocessors</h2>
+  <h2>3. Who we share data with</h2>
+
+  <h3>AI providers, only with your permission</h3>
   <p>
-    Palateful relies on the following subprocessors. Each is named
-    with the data shared and the purpose it serves:
+    Palateful asks before any AI feature sends your content to an AI
+    provider. One answer covers every AI feature. Until you say yes,
+    they are off. You can change your answer at any time in
+    <strong>Profile → AI features</strong>.
   </p>
+  <p>
+    Today every AI feature uses OpenAI. The assistant and recipe
+    suggestions can be switched to Anthropic instead; if they are,
+    Anthropic receives what OpenAI would have.
+  </p>
+  <p>With your permission, this is what is sent:</p>
   <ul>
     <li>
-      <strong>Auth0 (Okta, Inc.)</strong> — authentication. Receives
-      your email address, display name, and provider account
-      identifier so we can recognize you on return visits.
+      <strong>Imports.</strong> From a photo: the text read from it on
+      our servers. From an image you share into Palateful: the image
+      itself. From an audio or video file: the recording, to turn it into
+      text. From a video link: the video's title, description and
+      captions, or its audio. From a web page without structured recipe
+      data: up to 32 kB of the page. From a web page with structured
+      recipe data: its ingredient lines and address, to split each line
+      into amount, unit and ingredient. From a PDF: up to 16 kB of its
+      text, to find where each recipe starts.
     </li>
     <li>
-      <strong>Amazon Web Services (AWS)</strong> — server
-      infrastructure and media storage. Hosts our application servers,
-      Postgres database, and the S3 buckets that store your recipe
-      photos, audio memos, and video memos.
+      <strong>Saving or editing a recipe.</strong> Its name and
+      description, to tag its mood ("vibes"); and its name, description,
+      tags and vibe, to index it for smart search.
     </li>
     <li>
-      <strong>Google Firebase</strong> — crash reporting (Crashlytics),
-      push notifications (Firebase Cloud Messaging), and performance
-      monitoring (Firebase Performance). Receives device and OS
-      metadata, your push token, and anonymous app-start + HTTP
-      latency samples; never receives your recipe content, photos, or
-      account email.
+      <strong>Searching.</strong> What you type into search.
     </li>
     <li>
-      <strong>OpenAI, L.L.C.</strong> — AI assistant replies (opt-in
-      only). Receives the chat messages you send the assistant and the
-      relevant recipe context required to answer your prompt.
-      Governed by OpenAI's API Data Usage policy; we do not opt into
-      training-data contribution.
+      <strong>The assistant.</strong> Your messages, the conversation so
+      far, and the recipes and other results it looks up to answer you.
     </li>
     <li>
-      <strong>Anthropic, PBC</strong> — AI assistant replies (opt-in
-      only, same feature). Same data shared as OpenAI, routed to
-      Anthropic's Claude model when selected as the backend. Governed
-      by Anthropic's API Terms; we do not opt into training-data
-      contribution.
+      <strong>Recipe ideas</strong> from the assistant: the ingredients,
+      cuisine and dietary needs you ask about.
     </li>
     <li>
-      <strong>Google Play (Android)</strong> — store distribution.
-      Receives only the data Google Play collects as part of its
-      store APIs (device identifier).
+      <strong>Suggestions</strong>, when we run them: your pantry, what
+      in it is about to expire, and your preferences.
     </li>
     <li>
-      <strong>Apple App Store (iOS)</strong> — store distribution.
-      Same scope as Google Play but for iOS devices.
-    </li>
-    <li>
-      <strong>Apple Push Notification Service (APNs)</strong> — push
-      delivery on iOS devices. Receives your device push token and
-      the notification payloads we originate.
+      <strong>Recipes saved before vibes existed.</strong> We may add
+      vibes to them in a batch, sending each recipe's name and
+      description — only in recipe books whose owner has said yes.
     </li>
   </ul>
   <p>
-    We do not sell your personal data and we do not share it with
-    advertising networks. Palateful runs no third-party advertising
-    SDKs.
+    The same applies when you use Palateful through our connector for
+    other AI apps (MCP): it goes through the same features and the same
+    permission. Two steps run only on our own servers: reading the text
+    in your photos, and the assistant's search of your recipes — though
+    what that search finds is then sent as part of the conversation.
+  </p>
+  <p>
+    <strong>If you say no</strong>, these are off: imports from photos,
+    shared images, audio, video and video links; reading web pages that
+    have no structured recipe data; vibes; the assistant; and smart
+    search.
+    These do not use AI and are not affected by your answer: imports from web pages with
+    structured recipe data (ingredients stay as written), pasted text,
+    spreadsheets and PDFs (a PDF is imported as one recipe rather than
+    split), recipes you type in yourself, and ordinary search.
+  </p>
+  <p>
+    <strong>If you change your mind</strong>, it applies from the next
+    request, import or suggestion, including ones already waiting; a
+    reply already being written finishes. What was sent before cannot be
+    recalled. Your past conversations stay until you delete them, and
+    the vibes and search indexes already made stay on our servers.
+  </p>
+  <p>
+    <strong>Shared recipe books.</strong> The choice belongs to the
+    person whose action sends the data. If someone you share a recipe
+    book with has said yes, their edits and their conversations with the
+    assistant can send recipes you wrote in that book.
+  </p>
+  <p>
+    <strong>What we keep.</strong> Your conversations with the assistant
+    are stored with your account until you delete them or your account.
+    We store your current answer, which version of our explanation you
+    answered, and when; changes to it are recorded in our logs, which we
+    keep for 30 days. OpenAI and Anthropic handle what we send under
+    their own terms, and deleting your Palateful account does not delete
+    anything they kept.
+  </p>
+
+  <h3>Other companies that run parts of Palateful</h3>
+  <ul>
+    <li>
+      <strong>Auth0 (Okta, Inc.)</strong> — sign-in. Holds your sign-in
+      identity: your email address, name, profile picture and the account
+      you sign in with. Deleted when you delete your account.
+    </li>
+    <li>
+      <strong>Amazon Web Services</strong> — our servers, database, file
+      storage, server logs and photo text recognition, in the United
+      States.
+    </li>
+    <li>
+      <strong>Google</strong> — Firebase Crashlytics, Firebase Cloud
+      Messaging and Firebase Performance (section 2); Sign in with Google,
+      if you use it; Google Fonts; and Google Play, which distributes the
+      Android app. Firebase's libraries in the app also send Google an
+      installation identifier and basic details of your device.
+    </li>
+    <li>
+      <strong>Apple</strong> — Sign in with Apple, if you use it;
+      delivering notifications to iPhones; and the App Store, which
+      distributes the iPhone app.
+    </li>
+    <li>
+      <strong>OpenAI and Anthropic</strong> — AI features, with your
+      permission (above).
+    </li>
+    <li>
+      <strong>Cloudflare</strong> — hosts palateful.app, including this
+      page and the web app, and forwards email sent to
+      <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->.
+    </li>
+  </ul>
+  <p>
+    We do not sell your data or share it with advertisers, and the app
+    contains no advertising SDKs.
   </p>
 
   <h2>4. How long we keep your data</h2>
   <ul>
     <li>
-      <strong>Account data and recipe content</strong> — kept while
-      your account is active. On deletion request, we remove your
-      account and associated content within 30 days (see Deletion,
-      below).
+      <strong>Your account and what you create</strong> — until you
+      delete it or your account. What you added to spaces you share stays
+      with the other members (section 7).
     </li>
     <li>
-      <strong>Crash logs</strong> — retained for up to 90 days by
-      Firebase Crashlytics, then aged out.
+      <strong>Conversations with the assistant</strong> — until you
+      delete them or your account.
     </li>
     <li>
-      <strong>Push tokens</strong> — retained while your device is
-      opted into notifications; removed when you disable notifications
-      or delete your account.
+      <strong>Files you upload to import</strong> — 30 days after upload,
+      except photos uploaded to have their text read, which are kept,
+      with that text, until you delete your account.
     </li>
     <li>
-      <strong>AI chat messages</strong> — not persisted server-side
-      beyond the request lifecycle, except for a small random sample
-      kept up to 90 days for quality review.
+      <strong>Performance samples, request timings and error
+      records</strong> — 30 days after they are recorded.
+    </li>
+    <li><strong>Server logs</strong> — 30 days.</li>
+    <li><strong>Crash reports</strong> — up to 90 days, held by Firebase.</li>
+    <li><strong>Database backups</strong> — 7 days.</li>
+    <li>
+      <strong>Push tokens</strong> — until you log out on that device or
+      delete your account.
+    </li>
+    <li>
+      <strong>Earlier copies of photos and files</strong> — when a photo,
+      or a file you uploaded to have its text read, is deleted or
+      replaced (by you, or because you deleted your account), our file
+      storage keeps the earlier copy for 30 days and then deletes it.
     </li>
   </ul>
 
@@ -322,6 +526,11 @@
   </p>
 
   <h2>6. Your rights</h2>
+  <p>
+    In the app you can see and change your profile, download your
+    recipes (<strong>Profile → Export Collection</strong>), change your
+    answer about AI features, and delete your account (section 7).
+  </p>
   <p>
     Depending on where you live, the following rights may apply. We
     honor them for every Palateful user regardless of jurisdiction:
@@ -340,38 +549,118 @@
     </li>
   </ul>
   <p>
-    To exercise any of these rights, email
-    <a href="mailto:leonid@ac93.org">leonid@ac93.org</a>. We will
-    respond within 30 days.
+    For anything you cannot do in the app, email
+    <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off--> from
+    the address on your account. We will respond within 30 days.
   </p>
 
-  <h2>7. How to request deletion</h2>
+  <h2>7. Deleting your account</h2>
   <p>
-    Send an email to
-    <a href="mailto:leonid@ac93.org">leonid@ac93.org</a> from the
-    address on your Palateful account. We will confirm receipt,
-    verify that the request came from you, and permanently delete
-    your account and content within 30 days. Backups containing your
-    data age out of our systems within an additional 30 days, after
-    which no copy remains.
+    In the app: <strong>Profile → Delete account</strong> (on the Profile
+    tab, under Logout). The screen lists what will be deleted; type
+    <code>DELETE</code> to confirm. Deletion happens straight away and
+    cannot be undone. To keep a copy of your recipes, use
+    <strong>Profile → Export Collection</strong> first. If you cannot use
+    the app, or it says deletion isn't available, see
+    <a href="/delete-account">palateful.app/delete-account</a>.
   </p>
+  <p><strong>Deleted straight away:</strong></p>
+  <ul>
+    <li>
+      Your account: your profile, username, settings, push tokens, your
+      answer about AI features, and your sign-in identity at Auth0.
+    </li>
+    <li>
+      Every recipe book, pantry, shopping list and calendar that only you
+      use, and everything in it.
+    </li>
+    <li>
+      Your conversations with the assistant, imports, favorites, friends,
+      friend requests, the invitations and invite links you sent, your
+      blocks, the feedback and reports you sent, and your notifications.
+    </li>
+    <li>
+      The files behind what was deleted — your uploads, the photos of
+      deleted recipes, and the results of reading them — shortly after
+      the account itself. Our file storage keeps earlier copies for 30
+      more days (section 4).
+    </li>
+  </ul>
+  <p><strong>Stays with other people:</strong></p>
+  <ul>
+    <li>
+      A recipe book, pantry, shopping list or calendar you share stays
+      with its other members, and one of them becomes its owner. The
+      recipes, notes, photos, list items, edits and cooking history you
+      added to it stay, no longer linked to your account. Your meal plans
+      on a shared calendar pass to the calendar's owner.
+    </li>
+    <li>
+      Things other members were told about what you did — for example
+      "Alex joined Family Recipes" — stay in their notifications and
+      activity, with the name you had then.
+    </li>
+    <li>
+      Invitations other people sent you stay in their accounts, and one
+      sent to your email address keeps that address.
+    </li>
+    <li>
+      If someone reported you, or a recipe or book of yours, the report
+      stays with us, including your account ID and the username or name
+      you had when it was made.
+    </li>
+  </ul>
+  <p><strong>Kept for a while, no longer linked to your account:</strong></p>
+  <ul>
+    <li>
+      Performance samples, request timings and error records have your
+      account removed from them, and are deleted 30 days after they were
+      recorded. So is a record that an account was deleted — its ID and
+      how many things were removed, never your email or name.
+    </li>
+    <li>Server logs — up to 30 days.</li>
+    <li>Database backups — up to 7 days.</li>
+    <li>
+      Crash reports at Firebase keep your account ID until Firebase
+      deletes them, within 90 days. We do not delete them sooner.
+    </li>
+    <li>
+      Copies kept by Auth0, Firebase, OpenAI and Anthropic under their
+      own terms. Deleting your Palateful account does not delete them.
+    </li>
+  </ul>
+  <p><strong>Kept:</strong></p>
+  <ul>
+    <li>
+      A one-way fingerprint (a SHA-256 hash) of your sign-in identifier,
+      so that a sign-in token issued before the deletion cannot bring the
+      account back. It contains no email or name. Signing in again with
+      the same identity within an hour is refused; after that, you get a
+      new, empty account.
+    </li>
+  </ul>
 
   <h2>8. Data transfers</h2>
   <p>
-    Palateful's servers run in the United States. If you access the
-    app from outside the United States, you consent to your data
-    being processed in the United States. Our subprocessors may
-    operate in additional regions; we rely on the standard contractual
-    clauses they offer where required.
+    Palateful's servers and database run in the United States (Amazon
+    Web Services, us-east-1). If you access the app from outside the
+    United States, you consent to your data being processed in the
+    United States. Our subprocessors may operate in additional regions;
+    we rely on the standard contractual clauses they offer where
+    required.
   </p>
 
   <h2>9. Updates to this policy</h2>
   <p>
     We may update this policy to reflect changes in our app, our
-    subprocessors, or the law. Material changes will be announced in
-    the app and/or via email to the address on your account. The
-    "Effective" date at the top of this page and the version number
-    below always reflect the current version.
+    subprocessors, or the law. The effective date and version at the top
+    of this page always show the current version, and the box under
+    them says what changed.
+  </p>
+  <p>
+    When we make a material change — collecting a new kind of data,
+    sharing it with a new company, or using it in a new way — the app
+    tells you the next time you open it, with a link to this page.
   </p>
 
   <h2>10. Free forever</h2>
@@ -391,11 +680,11 @@
   <h2>11. Contact</h2>
   <p>
     Questions, deletion requests, or privacy complaints:
-    <a href="mailto:leonid@ac93.org">leonid@ac93.org</a>.
+    <!--email_off--><a href="mailto:support@palateful.app">support@palateful.app</a><!--/email_off-->.
   </p>
 
   <p class="footer-meta">
-    Palateful · Privacy Policy v1.0 · Last updated 18 April 2026
+    Palateful · Privacy Policy v1.1 · Last updated TODO(release): the date this version goes live
   </p>
 </body>
 </html>

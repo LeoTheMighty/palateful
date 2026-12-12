@@ -1,5 +1,6 @@
 """User endpoint implementations."""
 
+from api.v1.user.acknowledge_privacy_policy import AcknowledgePrivacyPolicy
 from api.v1.user.check_username import CheckUsername
 from api.v1.user.complete_onboarding import CompleteOnboarding
 from api.v1.user.create_user_feedback import CreateUserFeedback
@@ -20,6 +21,7 @@ from api.v1.user.set_username import SetUsername
 from api.v1.user.update_me import UpdateMe
 
 __all__ = [
+    "AcknowledgePrivacyPolicy",
     "GetMe",
     "CompleteOnboarding",
     "CreateUserFeedback",
