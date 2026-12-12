@@ -80,7 +80,7 @@ waivers: []
 **Files**:
 - `libraries/utils/utils/models/deleted_identity.py` — new `DeletedIdentity` model.
 - `libraries/utils/utils/models/__init__.py` — export it (if the package lists models).
-- `services/migrator/migrations/versions/20261211000000_add_deleted_identities.py` — revision `deletedids01`, down `devrequests01`.
+- `services/migrator/migrations/versions/20261211000000_add_deleted_identities.py` — revision `deletedids01`, down `aiconsent01` (re-parented after aicns1 merged).
 - `libraries/utils/utils/classes/error_code.py` — codes 45–49.
 - `services/api/src/account_deletion/__init__.py`, `services/api/src/account_deletion/guard.py` — digest + sync/async `refuse_if_deleted`.
 - `libraries/utils/utils/services/database.py`, `libraries/utils/utils/services/async_database.py` — `find_or_create_by(..., before_create=)` hook, run inside the lock after the lookup misses.

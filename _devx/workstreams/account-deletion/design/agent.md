@@ -89,7 +89,7 @@ auth: get_current_user / get_current_user_async / mcp _authenticate
         find_or_create_by(lock → lookup → [miss] before_create=refuse_if_deleted → insert)
 ```
 
-Modules (new): `services/api/src/account_deletion/{__init__,guard,erasure,auth0_management,media}.py`, `services/api/src/api/v1/user/delete_account.py`, `libraries/utils/utils/models/deleted_identity.py`, migration `services/migrator/migrations/versions/20261211000000_add_deleted_identities.py` (revision `deletedids01`, down `devrequests01`).
+Modules (new): `services/api/src/account_deletion/{__init__,guard,erasure,auth0_management,media}.py`, `services/api/src/api/v1/user/delete_account.py`, `libraries/utils/utils/models/deleted_identity.py`, migration `services/migrator/migrations/versions/20261211000000_add_deleted_identities.py` (revision `deletedids01`, down `aiconsent01` — re-parented after aicns1 merged).
 
 #### The guard (`account_deletion/guard.py`)
 
