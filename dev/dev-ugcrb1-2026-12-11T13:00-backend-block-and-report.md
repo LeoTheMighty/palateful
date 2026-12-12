@@ -121,3 +121,17 @@ but **no block and no report**. Leo chose to build a minimal version
   right row by insertion order. Test fixed to ask from both sides (an
   unordered lookup returns one physical row to both, so one side must be
   wrong); re-run: RED. 22/22.
+- phase 7: PR https://github.com/LeoTheMighty/palateful/pull/154 opened
+  against `main`; remote CI at `30cdc4d4` green (CI & Deploy run
+  48883008430, devx-ci run 48883008474). Not merged: Leo merges.
+- rebase onto `aiconsent01` (2026-12-11): #155 (`e8ae8b37`) landed
+  `aiconsent01` on `devrequests01`; rebased onto `main` (`ec7e555f`) and
+  re-pointed `userblocks01` to revise `aiconsent01`. DEV.md conflict
+  resolved (kept main's aicns rows, ugcrb1 `[/]`). `alembic heads` →
+  `userblocks01` only; throwaway DB: `devrequests01 → aiconsent01 →
+  userblocks01`, `alembic check` clean, downgrade/upgrade clean. aicns1
+  gates semantic search on AI consent, so the semantic-tier block test's
+  control went RED (users seeded with no consent); the test now grants
+  consent, and deleting that tier's block filter still turns it RED. Full
+  api suite: 3004 passed, coverage 100.00%, pytest exit 0. Silent-catch
+  guard and ruff clean.
