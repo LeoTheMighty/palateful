@@ -1,11 +1,13 @@
 """Unit branches of the deletion endpoint, Auth0 client and media purge.
 
 The behaviour is proven end to end on Postgres by E-2/E-3/E-8
-(`test_account_deletion_endpoint.py`). Those run the endpoint inside
-TestClient's portal thread, where coverage loses the frame after each await
-that crosses SQLAlchemy's greenlet (the api coverage config has no
-`concurrency = greenlet`), so the same branches are driven here directly with
-a mocked session. This file adds no claim the E-tests do not already make.
+(`test_account_deletion_endpoint.py`). This file was written when the api
+coverage config had no `concurrency = greenlet`, so coverage lost the frame
+after each await crossing SQLAlchemy's greenlet and the E-tests' lines did not
+count. ugcrb1 (#154) fixed that config, so the E-tests now count too; these
+stay as fast, DB-free checks of the same branches, including failure paths
+(a commit-time Auth0 error, an erasure exception) that are awkward to force on
+a real database. This file adds no claim the E-tests do not already make.
 """
 
 import asyncio

@@ -7,7 +7,7 @@ made true without work nobody has done is cut, not softened (D-8). Pinned by
 `app/test/features/profile/delete_account_copy_test.dart` and E-6.
 
 Checked 2026-12-11 against `feat/account-deletion` merged with `origin/main`
-`e8ae8b37`. **Kinds:**
+`e8ae8b37`; the block/report rows re-checked after ugcrb1 merged (`fe6d53d0`). **Kinds:**
 - **code**: read at the path.
 - **infra**: Terraform; configured, not checked against the live account.
 - **3p**: another company's published terms.
@@ -18,7 +18,7 @@ Checked 2026-12-11 against `feat/account-deletion` merged with `origin/main`
 |---|---|---|
 | Your profile, settings and sign-in. | `erasure.py` deletes the `users` row; `delete_account.py` calls `Auth0ManagementClient.delete_user` before commit | code |
 | Every recipe book, pantry, shopping list and calendar that only you use, and what is in it — apart from the file copies listed under "What we keep". | `erasure._plan_*` (no other active member → delete; children by CASCADE). Activity rows (`activities.resource_id`, no FK, ids only) of a deleted space are not removed — not user content, not claimed either way | code |
-| Your AI assistant chats, imports, favorites, friends and friend requests, the invitations you sent, and your notifications and feedback. | CASCADE on `users`: `thread.py` (→ `chat.py` CASCADE on thread), `import_job.py`, `parser_job.py`, `user_favorite.py`, `meal_favorite.py`, `friendship.py`, `friend_request.py`, `invitation.from_user_id`, `invite_link.py`, `notification.user_id`, `user_feedback.py` | code |
+| Your AI assistant chats, imports, favorites, friends and friend requests, the invitations you sent, the people you blocked, and your notifications, feedback and reports. | CASCADE on `users`: `thread.py` (→ `chat.py` CASCADE on thread), `import_job.py`, `parser_job.py`, `user_favorite.py`, `meal_favorite.py`, `friendship.py`, `friend_request.py`, `invitation.from_user_id`, `invite_link.py`, `notification.user_id`, `user_feedback.py` (reports are `user_feedbacks` rows with `category='report'`, ugcrb1), `user_block.py` (both sides) | code |
 
 ## Stays with other people
 
@@ -38,6 +38,7 @@ Checked 2026-12-11 against `feat/account-deletion` merged with `origin/main`
 | Error records, performance samples and request timings, no longer linked to your account, and a record that an account was deleted (never your email or name). These are deleted about 30 days after they were recorded. | `error_logs.user_id` nulled by `erasure`; latency tables SET NULL; audit row via `erasure.write_audit` (no email/name). Purge: `cleanup_error_logs` (all rows > 30 d, audit rows included; every 24 h) and `cleanup_latency_samples` (30 d, nightly), scheduled in `utils/services/celery.py` `beat_schedule`; the prod worker runs `celery … worker --beat` (`terraform/modules/ecs/main.tf`). "About": a daily job deletes up to a day after 30 | code / infra |
 | Server logs, for about 30 days. Database backups, for about 7 days. | CloudWatch `retention_in_days = 30` (api, worker, batch in prod; migrator 7) — AWS deletes expired events within ~72 h, hence "about"; RDS `backup_retention_period = 7`, no manual snapshots in Terraform, final snapshot only on instance destroy | infra |
 | Crash reports already sent to Firebase (Google), which carry your account ID. Firebase keeps them for 90 days. | `ErrorReporter.setUserIdentifier(id)` (`app/lib/main.dart`), cleared on logout (`auth_service.dart`); retention: [Privacy and Security in Firebase](https://firebase.google.com/support/privacy) ("Crashlytics retains crash stack traces … and associated identifiers … for 90 days") | code / 3p |
+| Reports other people made about you or your recipes, with your account ID and the name you had then. | `api/v1/report/create_report.py` `_describe_target` snapshots `reported_user_id` and `target_label` (`@username` or name) into `user_feedbacks.context`, which has no FK; the row belongs to the reporter (`docs`: ugcrb1 `BLOCK_AND_REPORT.md` § Retention) | code |
 | A one-way fingerprint of your sign-in ID, with no email or name, so that an old sign-in can't bring your account back. We keep it. | `deleted_identities` (SHA-256 of the Auth0 `sub`), upserted by `erasure`; nothing deletes it | code |
 | Copies held by Auth0, OpenAI and Anthropic under their own terms. Deleting your account here doesn't delete them. | Auth0 tenant logs; OpenAI and Anthropic API retention (up to 30 days each, per [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) and [Anthropic](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data)) — not stated as a number here because it is their policy, not ours | 3p |
 

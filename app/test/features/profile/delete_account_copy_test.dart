@@ -39,6 +39,8 @@ void main() {
     await _pump(tester);
     expect(_says('fingerprint of your sign-in ID'), findsOneWidget);
     expect(_says('We keep it.'), findsOneWidget);
+    // ugcrb1: a report snapshots its target in `context`, which has no FK.
+    expect(_says('Reports other people made about you'), findsOneWidget);
     expect(_says("Deleting your account here doesn't delete them."), findsOneWidget);
   });
 }

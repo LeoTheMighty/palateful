@@ -166,7 +166,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                     section('Deleted', const [
                       'Your profile, settings and sign-in.',
                       'Every recipe book, pantry, shopping list and calendar that only you use, and what is in it — apart from the file copies listed under "What we keep".',
-                      'Your AI assistant chats, imports, favorites, friends and friend requests, the invitations you sent, and your notifications and feedback.',
+                      'Your AI assistant chats, imports, favorites, friends and friend requests, the invitations you sent, the people you blocked, and your notifications, feedback and reports.',
                     ]),
                     section('Stays with other people', const [
                       'Books, lists, pantries and calendars you share stay with the other members. If you own one, another member becomes its owner.',
@@ -180,6 +180,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                       'Error records, performance samples and request timings, no longer linked to your account, and a record that an account was deleted (never your email or name). These are deleted about 30 days after they were recorded.',
                       'Server logs, for about 30 days. Database backups, for about 7 days.',
                       'Crash reports already sent to Firebase (Google), which carry your account ID. Firebase keeps them for 90 days.',
+                      'Reports other people made about you or your recipes, with your account ID and the name you had then.',
                       "A one-way fingerprint of your sign-in ID, with no email or name, so that an old sign-in can't bring your account back. We keep it.",
                       "Copies held by Auth0, OpenAI and Anthropic under their own terms. Deleting your account here doesn't delete them.",
                     ]),

@@ -1,7 +1,7 @@
 """Add deleted_identities — tombstones left by self-service account deletion.
 
 Revision ID: deletedids01
-Revises: aiconsent01
+Revises: userblocks01
 Create Date: 2026-12-11
 
 Workstream account-deletion (plan 78df0d), phase 1 (adl101); PRD FR-3.
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "deletedids01"
-down_revision: str | None = "aiconsent01"
+down_revision: str | None = "userblocks01"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

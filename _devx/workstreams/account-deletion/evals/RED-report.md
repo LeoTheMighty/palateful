@@ -1,9 +1,9 @@
 ---
 gate: WAIVED
-status_reason: 'E-1, E-2, E-3, E-4, E-6 waived by claude-session-01Dd56uA (authoring session, not Leo): Re-stamp after a design/plan text correction: migration deletedids01 re-parented onto aiconsent01 (aicns1 merged a sibling head). Evals unchanged since the D-8 stamp. E-6 was revised for D-8 and observed failing 7 on the unchanged screen at b99a4b35 before going green; E-1/E-2/E-3/E-4 observed RED before implementation (RED commit) and green since. — remaining expectations clear (4 run(s), 5 deferred).'
+status_reason: 'E-1, E-2, E-3, E-4, E-6 waived by claude-session-01Dd56uA (authoring session, not Leo): Re-stamp after a design/plan text correction: deletedids01 re-parented onto userblocks01 (ugcrb1 #154 merged; chain devrequests01 -> aiconsent01 -> userblocks01 -> deletedids01). Evals unchanged since the D-8 stamp apart from one added copy assertion outside E-6. E-6 observed failing 7 on the pre-D-8 screen at b99a4b35; E-1..E-4 observed RED before implementation (RED commit) and green since (api 3057 passed with greenlet coverage). — remaining expectations clear (4 run(s), 5 deferred).'
 reviewer: 'devx gate evals'
 updated: 2026-12-11
-waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, not Leo)', reason: 'Re-stamp after a design/plan text correction: migration deletedids01 re-parented onto aiconsent01 (aicns1 merged a sibling head). Evals unchanged since the D-8 stamp. E-6 was revised for D-8 and observed failing 7 on the unchanged screen at b99a4b35 before going green; E-1/E-2/E-3/E-4 observed RED before implementation (RED commit) and green since.' }
+waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, not Leo)', reason: 'Re-stamp after a design/plan text correction: deletedids01 re-parented onto userblocks01 (ugcrb1 #154 merged; chain devrequests01 -> aiconsent01 -> userblocks01 -> deletedids01). Evals unchanged since the D-8 stamp apart from one added copy assertion outside E-6. E-6 observed failing 7 on the pre-D-8 screen at b99a4b35; E-1..E-4 observed RED before implementation (RED commit) and green since (api 3057 passed with greenlet coverage).' }
 ---
 
 # RED report — _devx/workstreams/account-deletion — 2026-12-11
@@ -22,9 +22,9 @@ waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, n
   asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
   collected 6 items
   tests/test_account_erasure.py [32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                     [100%][0m
-  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-je7i1zjl/junit.xml -
-  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-je7i1zjl/report.html -
-  [32m============================== [32m[1m6 passed[0m[32m in 1.24s[0m[32m ===============================[0m
+  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-0mreawg1/junit.xml -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-0mreawg1/report.html -
+  [32m============================== [32m[1m6 passed[0m[32m in 1.25s[0m[32m ===============================[0m
   api-pytest-targeted: DATABASE_URL unset — using CI's value (postgresql://postgres:postgres@localhost:5432/test)
   api-pytest-targeted: GREEN — 6 passed, 0 failed, 0 errors, 0 skipped (pytest exit 0)
   ```
@@ -57,9 +57,9 @@ waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, n
     /Users/leonidbelyi/personal/palateful-worktree-feat-account-deletion/libraries/agent/agent/config.py:6: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
       class AgentSettings(BaseSettings):
   -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-h3gjq7nu/junit.xml -
-  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-h3gjq7nu/report.html -
-  [33m======================= [32m16 passed[0m, [33m[1m13 warnings[0m[33m in 7.28s[0m[33m ========================[0m
+  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-wbud7gaz/junit.xml -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-wbud7gaz/report.html -
+  [33m======================= [32m16 passed[0m, [33m[1m13 warnings[0m[33m in 7.24s[0m[33m ========================[0m
   api-pytest-targeted: DATABASE_URL unset — using CI's value (postgresql://postgres:postgres@localhost:5432/test)
   api-pytest-targeted: GREEN — 16 passed, 0 failed, 0 errors, 0 skipped (pytest exit 0)
   ```
@@ -77,9 +77,9 @@ waiver: { active: true, approver: 'claude-session-01Dd56uA (authoring session, n
     /Users/leonidbelyi/personal/palateful-worktree-feat-account-deletion/services/api/tests/../src/config.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
       class Settings(BaseSettings):
   -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-ucbgezui/junit.xml -
-  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-ucbgezui/report.html -
-  [33m======================== [32m14 passed[0m, [33m[1m1 warning[0m[33m in 2.46s[0m[33m =========================[0m
+  - generated xml file: /var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-4vcnt3bw/junit.xml -
+  - Generated html report: file:///var/folders/y_/sc23spkj46318zzjqj4fw0gc0000gn/T/api-pytest-targeted-4vcnt3bw/report.html -
+  [33m======================== [32m14 passed[0m, [33m[1m1 warning[0m[33m in 2.24s[0m[33m =========================[0m
   api-pytest-targeted: DATABASE_URL unset — using CI's value (postgresql://postgres:postgres@localhost:5432/test)
   api-pytest-targeted: GREEN — 14 passed, 0 failed, 0 errors, 0 skipped (pytest exit 0)
   ```
