@@ -225,8 +225,18 @@ class AsyncDatabase:
         desc: str | list | None = None,
         asc: str | list | None = None,
         include_archived: bool | None = False,
+        *,
+        before_create=None,
         **kwargs,
     ):
+        """Find the first matching row, or create it under an advisory lock.
+
+        `before_create` — an optional async callable awaited inside the lock
+        after the lookup missed and before the insert. Raising from it aborts
+        the create. The account-deletion guard uses it: running after the
+        lookup is what lets it see a deletion that the lookup saw
+        (`services/api/src/account_deletion/guard.py`).
+        """
         if defaults is None:
             defaults = {}
 
@@ -244,6 +254,8 @@ class AsyncDatabase:
             ).first()
             if existing:
                 return existing
+            if before_create is not None:
+                await before_create()
             instance = model_class(**defaults, **kwargs)
             return await self.create(instance)
 

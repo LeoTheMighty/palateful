@@ -156,6 +156,10 @@ async def _authenticate(authorization: str | None) -> tuple[User, Database]:
         claims = await verifier.verify_token(token)
 
         auth0_id = claims["sub"]
+        # account-deletion FR-3: never re-provision a deleted identity; the
+        # guard must run after the lookup (account_deletion/guard.py).
+        from account_deletion.guard import refuse_if_deleted
+
         user = database.find_or_create_by(
             User,
             auth0_id=auth0_id,
@@ -165,6 +169,7 @@ async def _authenticate(authorization: str | None) -> tuple[User, Database]:
                 "picture": claims.get("picture"),
                 "email_verified": claims.get("email_verified", False),
             },
+            before_create=lambda: refuse_if_deleted(database.db, claims),
         )
         return user, database
     except Exception:

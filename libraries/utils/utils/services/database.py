@@ -173,9 +173,16 @@ class Database:
         desc: str | list | None = None,
         asc: str | list | None = None,
         include_archived: bool | None = False,
+        *,
+        before_create=None,
         **kwargs
     ):
-        """Find a record in the database based on params or create it if it does not exist."""
+        """Find a record in the database based on params or create it if it does not exist.
+
+        `before_create` — an optional callable run inside the lock after the
+        lookup missed and before the insert; raising from it aborts the
+        create (the account-deletion guard, see the async twin).
+        """
         if defaults is None:
             defaults = {}
 
@@ -193,6 +200,8 @@ class Database:
             if instance:
                 return instance
 
+            if before_create is not None:
+                before_create()
             instance = model_class(**defaults, **kwargs)
             return self.create(instance)
 

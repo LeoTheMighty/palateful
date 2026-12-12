@@ -71,6 +71,11 @@ Conventions: `[ ]` ready · `[/]` in-progress · `[-]` blocked · `[x]` done. St
 
 - [ ] `debug/debug-ttlflk1-2026-12-11T14:40-provider-ttl-test-wall-clock-flake.md` — `provider_ttl_test.dart` "timer fires revalidate on every maxAge interval" flakes under load: real 20 ms timer + wall-clock 80 ms wait got 1 tick instead of ≥3 during a full suite run (2026-12-11, ipadf1 worktree); green on isolated re-run. Status: ready. From: ipadf1 phase 5.
 
+## Found during account-deletion (2026-12-11)
+
+- [ ] `debug/debug-dlshared1-2026-12-11T15:30-delete-user-script-shared-spaces.md` — `delete_user.py` cascades shared shopping lists away (`owner_id ON DELETE CASCADE`), fails or cascades on shared calendars (`meal_events.calendar_id RESTRICT`), and leaves solo recipe books ownerless with every recipe in them. Fix: call the self-service erasure. Status: ready. From: account-deletion design research. Leo's ops tool — needs his review.
+- [ ] `debug/debug-syncprov1-2026-12-11T15:31-sync-get-current-user-cannot-provision.md` — the sync `get_current_user` raises `InvalidRequestError` after creating a first-time user (`Database.create` commits inside `begin_nested()`). Small reach (fail-open latency ingest, admins). Status: ready. From: account-deletion RED run, E-1 sync path.
+
 ## Found during iospm1 (2026-12-11)
 
 - [ ] `debug/debug-shgen1-2026-12-11T15:10-share-extension-generator-drift.md` — `app/ios/scripts/add_share_extension.rb` re-run writes `IPHONEOS_DEPLOYMENT_TARGET = 14.0` for PalatefulShare (pbxproj and Podfile floor are 15.0 since iosdt1) and omits `FailureNotifier.swift` from `SOURCE_FILES`; proven on a scratch copy. Status: ready. From: iospm1 phase 4 (noticed, not fixed — pbxproj-owning PR kept to scope).

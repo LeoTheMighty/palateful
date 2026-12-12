@@ -13,6 +13,7 @@ from api.v1.user import (
     CheckUsername,
     CompleteOnboarding,
     CreateUserFeedback,
+    DeleteAccount,
     ExportRecipes,
     GetMe,
     GetNotificationPreferences,
@@ -32,7 +33,7 @@ from dependencies import (
     get_async_database,
     get_current_user_async,
 )
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query
 from schemas.user import OnboardingRequest
 from utils.models.user import User
 from utils.services.async_database import AsyncDatabase
@@ -90,6 +91,22 @@ async def complete_onboarding(
 ):
     """Complete user onboarding with name and start method."""
     return await CompleteOnboarding.call(params, user=user, database=database)
+
+
+@user_router.delete("/me")
+async def delete_me(
+    params: DeleteAccount.Params,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(get_current_user_async),
+    database: AsyncDatabase = Depends(get_async_database),
+):
+    """Delete the caller's account, Auth0 identity and data (self-service).
+
+    Body `{"confirmation": "DELETE"}`. See `api/v1/user/delete_account.py`.
+    """
+    return await DeleteAccount.call(
+        params, user=user, database=database, background_tasks=background_tasks
+    )
 
 
 @user_router.put("/me/ai-consent")
