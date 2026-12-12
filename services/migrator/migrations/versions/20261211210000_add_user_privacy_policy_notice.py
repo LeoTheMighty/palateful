@@ -1,7 +1,7 @@
 """Add privacy-policy notice columns to users (pvnote1, policy §9).
 
 Revision ID: pvnotice01
-Revises: aiconsent01
+Revises: userblocks01
 Create Date: 2026-12-11
 
 Two nullable columns, no backfill. Every existing row starts NULL, which the
@@ -27,7 +27,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "pvnotice01"
-down_revision: str | None = "aiconsent01"
+down_revision: str | None = "userblocks01"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

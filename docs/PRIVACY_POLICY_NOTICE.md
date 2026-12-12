@@ -10,7 +10,7 @@ v1.1 is its first use: people on v1.0 who update the app see it once.
 ## Where "told" is recorded — decided
 
 **Server-side, on the user.** Two nullable columns on `users`
-(migration `pvnotice01`, `services/migrator/migrations/versions/20261211210000_add_user_privacy_policy_notice.py`):
+(migration `pvnotice01` ← `userblocks01`, `services/migrator/migrations/versions/20261211210000_add_user_privacy_policy_notice.py`):
 
 | Column | Meaning |
 |---|---|
