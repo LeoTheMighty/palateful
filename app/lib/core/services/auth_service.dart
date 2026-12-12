@@ -4,6 +4,7 @@ import 'package:auth0_flutter/auth0_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../ai_consent/ai_consent.dart';
+import '../privacy_policy/privacy_policy.dart';
 import '../config/auth0_urls.dart';
 import '../config/environment.dart';
 import 'auth_failure_mode.dart';
@@ -25,6 +26,9 @@ class AuthService extends ChangeNotifier {
   // aicns2: the server's `ai_consent` block from the last `/v1/users/me`.
   // Null until that read happens (or on a server that predates aicns1).
   AiConsentState? _aiConsent;
+  // pvnote1: the server's `privacy_policy` block from the last `/v1/users/me`.
+  // Null until that read happens (or on a server that predates pvnote1).
+  PrivacyPolicyState? _privacyPolicy;
   String? _defaultRecipeBookId;
   String? _previousRecipeBookId;
   String? _defaultShoppingListId;
@@ -209,6 +213,28 @@ class AuthService extends ChangeNotifier {
   /// and dismisses the launch prompt.
   void updateAiConsentState(AiConsentState? state) {
     _aiConsent = state;
+    notifyListeners();
+  }
+
+  /// The privacy-policy notice record as last read from `/v1/users/me`
+  /// (pvnote1). Server-driven; the app keeps no "have we told them?" state
+  /// of its own.
+  PrivacyPolicyState? get privacyPolicy => _privacyPolicy;
+
+  /// Whether the one-time "We updated our Privacy Policy" notice is due:
+  /// the server says this user has not been told about the version this
+  /// build describes, and the AI-consent prompt is not due (consent goes
+  /// first). False while unknown.
+  bool get privacyPolicyNoticeDue => shouldShowPrivacyPolicyNotice(
+        state: _privacyPolicy,
+        aiConsentNeedsPrompt: aiConsentNeedsPrompt,
+      );
+
+  /// Replace the privacy-policy record (from `/me`, or the notice
+  /// endpoint's response). The notice host listens: a flip of
+  /// `needsNotice` is what shows and hides the banner.
+  void updatePrivacyPolicyState(PrivacyPolicyState? state) {
+    _privacyPolicy = state;
     notifyListeners();
   }
 
@@ -507,6 +533,7 @@ class AuthService extends ChangeNotifier {
     _hasCompletedOnboarding = false;
     _isAdmin = false;
     _aiConsent = null;
+    _privacyPolicy = null;
     _defaultRecipeBookId = null;
     _previousRecipeBookId = null;
     _defaultShoppingListId = null;

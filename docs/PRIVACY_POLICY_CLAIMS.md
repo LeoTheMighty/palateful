@@ -28,6 +28,7 @@ merge order). Line numbers are at these commits:
 | `C2` | `feat/dev-aicns2`, PR #155 — **merged, `e8ae8b37`** | `6c65c81a` |
 | `UG` | `feat/dev-ugcrb1`, PR #154 | `30cdc4d4` |
 | `SW` | `feat/dev-stweb1`, PR #147 | `0056514c` |
+| `PN` | `feat/dev-pvnote1` (pvnote1), based on `feat/dev-pvpol1` | see the PR; line numbers at its head |
 
 Kinds: **code** (read at the line) · **infra** (Terraform; configured in code,
 not checked against the live AWS account — this story runs nothing against
@@ -170,7 +171,7 @@ brackets.
 | # | Claim | Code path | Kind |
 |---|---|---|---|
 | 9.1 | Effective date, version and the "what changed" box show the current version | the page itself | code |
-| 9.2 | A material change is announced in the app the next time you open it, with a link here | **`pvnote1`** (filed; not built). Leo chose in-app over email 2026-12-11 — Palateful cannot send email (2.14) | **promise** — merge precondition: v1.1 goes live with the release that ships pvnote1 |
+| 9.2 | A material change is announced in the app the next time you open it, with a link here | PN `app/lib/features/privacy_policy/privacy_policy_notice.dart` (the notice, mounted in `shared/widgets/scaffold_with_bottom_nav.dart`); PN `app/lib/core/privacy_policy/privacy_policy.dart:19` (`kPrivacyPolicyVersion`, the show-now rule); PN `libraries/utils/utils/models/user.py` (`PRIVACY_POLICY_VERSION`, `privacy_policy_needs_notice`, the per-user record); PN `services/api/src/api/v1/user/acknowledge_privacy_policy.py`; `tools/privacy-policy-version-check.py` keeps the page's version and the app's one value. `docs/PRIVACY_POLICY_NOTICE.md`. Leo chose in-app over email 2026-12-11 — Palateful cannot send email (2.14) | code (PN) — merge precondition stands: v1.1 goes live with the release that ships pvnote1 |
 
 ## 10. Free forever — carried verbatim (promise). `tools/copy-grep-allowlist.txt` pins its lines.
 

@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from api.v1._ai_consent import AiConsentState, ai_consent_state
+from api.v1._privacy_policy import PrivacyPolicyState, privacy_policy_state
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from utils.api.endpoint import AsyncEndpoint, success
@@ -44,6 +45,7 @@ class GetMe(AsyncEndpoint):
                 username_changed_at=user.username_changed_at,
                 pending_invitation_count=pending_count,
                 ai_consent=ai_consent_state(user),
+                privacy_policy=privacy_policy_state(user),
             )
         )
 
@@ -64,3 +66,5 @@ class GetMe(AsyncEndpoint):
         pending_invitation_count: int = 0
         # aicns1: drives the consent screen and the Settings toggle.
         ai_consent: AiConsentState
+        # pvnote1: drives the one-time "We updated our Privacy Policy" notice.
+        privacy_policy: PrivacyPolicyState

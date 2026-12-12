@@ -11,6 +11,7 @@ import 'package:get_it/get_it.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:palateful/core/ai_consent/ai_consent.dart';
+import 'package:palateful/core/privacy_policy/privacy_policy.dart';
 import 'package:palateful/core/services/api_client.dart';
 import 'package:palateful/core/services/auth_service.dart';
 import 'package:palateful/features/ai_consent/ai_consent_screen.dart';
@@ -82,6 +83,37 @@ Map<String, dynamic> aiConsentJson({
 AiConsentState aiState(String status, {String? version}) =>
     AiConsentState.fromJson(aiConsentJson(status: status, version: version));
 
+/// The `privacy_policy` block of `/v1/users/me`, computed the way the server
+/// does (`privacy_policy_needs_notice`): never told, or told about an older
+/// version, is due a notice.
+Map<String, dynamic> privacyPolicyJson({
+  required String? notified,
+  String current = kPrivacyPolicyVersion,
+}) {
+  List<int>? key(String? v) {
+    if (v == null) return null;
+    final parts = v.split('.');
+    if (parts.any((p) => p.isEmpty || int.tryParse(p) == null)) return null;
+    return parts.map(int.parse).toList();
+  }
+
+  bool older(List<int> a, List<int> b) {
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      if (a[i] != b[i]) return a[i] < b[i];
+    }
+    return a.length < b.length;
+  }
+
+  final notifiedKey = key(notified);
+  final needsNotice = notifiedKey == null || older(notifiedKey, key(current)!);
+  return {
+    'current_version': current,
+    'notified_version': notified,
+    'notified_at': notified == null ? null : '2026-12-11T20:00:00Z',
+    'needs_notice': needsNotice,
+  };
+}
+
 final AiConsentState declinedState = aiState('declined');
 final AiConsentState grantedState =
     aiState('granted', version: kAiConsentDisclosureVersion);
@@ -124,6 +156,20 @@ class FakeConsentServer {
   /// "lost write" the exactly-once test uses as its negative control.
   bool persist = true;
 
+  /// pvnote1: the policy version the server has recorded this user as told
+  /// about (null = never, as for every pre-pvnote1 account), and the version
+  /// it calls current. Defaults to "told", like a new account.
+  String? privacyNotifiedVersion = kPrivacyPolicyVersion;
+  String privacyCurrentVersion = kPrivacyPolicyVersion;
+
+  /// When false, the notice PUT is acknowledged but not kept (negative
+  /// control for the once-only notice).
+  bool privacyPersist = true;
+
+  /// When false, `/me` carries no `privacy_policy` block, as a server that
+  /// predates pvnote1 would send.
+  bool servesPrivacyPolicy = true;
+
   Map<String, dynamic> me() => {
         'id': 'user-1',
         'name': 'Test User',
@@ -131,7 +177,29 @@ class FakeConsentServer {
         'has_completed_onboarding': true,
         'is_admin': false,
         'ai_consent': aiConsentJson(status: status, version: version),
+        if (servesPrivacyPolicy)
+          'privacy_policy': privacyPolicyJson(
+            notified: privacyNotifiedVersion,
+            current: privacyCurrentVersion,
+          ),
       };
+
+  /// `PUT /v1/users/me/privacy-policy-notice`, with the server's rules: the
+  /// version must be the current one (409 otherwise), a repeat is a no-op.
+  Map<String, dynamic> acknowledgePrivacyPolicy(String version) {
+    if (version != privacyCurrentVersion) {
+      throw apiFailure(
+        409,
+        errorCode: kPrivacyPolicyVersionMismatchCode,
+        message: 'This app describes a different version of the privacy '
+            'policy than the current one.',
+        data: {'current_version': privacyCurrentVersion},
+        retryable: false,
+      );
+    }
+    if (privacyPersist) privacyNotifiedVersion = version;
+    return privacyPolicyJson(notified: version, current: privacyCurrentVersion);
+  }
 
   Map<String, dynamic> setConsent({
     required bool granted,
@@ -171,6 +239,7 @@ class RecordingApiClient extends ApiClient {
     FakeConsentServer? server,
     this.setConsentError,
     this.setConsentDelay,
+    this.acknowledgePrivacyError,
     this.recipeBooks = const [
       {'id': 'book-1', 'name': 'Dinners', 'is_owner': true, 'role': 'owner'},
     ],
@@ -184,6 +253,9 @@ class RecordingApiClient extends ApiClient {
   final FakeConsentServer server;
   final Object? setConsentError;
   final Duration? setConsentDelay;
+
+  /// When set, the privacy-notice PUT throws this instead of answering.
+  final Object? acknowledgePrivacyError;
   final List<Map<String, dynamic>> recipeBooks;
   final Object? startImportError;
   final Map<String, dynamic> startImportResponse;
@@ -192,6 +264,9 @@ class RecordingApiClient extends ApiClient {
   final List<Map<String, dynamic>> searchHits;
 
   final List<Map<String, dynamic>> consentCalls = [];
+
+  /// Every `acknowledgePrivacyPolicy` call's `version` (pvnote1).
+  final List<String> privacyNoticeCalls = [];
   int getMeCalls = 0;
   int startImportCalls = 0;
   int searchCalls = 0;
@@ -219,6 +294,14 @@ class RecordingApiClient extends ApiClient {
     return fakeResponse(
       server.setConsent(granted: granted, disclosureVersion: disclosureVersion),
     );
+  }
+
+  @override
+  Future<Response> acknowledgePrivacyPolicy({required String version}) async {
+    privacyNoticeCalls.add(version);
+    final err = acknowledgePrivacyError;
+    if (err != null) throw err;
+    return fakeResponse(server.acknowledgePrivacyPolicy(version));
   }
 
   @override

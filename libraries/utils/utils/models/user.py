@@ -1,7 +1,7 @@
 """User model."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, String
@@ -61,6 +61,61 @@ def ai_consent_needs_prompt(user: Any) -> bool:
     if status is None:
         return True
     return status == AI_CONSENT_GRANTED and not has_ai_consent(user)
+
+
+# ---------------------------------------------------------------------------
+# Privacy-policy notice (pvnote1, policy §9)
+# ---------------------------------------------------------------------------
+#
+# Policy §9 promises that a material change is announced in the app the next
+# time it is opened, with a link to the page. The record of that notice lives
+# here, on the user, so it holds across devices and reinstalls and is evidence
+# that notice was given. See docs/PRIVACY_POLICY_NOTICE.md.
+#
+# PRIVACY_POLICY_VERSION is the `Version X.Y` on app/web/privacy.html. The app
+# carries the same value (`kPrivacyPolicyVersion`) together with the "what
+# changed" copy for it, and tools/privacy-policy-version-check.py fails CI when
+# the three disagree. Bump all three in the PR that changes the policy
+# materially; a bump is what makes every existing user due for one notice.
+PRIVACY_POLICY_VERSION = "1.1"
+
+
+def privacy_policy_version_key(version: Any) -> tuple[int, ...] | None:
+    """`"1.1"` -> `(1, 1)`, so versions compare numerically ("1.10" > "1.9").
+
+    None for anything that is not dotted non-negative integers, including a
+    non-string: a corrupt record must read as "never told", never as "told".
+    """
+    if not isinstance(version, str):
+        return None
+    parts = version.strip().split(".")
+    if not all(part.isdigit() for part in parts):
+        return None
+    return tuple(int(part) for part in parts)
+
+
+_PRIVACY_POLICY_CURRENT_KEY = privacy_policy_version_key(PRIVACY_POLICY_VERSION)
+
+
+def privacy_policy_needs_notice(user: Any) -> bool:
+    """Whether the app should tell this user the policy changed.
+
+    True when the user was never recorded as told (NULL: every account that
+    predates the column, and nothing else — new rows are stamped at creation)
+    or was told about an older version. A record of the current or a newer
+    version (a rollback) is not re-notified. Reads with `getattr` so it works on
+    detached rows and on the API test suite's duck-typed users.
+    """
+    notified = privacy_policy_version_key(
+        getattr(user, "privacy_policy_version_notified", None)
+    )
+    if notified is None:
+        return True
+    return notified < _PRIVACY_POLICY_CURRENT_KEY
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
 
 
 if TYPE_CHECKING:
@@ -181,6 +236,21 @@ class User(Base):
     # When the current status was decided (the grant time, while granted).
     ai_consent_decided_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+
+    # Privacy-policy notice (pvnote1). The policy version this user was last
+    # told about, and when. NULL = never told: every row that predates the
+    # column, which the app tells once. New rows are stamped with the current
+    # version at creation by the Python-side defaults here — every creation
+    # path (`find_or_create_by` on first login, the E2E and MCP users) builds
+    # `User(...)` and inserts it — so a new account never sees the notice.
+    # Every later change also writes a `service="audit"`,
+    # `error_type="PrivacyPolicyNotice"` error_logs row, which is the history.
+    privacy_policy_version_notified: Mapped[str | None] = mapped_column(
+        String, nullable=True, default=PRIVACY_POLICY_VERSION
+    )
+    privacy_policy_notified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=_utcnow
     )
 
     # Relationships

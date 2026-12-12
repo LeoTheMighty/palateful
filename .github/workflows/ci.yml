@@ -226,6 +226,20 @@ jobs:
       - name: Served web pages are real, reachable and signed off (stweb1)
         run: python3 tools/web-pages-check.py static
 
+      # pvnote1 — unconditional for the same reason: nx maps neither tools/
+      # nor app/web/. The privacy-policy version lives in three files (the
+      # page, the app's kPrivacyPolicyVersion, the server's
+      # PRIVACY_POLICY_VERSION); the in-app §9 notice describes one of them
+      # and the server stamps new accounts with another, so drift means either
+      # nobody is told or the notice describes a page that is not live. The
+      # self-test runs first and drives the check into every verdict against
+      # scratch copies — a green run below is one that could have been red.
+      - name: Privacy-policy version check self-test (pvnote1)
+        run: python3 tools/privacy-policy-version-check.py --self-test
+
+      - name: Privacy-policy version is one value in page, app and server (pvnote1)
+        run: python3 tools/privacy-policy-version-check.py
+
   test:
     runs-on: ubuntu-latest
     # Ceiling, not a target: observed max 29m38s — max is the 4-commit accumulated range of 2026-09-24, not a single-PR run.

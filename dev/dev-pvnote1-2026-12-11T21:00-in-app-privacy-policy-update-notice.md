@@ -4,8 +4,8 @@ type: dev
 created: 2026-12-11T21:00:00-07:00
 title: The app tells people when the privacy policy changes materially
 from: dev/dev-pvpol1-2026-12-11T13:00-privacy-policy-v1-1.md
-status: ready
-owner: null
+status: in-progress
+owner: claude-session-01Dd56u9ThUR7CERxkFhTcJ6
 branch: feat/dev-pvnote1
 ---
 
@@ -22,27 +22,27 @@ v1.0 who update the app see it once.
 
 ## Acceptance criteria
 
-- [ ] One policy version the app knows about (for example
+- [x] One policy version the app knows about (for example
       `kPrivacyPolicyVersion = '1.1'`), and a CI check that it equals the
       `Version X.Y` on `app/web/privacy.html`. A check that cannot fail is
       not one: ship its negative control.
-- [ ] A signed-in user who has not yet been told about the current version
+- [x] A signed-in user who has not yet been told about the current version
       sees, once, a non-blocking notice: "We updated our Privacy Policy",
       the "What changed in X.Y" points in one or two lines, and a link that
       opens `https://palateful.app/privacy`. Dismissing it, or opening the
       link, records that they were told.
-- [ ] Where "told" is recorded is decided and written down. Recommended:
+- [x] Where "told" is recorded is decided and written down. Recommended:
       server-side on the user (e.g. `privacy_policy_version_notified`), so
       it holds across devices and is evidence of notice; a device-only flag
       is the fallback. A brand-new account is recorded as told about the
       current version at creation, without the notice.
-- [ ] It does not stack with the AI-consent prompt (aicns2,
+- [x] It does not stack with the AI-consent prompt (aicns2,
       `resolveAuthRedirect`): if both are due, consent goes first and the
       notice shows after it.
-- [ ] Widget tests: shown once per version; not shown to a new account;
+- [x] Widget tests: shown once per version; not shown to a new account;
       shown again after a version bump; the link target. If server-side, API
       tests at the 100% coverage pin.
-- [ ] `docs/PRIVACY_POLICY_CLAIMS.md` row for §9 moves from **promise** to
+- [x] `docs/PRIVACY_POLICY_CLAIMS.md` row for §9 moves from **promise** to
       **code**, citing this.
 
 ## Technical notes
@@ -57,3 +57,7 @@ v1.0 who update the app see it once.
 ## Status log
 
 - 2026-12-11T21:00 — filed by pvpol1 from Leo's §9 decision ("In-app notice", AskUserQuestion 2026-12-11).
+- 2026-12-11T22:05 — phase 1: claimed in-branch (feat/dev-pvnote1, based on feat/dev-pvpol1 for privacy.html v1.1); the claim rides in the PR, not on main (orchestrator: no push to main). Alembic head on origin/main at claim: aiconsent01; userblocks01 (#154) and deletedids01 (#152) both open and both pointing at it.
+- 2026-12-11T22:15 — phase 2: spec ACs direct (v2 native); 6 ACs; workstream=none; red-artifacts=none. Design decided: "told" is recorded server-side on the user (`privacy_policy_version_notified`, `privacy_policy_notified_at`; migration `pvnotice01`), new accounts stamped at creation by the model's column defaults, existing rows NULL → told once; the notice is a banner in the bottom-nav shell, not a redirect; consent-first comes from aicns2's redirect plus the pure rule. Written down in docs/PRIVACY_POLICY_NOTICE.md.
+- 2026-12-11T23:40 — phase 3: implemented. Server: `PRIVACY_POLICY_VERSION`, `privacy_policy_needs_notice`, two columns + defaults (utils/models/user.py), ErrorCode 322, `/me.privacy_policy`, `PUT /v1/users/me/privacy-policy-notice` (409 on another version, audit row, idempotent), migration pvnotice01 ← aiconsent01. App: core/privacy_policy (version, copy, state, pure rule), `PrivacyPolicyNoticeHost` mounted in both shell layouts, AuthService/ApiClient/main.dart wiring (3 lines in main). CI: tools/privacy-policy-version-check.py + --self-test (8 cases incl. the disagreeing fixture, output printed) wired into the lint job. Docs: PRIVACY_POLICY_NOTICE.md; CLAIMS 9.2 promise → code (PN). Tests: 12 once/stacking/negative-control widget tests, 4 real-router shell tests (both layouts), 12 core tests, 10 API tests, 11 utils tests.
+- 2026-12-12T00:20 — phase 4: single-pass adversarial review of the full diff (28 files); 6 findings (0 HIGH, 3 MED, 3 LOW); ALL fixed in-place — MED: a throwing `launchUrl` in "Read the policy" escaped the button callback and skipped the record (now reported and the PUT still runs; test added); MED: `ScaffoldWithBottomNav` widget tests boot the shell with no `AuthService` registered and the host threw a red error box (first full-suite run: 2 red in `test/widget_test.dart`) — host now tolerates a missing `AuthService` and shows only its child; MED: the banner rode on top of the keyboard on the Search tab — hidden while `View.of(context).viewInsets.bottom > 0`, via a `WidgetsBindingObserver` because the Scaffold strips the inset from its body's MediaQuery (test added); LOW: the show rule lived twice (AuthService getter + host) — host now reads `AuthService.privacyPolicyNoticeDue`; LOW: the link target was asserted only through the fake — pinned to `https://palateful.app/privacy`; LOW: CLAIMS cite line number. Mutation checks (restored from the index): static "device flag" in the host → 6 widget tests red incl. the negative control; consent check dropped from the pure rule → the core "consent goes first" test red (the once-test stays green because the router layer still holds — each layer is asserted alone). Server mutation (scratch copy of the package on PYTHONPATH, tree untouched): the older-version branch dropped from `privacy_policy_needs_notice` → 1 utils test and 1 API test red. Re-review of the changed hunks clean. `flutter analyze` 165 findings before and after, none in a touched file; `no-silent-catch-check` exit 0.

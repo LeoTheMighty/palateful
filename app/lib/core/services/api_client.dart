@@ -236,6 +236,15 @@ class ApiClient {
         'disclosure_version': disclosureVersion,
       });
 
+  /// pvnote1: record that the user was shown the privacy-policy update
+  /// notice (dismissed it, or opened the policy from it). `version` is the
+  /// policy this build describes ([kPrivacyPolicyVersion]); the server
+  /// refuses any other with 409 `PRIVACY_POLICY_VERSION_MISMATCH`.
+  Future<Response> acknowledgePrivacyPolicy({required String version}) =>
+      _dio.put('/v1/users/me/privacy-policy-notice', data: {
+        'version': version,
+      });
+
   // Activity endpoints
   Future<Response> getActivities({int limit = 50, int offset = 0}) {
     return _dio.get('/v1/activities', queryParameters: {
