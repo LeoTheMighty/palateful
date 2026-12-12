@@ -23,7 +23,7 @@ merge order). Line numbers are at these commits:
 | Ref | Branch / PR | Commit |
 |---|---|---|
 | `main` | `main` | `113f250b` (branch point); `cd6d8787` re-checked for iospm1 |
-| `AD` | `feat/account-deletion`, PR #152 | `39665638` |
+| `AD` | `feat/account-deletion`, PR #152 | `e713da8a` (re-checked 2026-12-11 after adl104 `8e45e027` cut the app's link to `/delete-account`; `erasure.py`, `media.py`, `guard.py` unchanged since `39665638`) |
 | `C1` | `feat/dev-aicns1`, PR #153 — **on `main` since `e8ae8b37`** (#155 was stacked on it) | `51b7bf8f` |
 | `C2` | `feat/dev-aicns2`, PR #155 — **merged, `e8ae8b37`** | `6c65c81a` |
 | `UG` | `feat/dev-ugcrb1`, PR #154 | `30cdc4d4` |
@@ -59,7 +59,7 @@ pin, Leo 2026-12-11, `INTERVIEW.md`).
 | 2.4 | We store username, display name, onboarding, notification settings, AI answer | `user.py:43,47-52,88-110`; AI: C1 `user.py:23-60` | code |
 | 2.5 | Recipes, books, meal plans, calendars, pantry, lists, cooking history, favorites, timers in our DB; photos in file storage; both on AWS | `libraries/utils/utils/models/` (`recipe*.py`, `meal*.py`, `calendar*.py`, `pantry*.py`, `shopping_list*.py`, `cooking_log.py`, `user_favorite.py`, `active_timer.py`); photos `recipe-photos/{u}/…` `services/api/src/api/v1/recipe/get_photo_upload_url.py:70`; RDS `terraform/modules/rds/main.tf`; S3 `terraform/modules/s3/main.tf` | code / infra |
 | 2.6 | Import sources; our servers download a linked page | `libraries/utils/utils/tasks/import_tasks/parse_source_task.py:72`; fetch UA `libraries/utils/utils/services/recipe_extractors/__init__.py:246` | code |
-| 2.7 | Most uploads deleted automatically 30 days after upload | `/v1/imports/upload-url` (`app/lib/core/services/api_client.dart:733`, `services/api/src/api/v1/import_job/get_upload_url.py:107`) → imports bucket, `terraform/modules/s3/main.tf:189-230` (`expiration 30` in prod, noncurrent 1 day) | infra |
+| 2.7 | Most uploads deleted automatically after 30 days (S3 lifecycle runs asynchronously, so not "30 days after" to the hour) | `/v1/imports/upload-url` (`app/lib/core/services/api_client.dart:733`, `services/api/src/api/v1/import_job/get_upload_url.py:107`) → imports bucket, `terraform/modules/s3/main.tf:189-230` (`expiration 30` in prod, noncurrent 1 day) | infra |
 | 2.8 | Photos uploaded for text reading are read on our own servers, and they and the text are kept until account deletion | `/v1/parser/upload-url` (`api_client.dart:661`) → `uploads/{u}/…` in `parser_inputs` (`services/api/src/api/v1/parser/get_upload_url.py:28`); OCR results `results/{u}/` in `parser_outputs`; neither bucket has a prod lifecycle (`s3/main.tf:101-116` is dev-only); HunyuanOCR on AWS Batch (`services/parser`); photo items `watch_parser_job_task.py:161`, `extract_recipe_task.py:181-184`; purged at deletion AD `media.py:37-49` (but see 4.9) | code / infra |
 | 2.9 | Members see everything in a shared space and your display name | membership endpoints, e.g. `api/v1/recipe_book/add_recipe_book_member.py:76-80`, `shopping_list/list_members.py:64` | code |
 | 2.10 | Shared list / calendar members and meal-event participants see your email | `api/v1/shopping_list/list_members.py:64`, `shopping_list/update_member.py:95`, `calendar/list_calendar_members.py:50`, `meal_event/get_meal_event.py:99` | code |
@@ -79,9 +79,9 @@ pin, Leo 2026-12-11, `INTERVIEW.md`).
 | 2.24 | Crashlytics: device, OS, app version, error, screen, recent screens/events, failing request, account ID | `app/lib/main.dart:223` (`setUserIdentifier`); `error_reporter.dart:185-187,297-320,390,521-523` | code |
 | 2.25 | Firebase Performance: start time; full request URL incl. search text; outcome; timing (iPhone, Android) | `app/lib/core/services/firebase_http_metric_interceptor.dart:49` (`options.uri.toString()`); `main.dart:79-82` (not web); search uses query params `api_client.dart:491` | code |
 | 2.26 | Server logs include each request's address (search text) and sign-in token details, incl. the Auth0 id | `services/api/src/dependencies.py:145,363` (`logger.info(f"Claims: {claims}")`, every authenticated request); `LOGGING_LEVEL=INFO` `terraform/modules/ecs/main.tf:303`; uvicorn access log on by default (`services/api/Dockerfile:117`, no `--no-access-log`; no command override in the task definition), request line includes the query string | code / infra |
-| 2.27 | Samples, timings, error records deleted 30 days after recording | `tasks/observability_tasks/cleanup_latency_samples.py:34-69`; `tasks/admin_tasks/cleanup_error_logs.py` (all rows, incl. `service='audit'`); beat `services/celery.py:48-52,64-67`; beat runs in the worker `terraform/modules/ecs/main.tf:427` (`--beat`) | code / infra (beat not checked live) |
-| 2.28 | Server logs kept 30 days | `terraform/modules/ecs/main.tf:236-250` (api, worker: 30); batch `terraform/modules/batch/main.tf:302` (30 in prod); migrator 7 | infra |
-| 2.29 | Firebase keeps crash reports up to 90 days | Firebase Crashlytics retention | **3p** |
+| 2.27 | Samples, timings, error records deleted **about** 30 days after recording (a daily job deletes rows older than 30 days, so up to a day later) | `tasks/observability_tasks/cleanup_latency_samples.py:34-69`; `tasks/admin_tasks/cleanup_error_logs.py` (all rows, incl. `service='audit'`); beat `services/celery.py:48-52,64-67`; beat runs in the worker `terraform/modules/ecs/main.tf:427` (`--beat`) | code / infra (beat not checked live) |
+| 2.28 | Server logs kept **about** 30 days (CloudWatch deletes expired events up to ~72 h after retention ends) | `terraform/modules/ecs/main.tf:236-250` (api, worker: 30); batch `terraform/modules/batch/main.tf:302` (30 in prod); migrator 7 | infra |
+| 2.29 | Firebase keeps crash reports 90 days and then starts deleting them | [Privacy and Security in Firebase](https://firebase.google.com/support/privacy): Crashlytics keeps them "for 90 days before starting the process of removing it from live and backup systems" (read 2026-12-11). "Up to"/"within 90 days" overstated it: Firebase gives no deadline | **3p** |
 | 2.30 | The app downloads typefaces from Google Fonts; this page loads one | `app/lib/core/theme/app_theme.dart:24-36` (`GoogleFonts.*`, no `allowRuntimeFetching = false`); no bundled fonts in `app/pubspec.yaml`; page `<link href="https://fonts.googleapis.com/…">` | code |
 
 ## 3. Who we share data with
@@ -102,7 +102,7 @@ brackets.
 | 3.9 | Without consent: what is off, what keeps working (PDF as one recipe) | C1 `AI_CONSENT.md` "What declining does", rows 5/7/12 | code (C1) |
 | 3.10 | Withdrawal applies from the next unit of work; streaming reply finishes; sent data not recalled; past chats, vibes, indexes kept | C1 `AI_CONSENT.md` "Withdrawal" | code (C1) |
 | 3.11 | Shared books: consent is the actor's; a member's edits and assistant conversations can send recipes you wrote | C1 `AI_CONSENT.md` "Shared recipe books" | code (C1) |
-| 3.12 | Assistant conversations stored with your account until you delete them or the account | `models/chat.py:19-33`; `models/thread.py:25` (CASCADE); delete `app/lib/features/chat/chat_service.dart:134` | code |
+| 3.12 | Assistant conversations stored with your account until the account is deleted; deleting one in the app hides it and it stays stored | `models/chat.py:19-33`; `models/thread.py:25` (CASCADE on the account); in-app delete is soft: `api/v1/chat/delete_thread.py:25` sets `archived_at`, and nothing purges archived rows (**`debug-softdel1`**). v1.1's first draft said "until you delete them": no code path | code |
 | 3.13 | We store answer, version, time; changes logged, logs kept 30 days | C1 `user.py:23-29`; C1 `api/v1/user/set_ai_consent.py:34,67` (`AiConsentChange` → `error_logs`); purge 2.27 | code (C1) |
 | 3.14 | Providers handle data under their own terms; account deletion does not delete their copies | no provider deletion call anywhere; AD `design/agent.md:49` (out of scope) | code (negative) + **3p** |
 | 3.15 | Auth0 holds the sign-in identity; deleted when you delete your account | AD `account_deletion/auth0_management.py:71-82`; AD `api/v1/user/delete_account.py:63-83` | code (AD) |
@@ -118,15 +118,15 @@ brackets.
 
 | # | Claim | Code path | Kind |
 |---|---|---|---|
-| 4.1 | Account and content until deleted; shared additions stay | §7 rows | code (AD) |
-| 4.2 | Conversations until deleted | 3.12 | code |
-| 4.3 | Import uploads 30 days; text-reading photos and their text until account deletion | 2.7, 2.8 | infra |
-| 4.4 | Samples, timings, errors 30 days | 2.27 | code / infra |
-| 4.5 | Server logs 30 days | 2.28 | infra |
-| 4.6 | Crash reports ≤ 90 days | 2.29 | **3p** |
-| 4.7 | Database backups 7 days | `terraform/modules/rds/main.tf:163` (`backup_retention_period = 7`); no manual snapshots in Terraform; final snapshot only on instance destroy (`:165-166`) | infra |
+| 4.1 | Account and content until the account is deleted. Deleting a book deletes it and its recipes; recipes, notes, lists and items, calendars, meal plans, pantry items, timers and conversations are only marked deleted and stay until the account is deleted; shared additions stay | hard: `recipe_book/delete_recipe_book.py:64` (recipes `ondelete=CASCADE`, `models/recipe.py:60-61`). Soft (`archived_at`, no purge anywhere): `recipe/delete_recipe.py:51`, `recipe/delete_recipe_note.py`, `shopping_list/delete_shopping_list.py`, `shopping_list/delete_item.py`, `calendar/delete_calendar.py`, `meal_event/delete_meal_event.py`, `pantry/delete_ingredient.py`, `timer/delete_timer.py`, `chat/delete_thread.py` (**`debug-softdel1`**). Account deletion: §7 rows | code |
+| 4.2 | Conversations until the account is deleted, including ones deleted in the app | 3.12 | code |
+| 4.3 | Import uploads after 30 days; text-reading photos and their text until account deletion | 2.7, 2.8 | infra |
+| 4.4 | Samples, timings, errors about 30 days | 2.27 | code / infra |
+| 4.5 | Server logs about 30 days | 2.28 | infra |
+| 4.6 | Crash reports: Firebase keeps them 90 days, then starts deleting | 2.29 | **3p** |
+| 4.7 | Database backups about 7 days | `terraform/modules/rds/main.tf:163` (`backup_retention_period = 7`); no manual snapshots in Terraform; final snapshot only on instance destroy (`:165-166`) | infra |
 | 4.8 | Push tokens until logout on that device or account deletion | logout `app/lib/features/profile/profile_screen.dart:618` (`unregisterToken`), `push_tokens.py:67-101`; deletion: column on `users` row | code |
-| 4.9 | Earlier copies of deleted or replaced photos/OCR files kept 30 days, then deleted | versioned: `terraform/modules/s3/main.tf:25-30,75-80`; AD `account_deletion/media.py:52-64` (`delete_objects` without `VersionId` → delete markers, so earlier versions become noncurrent); expiry: **PR #160** (`fix/parser-noncurrent-expiry` @ `f23c190c`) adds `noncurrent_version_expiration { noncurrent_days = 30 }` to both buckets. **Not true until #160 is merged and applied** — today `main` has no prod lifecycle on either bucket (`:101-116` is dev-only). Leo's decision 2026-12-11 | infra (#160) — merge precondition |
+| 4.9 | Recipe photos and photos uploaded for text reading stay in storage when replaced or deleted (photo, recipe or book) in the app. At account deletion, the uploads and the photos of recipes deleted with it are removed and storage deletes its copies after 30 days. Photos of recipes in books deleted earlier, and files a failed removal left, stay with no set date | normal use deletes no S3 object: no `delete_object` in `services`/`libraries` on `main` outside AD; keys unique per upload (`recipe/get_photo_upload_url.py:70`, `services/recipe_image_promotion.py:60`). Account deletion: AD `account_deletion/media.py:37-49` (prefixes: `uploads/{u}/`, and `recipe-photos/{u}/{r}/` only for `erasure.deleted_recipe_ids`, AD `erasure.py:289-296`), `:52-64` (`delete_objects` without `VersionId` → delete markers), `:67-85` (a failure writes one audit row; no retry); background task AD `delete_account.py:86-90`. Versioned buckets `terraform/modules/s3/main.tf:25-30,75-80`; the 30-day expiry of delete-marked copies is **PR #160** (`noncurrent_version_expiration { noncurrent_days = 30 }` on both parser buckets). The "no set date" clause: **`debug-s3orph1`**. Leo's decision 2026-12-11 ("Add 30-day expiry") holds for what #160 covers; the clause covers what it cannot reach | code + infra (#160) — **merge precondition, held mechanically:** a `TODO(#160)` comment beside each 30-day sentence fails `tools/web-pages-check.py`; delete it once #160 is merged and applied |
 
 ## 5. Children — carried (promise). Not a description of code.
 
@@ -142,19 +142,19 @@ brackets.
 
 | # | Claim | Code path | Kind |
 |---|---|---|---|
-| 7.1 | Profile → Delete account (Profile tab, under Account, below Logout); type DELETE; immediate; no undo | AD `profile_screen.dart:870-899`; AD `delete_account_screen.dart:41,168-196`; tab `app/lib/shared/widgets/scaffold_with_bottom_nav.dart:117,173`; AD `routers/v1/user_router.py:92-93`; D-1 AD `decisions/2026-12-11-product-decisions.md` | code (AD) |
-| 7.2 | "Deletion isn't available" → nothing was deleted; see /delete-account | AD `delete_account.py:45-57` (503, before `erase_user`); AD `delete_account_screen.dart:13,80-82` | code (AD) |
+| 7.1 | Profile → Delete account (Profile tab, under Account, below Logout); type DELETE; immediate; no undo | AD `profile_screen.dart:887-911` (`Account` header, `Logout`, `Delete account`); AD `delete_account_screen.dart:28,216,237` (`DELETE`, the field, `Delete my account`); tab `app/lib/shared/widgets/scaffold_with_bottom_nav.dart:117,173`; AD `routers/v1/user_router.py:92-93`; D-1 AD `decisions/2026-12-11-product-decisions.md` | code (AD) |
+| 7.2 | If you cannot use the app, see /delete-account | the page exists (`app/web/delete-account.html`). **Removed:** "or it says deletion isn't available". AD adl104 (`8e45e027`) cut the app's link to this page, and the 503 it named cannot occur once the Auth0 M2M secret is provisioned (#152's merge precondition). The app does not link to `/delete-account` | code |
 | 7.3 | Deleted: account row (profile, username, settings, push tokens, AI answer) and Auth0 identity | AD `erasure.py:331`; 3.15 | code (AD) |
 | 7.4 | Deleted: every space only you use, and its contents | AD `erasure.py:122-259` (plan), `:316-319` (delete; children by CASCADE) | code (AD) |
 | 7.5 | Deleted: conversations, imports, favorites, friends, requests, sent invitations and invite links, blocks, sent feedback/reports, notifications | CASCADE FKs: `thread.py:25`, `import_job.py:64`, `user_favorite.py:25`, `meal_favorite.py:38`, `friendship.py:30,35`, `friend_request.py:23,29`, `invitation.py:25`, `invite_link.py:28`, `user_feedback.py:35`, `notification.py:44`, `user_activity.py:37`, `suggestion.py:41`, UG `user_block.py:37,42` | code |
-| 7.6 | Files of what was deleted (uploads, photos of deleted recipes, OCR results) deleted shortly after | AD `media.py:37-49` (prefixes), AD `delete_account.py:86` (background task after commit) | code (AD) |
-| 7.7 | Shared spaces stay; a member becomes owner; your recipes, notes, photos, items, edits, cooking history stay unlinked; meal plans pass to calendar owner | AD `erasure.py:122-259` (handover), `:321-327` (meal plans); recipes have no user FK; SET NULL: `recipe_note.py:28`, `recipe_version.py:36`, `shopping_list.py:110,184,199`, `shopping_list_event.py:46`, `activity.py:24`; `cooking_log.py` has no user FK | code |
+| 7.6 | Uploads, photos of recipes deleted with the account and their OCR text leave the app straight away; storage deletes its copies after 30 days, except failed removals and photos of recipes in books deleted earlier (no set date). Listed under "Kept for a while", not "Deleted straight away" | 4.9. Same fact as the screen's row "Your uploaded files and the photos of deleted recipes … no set date" (AD `_devx/workstreams/account-deletion/decisions/2026-12-11-screen-copy-claims.md`). The screen stays conservative because a shipped binary cannot know whether #160 was applied; this page deploys on merge and is held by `TODO(#160)` | code + infra (#160) — merge precondition |
+| 7.7 | Shared spaces stay; a member becomes owner; your recipes, notes, photos, items, edits, cooking history stay unlinked; meal plans pass to calendar owner; a shared meal plan loses recipes that were in a book only you use | AD `erasure.py:122-259` (handover), `:321-327` (meal plans), `:299` (`DELETE FROM meal_recipes` for deleted recipes; same row in the screen's table); recipes have no user FK; SET NULL: `recipe_note.py:28`, `recipe_version.py:36`, `shopping_list.py:110,184,199`, `shopping_list_event.py:46`, `activity.py:24`; `cooking_log.py` has no user FK | code |
 | 7.8 | Others' notifications/activity keep your name | `recipe_book/add_recipe_book_member.py:66-70` (`UserActivity.title` with name, owned by the owner); `notification.py:28-29,52` (text kept, `source_user_id` SET NULL); shopping-list push `shopping_list/utils/notifications.py:140-153`. **Not claimed:** `shopping_list/utils/events.py:167-182` would snapshot name + email in a `member_joined` event, but nothing calls `log_member_joined` (grep, 2026-12-11) — if something starts to, add the sentence back | code |
 | 7.9 | Invitations others sent you stay in their accounts; one sent to your email keeps the address | `invitation.py:25` (CASCADE on sender), `:32` (SET NULL on recipient), `:37` (`to_email` untouched); AD `erasure.py` does not touch invitations | code |
 | 7.10 | A report about you stays, with your id and username/name then | UG `create_report.py:109-112`; UG `BLOCK_AND_REPORT.md` "Retention" | code (UG) |
-| 7.11 | Samples, timings, error records unlinked, deleted 30 days after recording; a deletion record (id + counts, no email/name) too | `client_latency.py:93` (SET NULL); AD `erasure.py:330` (`error_logs` nulled); AD `erasure.py:345-364` (`AccountDeletionAudit`, `user_id` NULL); purge 2.27 | code |
-| 7.12 | Server logs ≤ 30 days; backups ≤ 7 days | 2.28, 4.7 | infra |
-| 7.13 | Crashlytics keeps the account ID until Firebase deletes it (≤ 90 days); we don't delete sooner | 2.24; AD `design/agent.md:49` (Firebase deletion out of scope) | code + **3p** |
+| 7.11 | Samples, timings, error records unlinked, deleted about 30 days after recording; a deletion record (id + counts, no email/name) too | `client_latency.py:93` (SET NULL); AD `erasure.py:330` (`error_logs` nulled); AD `erasure.py:345-364` (`AccountDeletionAudit`, `user_id` NULL); purge 2.27 | code |
+| 7.12 | Server logs about 30 days; backups about 7 days | 2.28, 4.7 | infra |
+| 7.13 | Crashlytics keeps the account ID; Firebase keeps reports 90 days, then starts deleting; we don't delete sooner | 2.24; 2.29; AD `design/agent.md:49` (Firebase deletion out of scope) | code + **3p** |
 | 7.14 | Auth0, Firebase, OpenAI, Anthropic copies not deleted | 3.14; 7.13 | code (negative) + **3p** |
 | 7.15 | A SHA-256 of the sign-in identifier is kept; same identity refused within an hour, then a new empty account | AD `erasure.py:334-344`; AD `account_deletion/guard.py:37,44`; AD `models/deleted_identity.py:28-29`; kept with no expiry (AD `design/agent.md:148`) | code (AD) |
 
@@ -181,7 +181,30 @@ Same claims as §7 (7.1–7.15) plus:
 | # | Claim | Code path | Kind |
 |---|---|---|---|
 | D.1 | Email from the account's address with subject "Delete my account"; we confirm and delete within 30 days | operator path: `services/api/scripts/delete_user.py` | **promise** (30 days carried from v1.0; Leo confirmed 2026-12-11) |
-| D.2 | An email deletion is the same deletion as in the app | **`debug-dlshared1`** (AD, filed): make `delete_user.py` call `erase_user`. Today it orphans solo books and cascades shared lists/calendars away | merge precondition (Leo's decision 2026-12-11) |
+| D.2 | An email deletion is the same deletion as in the app | **`debug-dlshared1`** (AD, filed): make `delete_user.py` call `erase_user`. Today it orphans solo books and cascades shared lists/calendars away | merge precondition (Leo's decision 2026-12-11), **held mechanically** by a `TODO(dlshared1)` comment on the page; delete it once dlshared1 is fixed |
+
+## Corrected before merge (2026-12-11, after the account-deletion session's cross-check)
+
+The account-deletion session checked its screen against this ledger and
+sent four corrections. All were confirmed here against the code. Checking
+them turned up three more errors.
+
+- "Earlier copies of deleted or replaced photos … kept 30 days" — nothing
+  deletes a photo in normal use, the account purge misses photos of
+  recipes in books deleted earlier, and a failed purge is never retried
+  (4.9, `debug-s3orph1`).
+- "Until you delete them [conversations]" and "until you delete it
+  [content]" — in-app deletes are soft, with no purge (3.12, 4.1,
+  `debug-softdel1`).
+- "Within / up to 90 days" (Firebase), and bare "30 days" / "7 days" for
+  jobs and AWS services that run late (2.27–2.29, 4.4–4.7) — now "about",
+  or Firebase's own wording.
+- "The app links here when deletion is unavailable" — cut by AD
+  `8e45e027` (7.2).
+- The uploaded-files bullet moved from "Deleted straight away" to "Kept
+  for a while". "Kept for a while, no longer linked to your account" lost
+  its "no longer linked" clause, because the crash reports listed under it
+  keep the account ID.
 
 ## Deleted from v1.0 because no code path supports them
 

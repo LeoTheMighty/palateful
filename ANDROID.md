@@ -37,9 +37,10 @@ forms, use these exact values. They must match the content of
   and its code path are listed in `docs/PRIVACY_POLICY_CLAIMS.md`; when
   a claim there changes, re-read the block that repeats it.
 - Play Console **Data Safety** form → "Delete account URL" field (the
-  row above). The app's deletion-unavailable message links to the same
-  page (`kAccountDeletionWebUrl`,
-  `app/lib/features/profile/delete_account_screen.dart`).
+  row above). The app does not link to this page: #152 cut its
+  deletion-unavailable link (8e45e027), because the email route runs
+  `delete_user.py`, which does not do what the in-app screen describes
+  until `debug-dlshared1` is fixed.
 - Play Console **Store Listing** → Privacy Policy URL field (pasted
   manually during apl-1 / apl-3).
 - Play Console **Data Safety** form → the "Privacy policy" link field
@@ -559,8 +560,9 @@ Optional / Required:  Required (app functionality — crash reporting)
 Purpose(s):           Analytics
 Encrypted in transit: Yes
 Deletion request:     Not deleted by account deletion. Firebase keeps
-                      crash reports for up to 90 days; the policy says
-                      so (section 7) rather than promising deletion.
+                      crash reports for 90 days and then starts deleting
+                      them; the policy says so (section 7) rather than
+                      promising deletion.
 Notes:                Firebase Crashlytics SDK (Google LLC) captures
                       uncaught exceptions, native crashes and
                       breadcrumb logs. Each report carries the user's
@@ -628,13 +630,16 @@ Optional / Required:  Optional (recipe photos, and files the user imports)
 Purpose(s):           App functionality
 Encrypted in transit: Yes
 Encrypted at rest:    Yes (S3 SSE, AES-256)
-Deletion request:     Import uploads expire 30 days after upload. Recipe
-                      photos and OCR files: deleted with the recipe or
-                      the account, but the parser buckets are versioned
-                      with no noncurrent-version expiry, so earlier
-                      copies persist. Keep this line and policy
-                      section 4 in step with MANUAL.md's
-                      noncurrent-expiry item.
+Deletion request:     Import uploads expire after 30 days. Recipe photos
+                      and OCR files: nothing deletes them in normal use
+                      (deleting a photo, recipe or book leaves the file).
+                      Account deletion removes the uploads and the photos
+                      of recipes deleted with it; with PR #160 applied,
+                      storage deletes those copies after 30 days. Photos
+                      of recipes in books deleted earlier, and files a
+                      failed purge left, stay with no set date
+                      (debug-s3orph1). Keep this line and policy
+                      section 4 in step.
 Notes:                Private buckets: parser inputs (recipe photos,
                       photos uploaded to import), parser outputs (text
                       recognised from those photos, on our own AWS
@@ -676,9 +681,11 @@ Optional / Required:  Optional — nothing is sent until the user grants AI
                       consent (one switch, Profile → AI features; aicns1/2).
 Purpose(s):           App functionality + Personalization
 Encrypted in transit: Yes
-Deletion request:     Assistant conversations: deleted per conversation in
-                      the app, or with the account. Copies the providers
-                      kept are not deleted by Palateful.
+Deletion request:     Assistant conversations: deleted with the account.
+                      Deleting one in the app only marks it deleted
+                      (delete_thread.py sets archived_at; debug-softdel1).
+                      Copies the providers kept are not deleted by
+                      Palateful.
 Notes:                What is sent, per feature, is docs/AI_CONSENT.md's
                       inventory (17 paths): imported photos (as OCR
                       text), shared images, audio/video files, video
@@ -705,7 +712,7 @@ Encrypted in transit: Yes
 Deletion request:     Linked to the account while it exists; account
                       deletion unlinks it (client_latencies.user_id SET
                       NULL, error_logs.user_id nulled). Rows are purged
-                      30 days after they are recorded
+                      about 30 days after they are recorded
                       (cleanup_latency_samples, cleanup_error_logs).
                       Firebase Performance data is not deleted by
                       account deletion.

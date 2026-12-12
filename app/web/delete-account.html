@@ -3,11 +3,11 @@
   Palateful — delete your account. Served at https://palateful.app/delete-account
 
   ⚠️  This URL is load-bearing; do not remove, rename or move this file:
-    - The app links here when in-app deletion is unavailable
-      (kAccountDeletionWebUrl, app/lib/features/profile/delete_account_screen.dart,
-      feat/account-deletion / PR #152).
     - Google Play's Data safety form asks for an account-deletion URL
       (ANDROID.md, Section 15 and the consistency table at the top).
+    The app does not link here: PR #152 cut its link (8e45e027), because
+    the email route below runs delete_user.py, which until debug-dlshared1
+    is fixed does not do what the in-app screen describes.
     - support.html and privacy.html section 7 link here.
 
   Static, zero JavaScript, same look as privacy.html. Cloudflare Pages
@@ -18,8 +18,10 @@
   the live page after every deploy.
 
   Same facts as privacy.html section 7 and the in-app Delete account
-  screen; each sentence is listed with its code path in
-  docs/PRIVACY_POLICY_CLAIMS.md. Change them together.
+  screen. Each sentence is listed with its code path in
+  docs/PRIVACY_POLICY_CLAIMS.md; the screen's own table is
+  _devx/workstreams/account-deletion/decisions/2026-12-11-screen-copy-claims.md.
+  Change them together.
 -->
 <html lang="en">
 <head>
@@ -141,10 +143,6 @@
     a copy of your recipes, use <strong>Profile → Export Collection</strong>
     first.
   </p>
-  <p>
-    If the app says account deletion isn't available right now, nothing
-    was deleted. Ask us by email instead.
-  </p>
 
   <h2>Without the app</h2>
   <p>
@@ -156,6 +154,9 @@
     delete the account within 30 days of your email. It is the same
     deletion as in the app: it removes and keeps the same things, listed
     below.
+    <!-- TODO(dlshared1): "the same deletion as in the app" is true only once
+         debug-dlshared1 is fixed (delete_user.py calls erase_user). Today it
+         hands nothing over. Delete this comment then; it holds the merge. -->
   </p>
 
   <h2>What is deleted</h2>
@@ -167,19 +168,14 @@
     </li>
     <li>
       Every recipe book, pantry, shopping list and calendar that only you
-      use, and everything in it.
+      use, and everything in it, apart from the file copies listed under
+      “What we keep”.
     </li>
     <li>
       Your conversations with the AI assistant, imports, favorites,
       friends, friend requests, the invitations and invite links you
       sent, your blocks, the feedback and reports you sent, and your
       notifications.
-    </li>
-    <li>
-      The files behind what was deleted — your uploads, the photos of
-      deleted recipes, and the results of reading them — shortly after
-      the account itself. Our file storage keeps an earlier copy of each
-      for 30 days, then deletes it.
     </li>
   </ul>
 
@@ -190,7 +186,8 @@
       with its other members, and one of them becomes its owner. The
       recipes, notes, photos, list items, edits and cooking history you
       added to it stay, no longer linked to your account. Your meal plans
-      on a shared calendar pass to the calendar's owner.
+      on a shared calendar pass to the calendar's owner. A shared meal
+      plan loses any recipe that was in a book only you use.
     </li>
     <li>
       Notifications and activity other members received about what you
@@ -211,15 +208,24 @@
   <ul>
     <li>
       Performance samples, request timings and error records, with your
-      account removed from them — deleted 30 days after they were
+      account removed from them — deleted about 30 days after they were
       recorded. The same goes for a record that an account was deleted:
       its ID and how many things were removed, never your email or name.
     </li>
-    <li>Server logs — up to 30 days.</li>
-    <li>Database backups — up to 7 days.</li>
+    <li>Server logs — about 30 days.</li>
+    <li>Database backups — about 7 days.</li>
     <li>
-      Crash reports held by Firebase, which carry your account ID — until
-      Firebase deletes them, within 90 days.
+      Crash reports held by Firebase, which carry your account ID.
+      Firebase keeps them for 90 days and then starts deleting them.
+    </li>
+    <li>
+      Your uploads, the photos of the recipes deleted with your account,
+      and the text read from them leave the app straight away. Our file
+      storage deletes its copies of them after 30 days, except files that
+      removal fails on and photos of recipes in books you deleted earlier,
+      which stay with no set date for deleting them yet.
+      <!-- TODO(#160): the 30 days needs PR #160 merged and applied.
+           Delete this comment then; it holds the merge. -->
     </li>
     <li>
       A one-way fingerprint of your sign-in identifier, with no email or
