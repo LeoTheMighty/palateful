@@ -164,6 +164,10 @@ Flags:
 - `--since` — `7d` / `30d` / `90d` / `all` (default: `7d`)
 - `--status` — `unread` / `read` / `archived` / `all` (default: `unread`)
 - `--format` — `csv` / `tsv` / `json` (default: `csv`)
+- `--category` — `bug` / `idea` / `praise` / `other` / `report` / `all`
+  (default: `all`). `report` lists user reports filed by `POST /v1/reports`
+  (Apple 1.2); the target and reason are in `context`. See
+  `docs/BLOCK_AND_REPORT.md`.
 
 Streams rows to stdout; memory stays bounded at any window size. Writes
 one audit row to `error_logs` at end-of-run (`service="audit"`,

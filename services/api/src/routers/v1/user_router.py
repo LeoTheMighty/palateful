@@ -7,6 +7,8 @@ client-errors, and notification-preferences handlers (flipped in aam-21)
 stay async; no sync handlers remain on this router.
 """
 
+import uuid
+
 from api.v1.user import (
     CheckUsername,
     CompleteOnboarding,
@@ -26,6 +28,7 @@ from api.v1.user import (
     UpdateMe,
     UpdateNotificationPreferences,
 )
+from api.v1.user_blocks import BlockUser, ListBlocks, UnblockUser
 from dependencies import (
     get_async_database,
     get_current_user_async,
@@ -249,3 +252,38 @@ async def create_user_feedback(
     return await CreateUserFeedback.call(
         params=params, user=user, database=database
     )
+
+
+# ============================================================
+# Blocking (ugcrb1) — the predicate every send path uses is
+# api/v1/user_blocks/guard.py
+# ============================================================
+
+
+@user_router.get("/me/blocks")
+async def list_blocks(
+    user: User = Depends(get_current_user_async),
+    database: AsyncDatabase = Depends(get_async_database),
+):
+    """List the users the caller has blocked."""
+    return await ListBlocks.call(user=user, database=database)
+
+
+@user_router.post("/{user_id}/block")
+async def block_user(
+    user_id: uuid.UUID,
+    user: User = Depends(get_current_user_async),
+    database: AsyncDatabase = Depends(get_async_database),
+):
+    """Block a user: no requests, invitations or search results either way."""
+    return await BlockUser.call(user_id=user_id, user=user, database=database)
+
+
+@user_router.delete("/{user_id}/block")
+async def unblock_user(
+    user_id: uuid.UUID,
+    user: User = Depends(get_current_user_async),
+    database: AsyncDatabase = Depends(get_async_database),
+):
+    """Lift a block the caller holds."""
+    return await UnblockUser.call(user_id=user_id, user=user, database=database)

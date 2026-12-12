@@ -217,6 +217,12 @@ class ErrorCode(BaseEnum):
     USERNAME_INVALID = 227
     USERNAME_RESERVED = 228
     USERNAME_CHANGE_COOLDOWN = 229
+    # Block / report (ugcrb1). USER_BLOCKED is returned in both directions:
+    # to the blocker and to the user they blocked.
+    USER_BLOCKED = 230
+    CANNOT_BLOCK_SELF = 231
+    CANNOT_REPORT_SELF = 232
+    BLOCK_NOT_FOUND = 233
 
     # Invitation errors (240-249)
     INVITATION_NOT_FOUND = 240

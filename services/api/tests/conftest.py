@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Iterator
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from utils.testing.red_registry import collect_ignore_for
@@ -1545,8 +1545,19 @@ class _MockAsyncQuery:
 
 
 @pytest.fixture
-def mock_async_db():
-    """Create a fresh MockAsyncDatabase for each test."""
+def mock_async_db(monkeypatch):
+    """Create a fresh MockAsyncDatabase for each test.
+
+    ugcrb1: also stubs the block lookup (`guard.find_block`) to "no block".
+    Endpoint tests script `db.execute` results positionally, and every send
+    path's block check is one more query, so an unstubbed lookup would
+    consume a scripted result meant for the endpoint. The real lookup, and
+    every send path's refusal, is tested against Postgres in
+    `test_user_blocks.py`, which does not use this fixture.
+    """
+    from api.v1.user_blocks import guard
+
+    monkeypatch.setattr(guard, "find_block", AsyncMock(return_value=None))
     return MockAsyncDatabase()
 
 
