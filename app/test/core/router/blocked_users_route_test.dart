@@ -8,7 +8,6 @@ import 'package:palateful/core/di/injection.dart';
 import 'package:palateful/core/router/app_router.dart';
 import 'package:palateful/core/services/api_client.dart';
 import 'package:palateful/core/services/auth_service.dart';
-import 'package:palateful/core/services/perf_navigator_observer.dart';
 import 'package:palateful/features/safety/blocked_users_screen.dart';
 
 import '../../features/safety/safety_harness.dart';

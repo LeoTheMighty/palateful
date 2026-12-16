@@ -87,3 +87,16 @@ App Review tester looks for under 1.2.
   `copy-grep-guard` (allowlist line renumbered 887→896 for the new Profile
   tile), `no-direct-get-recipe-books-check`, `no-direct-pantry-mutation-check`
   all pass. Not run on a device (local simulator build broken).
+- 2026-12-16: merged origin/main (`bad939de`, #152 + #160) at `da1b5f22`.
+  One conflict, `tools/copy-grep-allowlist.txt`: main had the profile
+  "Why we're free" entry at 878, this branch at 896. Recomputed on the merged
+  tree: line 887 (#152 removed 9 lines above it, ugcrb2 added 9).
+  `copy-grep-guard` passes with 887 and fails with 878 and with 896.
+  Correction to the phase 5 line: the branch had one new analyzer warning
+  (an unused `perf_navigator_observer.dart` import in
+  `blocked_users_route_test.dart`); 166 issues at `86b123ae` against 165 at
+  `e30d477e`. Import removed; the merged tree's issue set now equals
+  origin/main's (165). `flutter test` 1939 passed (exit 0);
+  `flutter build web --release` ok; silent-catch, no-direct-get-recipe-books,
+  no-direct-pantry-mutation, no-cook-chat, terms-version and stale-pointer
+  checks pass.
