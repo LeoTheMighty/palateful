@@ -4,7 +4,7 @@ type: dev
 created: 2026-12-11T13:00:00-07:00
 title: Backend — record AI consent and refuse AI work without it
 from: _bmad-output/planning-artifacts/epic-app-store-ios-release.md
-status: in-progress
+status: done
 owner: /devx-session_01Dd56uB71qZf1ecTCaQ81CG
 branch: feat/dev-aicns1
 ---
@@ -75,3 +75,4 @@ decorative. The screen is `aicns2`.
 - 2026-12-11T16:45 — phase 5 (local, this worktree, against a throwaway local DB `aicns1_check` migrated to `aiconsent01`, never the shared `test` DB): api full suite with coverage **2952 passed, 100.00% (pin holds)**; 4 failed with `TooManyConnectionsError` / db-health on the shared local Postgres and pass in isolation (28/28). utils 942 passed, 12 failed `No module named 'alembic'` in migration-seed tests this diff does not touch (local venv). agent 51 passed; eval 316 passed. Lint: api/agent/eval/migrator clean; utils 4 pre-existing UP042/UP046 on untouched classes, touched files clean under pinned ruff 0.11.13. Migration upgrade/downgrade/upgrade + `alembic check` clean. Silent-catch and stale-pointer guards pass.
 - 2026-12-11T16:45 — phase 7.5: tour skipped (fail-soft): the installed `devx` CLI has no `tour` command.
 - 2026-12-11T17:05 — phase 7: PR https://github.com/LeoTheMighty/palateful/pull/153 opened against main (squashed to one commit, rebased on origin/main). NOT merged, per run instructions (merge to main = production deploy); merge order: with or just before `aicns2`.
+- 2026-12-11 — merged to `main` as `e8ae8b37` via PR #155. Status flipped here by the orchestrator, not the owning session: `devx devx-helper claim`'s done-step pushes to `origin/main`, which is a production deploy, so every session correctly refused to run it.

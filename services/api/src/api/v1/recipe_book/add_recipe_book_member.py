@@ -1,5 +1,6 @@
 """Add member to recipe book endpoint."""
 
+from api.v1.user_blocks import guard
 from pydantic import BaseModel, model_validator
 from utils.api.endpoint import APIException, AsyncEndpoint, success
 from utils.classes.error_code import ErrorCode
@@ -36,6 +37,8 @@ class AddRecipeBookMember(AsyncEndpoint):
                 detail="User not found",
                 code=ErrorCode.USER_NOT_FOUND,
             )
+
+        await guard.ensure_not_blocked(self.db, user.id, target_user.id)
 
         # Check not already a member
         existing = await self.database.find_by(

@@ -4,7 +4,7 @@ type: dev
 created: 2026-12-11T13:00:00-07:00
 title: App Store release runbook and a released-version guard
 from: _bmad-output/planning-artifacts/epic-app-store-ios-release.md
-status: in-progress
+status: done
 owner: /devx (orchestrator-dispatched session)
 branch: feat/dev-iosrel
 ---
@@ -92,3 +92,4 @@ Two gaps in the iOS release mechanics (`docs/APP_STORE_RELEASE.md` §6.1):
   `stale-pointer-check` exit 0. ruff clean. actionlint reports only the
   findings already on `origin/main` (L269, L1141). Merge with #147's head
   (`git merge-tree`) is clean.
+- 2026-12-11 — merged to `main` as `cd6d8787` via PR #156. Status flipped here by the orchestrator, not the owning session: `devx devx-helper claim`'s done-step pushes to `origin/main`, which is a production deploy, so every session correctly refused to run it.

@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from api.v1.meal_event.utils.notifications import notify_meal_event_invite
+from api.v1.user_blocks import guard
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from utils.api.endpoint import APIException, AsyncEndpoint, success
@@ -54,6 +55,8 @@ class InviteParticipant(AsyncEndpoint):
                 detail="User not found",
                 code=ErrorCode.USER_NOT_FOUND,
             )
+
+        await guard.ensure_not_blocked(self.db, user.id, invited_user.id)
 
         # Check if already a participant
         existing = await self.database.find_by(

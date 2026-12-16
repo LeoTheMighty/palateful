@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from api.v1.friends.notifications import notify_friend_request_sent
+from api.v1.user_blocks import guard
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from utils.api.endpoint import APIException, AsyncEndpoint, success
@@ -64,6 +65,8 @@ class SendFriendRequest(AsyncEndpoint):
                 detail="You cannot send a friend request to yourself",
                 code=ErrorCode.VALIDATION_ERROR,
             )
+
+        await guard.ensure_not_blocked(self.db, user.id, target_user.id)
 
         existing_friendship_result = await self.db.execute(
             select(Friendship).where(

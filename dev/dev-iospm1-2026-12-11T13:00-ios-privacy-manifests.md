@@ -4,7 +4,7 @@ type: dev
 created: 2026-12-11T13:00:00-07:00
 title: iOS privacy manifests for Runner and PalatefulShare
 from: _bmad-output/planning-artifacts/epic-app-store-ios-release.md
-status: in-progress
+status: done
 owner: /devx-iospm1-2026-12-11
 branch: feat/dev-iospm1
 ---
@@ -130,4 +130,4 @@ tightening and a review comment, not a known blocker. It is cheap.
   tour unavailable — installed devx has no `tour` subcommand (same as
   ipadf1); fail-soft, PR body carries the unavailable line. This line is the
   one follow-up commit on the branch; CI re-runs at its sha.
-
+- 2026-12-11 — merged to `main` as `30b33ef8` via PR #157. Status flipped here by the orchestrator, not the owning session: `devx devx-helper claim`'s done-step pushes to `origin/main`, which is a production deploy, so every session correctly refused to run it.

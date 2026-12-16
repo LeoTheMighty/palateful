@@ -1,6 +1,7 @@
 """Accept friend request endpoint."""
 
 from api.v1.friends.notifications import notify_friend_request_accepted
+from api.v1.user_blocks import guard
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
@@ -46,6 +47,10 @@ class AcceptFriendRequest(AsyncEndpoint):
                 detail=f"This friend request has already been {friend_request.status}",
                 code=ErrorCode.CONFLICT,
             )
+
+        # Blocking declines pending requests; this also covers one that
+        # raced the block.
+        await guard.ensure_not_blocked(self.db, user.id, friend_request.from_user_id)
 
         friend_request.status = "accepted"
 

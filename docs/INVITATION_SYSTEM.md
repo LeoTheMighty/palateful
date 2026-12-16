@@ -7,6 +7,9 @@ Palateful supports sharing four resource types—**Recipe Books**, **Pantries**,
 1. **Direct Invitations** — invite a specific user (by user ID, username, or email)
 2. **Invite Links** — shareable tokens anyone with the link can use to join
 
+A block between the inviter and the invitee refuses both, in either
+direction (403 `USER_BLOCKED`); see [BLOCK_AND_REPORT.md](BLOCK_AND_REPORT.md).
+
 ## Architecture
 
 ### Resource Types & Roles

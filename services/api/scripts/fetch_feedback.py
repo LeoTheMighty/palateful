@@ -12,6 +12,11 @@ Usage:
     DATABASE_URL=<prod-url> python services/api/scripts/fetch_feedback.py \
         --since all --status all --format tsv > /tmp/feedback.tsv
 
+    # User reports only (POST /v1/reports, ugcrb1): the target and reason
+    # are in the `context` column.
+    DATABASE_URL=<prod-url> python services/api/scripts/fetch_feedback.py \
+        --category report --since 30d --status all --format json
+
 Requires DATABASE_URL to be set in the environment. Uses raw SQLAlchemy
 so the script can run against prod without booting the FastAPI app.
 Read-only — no mutations. Streams rows to stdout via `stream_results`
@@ -49,6 +54,10 @@ _SINCE_PRESETS = {
 }
 
 _VALID_STATUS = ("unread", "read", "archived", "all")
+# Mirrors `FEEDBACK_CATEGORIES` in utils/models/user_feedback.py; kept
+# literal because this script imports nothing from the app (it runs
+# against prod with only sqlalchemy installed).
+_VALID_CATEGORY = ("bug", "idea", "praise", "other", "report", "all")
 _VALID_FORMAT = ("csv", "tsv", "json")
 
 _COLUMNS = [
@@ -92,6 +101,12 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
         help="Filter by status. Default: unread.",
     )
     p.add_argument(
+        "--category",
+        choices=_VALID_CATEGORY,
+        default="all",
+        help="Filter by category ('report' = user reports). Default: all.",
+    )
+    p.add_argument(
         "--format",
         choices=_VALID_FORMAT,
         default="csv",
@@ -117,13 +132,18 @@ def _resolve_since(value: str) -> datetime | None:
     return datetime.now(UTC) - _SINCE_PRESETS[value]
 
 
-def _build_query(status: str, cutoff: datetime | None) -> tuple[str, dict[str, Any]]:
+def _build_query(
+    status: str, cutoff: datetime | None, category: str = "all"
+) -> tuple[str, dict[str, Any]]:
     """Build the SELECT. Parameters are bound via `text(...).bindparams`."""
     wheres: list[str] = []
     params: dict[str, Any] = {}
     if status != "all":
         wheres.append("f.status = :status")
         params["status"] = status
+    if category != "all":
+        wheres.append("f.category = :category")
+        params["category"] = category
     if cutoff is not None:
         wheres.append("f.created_at >= :cutoff")
         params["cutoff"] = cutoff
@@ -194,6 +214,7 @@ def _write_audit_row(
     *,
     since: str,
     status: str,
+    category: str,
     fmt: str,
     row_count: int,
 ) -> None:
@@ -201,7 +222,8 @@ def _write_audit_row(
     end-of-run doesn't turn a successful export into exit-code-1."""
     try:
         message = (
-            f"feedback_export since={since} status={status} format={fmt} "
+            f"feedback_export since={since} status={status} category={category} "
+            f"format={fmt} "
             f"rows={row_count} by {SCRIPT_ACTOR}"
         )
         with engine.begin() as conn:
@@ -235,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv if argv is not None else sys.argv[1:])
 
     cutoff = _resolve_since(args.since)
-    sql, params = _build_query(args.status, cutoff)
+    sql, params = _build_query(args.status, cutoff, args.category)
     engine = _get_engine()
 
     try:
@@ -252,6 +274,7 @@ def main(argv: list[str] | None = None) -> int:
         engine,
         since=args.since,
         status=args.status,
+        category=args.category,
         fmt=args.format,
         row_count=row_count,
     )

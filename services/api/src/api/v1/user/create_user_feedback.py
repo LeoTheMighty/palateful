@@ -87,6 +87,46 @@ class FeedbackContext(BaseModel):
     trigger: Literal["profile", "shake"] | None = None
 
 
+async def store_feedback(
+    db,
+    *,
+    user_id,
+    body: str,
+    category: str | None,
+    context: dict | None,
+) -> UserFeedback:
+    """Write one inbox row and enqueue the admin push fan-out.
+
+    The single writer for `user_feedbacks`: `POST /v1/users/me/feedback`
+    and `POST /v1/reports` (ugcrb1) both land here, so a report reaches the
+    same inbox, the same admin push and the same `fetch_feedback.py`.
+    """
+    feedback = UserFeedback(
+        user_id=user_id,
+        body=body,
+        category=category,
+        context=context,
+        status="unread",
+    )
+    db.add(feedback)
+    await db.commit()
+    await db.refresh(feedback)
+
+    # Fire-and-forget admin fan-out. The task itself is defined in story 2;
+    # we dispatch by name so story 1 can land without the task implementation.
+    try:
+        celery_app.send_task(
+            "notify_admins_new_feedback",
+            args=[str(feedback.id)],
+        )
+    except Exception as e:  # noqa: BLE001 — never break the user response
+        logger.error(
+            "user_feedback: failed to enqueue admin fan-out feedback_id=%s err=%s: %s",
+            feedback.id, type(e).__name__, e,
+        )
+    return feedback
+
+
 class CreateUserFeedback(AsyncEndpoint):
     """Create a new feedback entry for the current user."""
 
@@ -119,29 +159,13 @@ class CreateUserFeedback(AsyncEndpoint):
             # mode='json' so UUID serialises to str in the JSONB payload
             context_dict = params.context.model_dump(mode="json", exclude_none=True)
 
-        feedback = UserFeedback(
+        feedback = await store_feedback(
+            self.db,
             user_id=user.id,
             body=params.body,
             category=params.category,
             context=context_dict,
-            status="unread",
         )
-        self.db.add(feedback)
-        await self.db.commit()
-        await self.db.refresh(feedback)
-
-        # Fire-and-forget admin fan-out. The task itself is defined in story 2;
-        # we dispatch by name so story 1 can land without the task implementation.
-        try:
-            celery_app.send_task(
-                "notify_admins_new_feedback",
-                args=[str(feedback.id)],
-            )
-        except Exception as e:  # noqa: BLE001 — never break the user response
-            logger.error(
-                "user_feedback: failed to enqueue admin fan-out feedback_id=%s err=%s: %s",
-                feedback.id, type(e).__name__, e,
-            )
 
         return success(
             data=CreateUserFeedback.Response(

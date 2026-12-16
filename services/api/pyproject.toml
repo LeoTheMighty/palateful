@@ -33,6 +33,12 @@ pytest-asyncio = "^0.25"
 
 [tool.coverage.run]
 branch = true
+# SQLAlchemy's async engine runs each statement in a greenlet. Without
+# greenlet tracing, coverage loses every line that follows a real
+# `await session.execute(...)` against Postgres (measured on ugcrb1's
+# Postgres-backed tests: guard.py 73% plain vs 100% with this), so only
+# mock-database tests could count toward the pin.
+concurrency = ["greenlet", "thread"]
 source = ["src"]
 omit = ["src/manage.py", "src/api/v1/user/create_user.py"]
 

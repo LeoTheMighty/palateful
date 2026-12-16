@@ -7,6 +7,7 @@ from api.v1.invitations.helpers import (
     create_membership,
     get_resource_name,
 )
+from api.v1.user_blocks import guard
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -69,6 +70,9 @@ class JoinViaLink(AsyncEndpoint):
                 detail="This invite link has reached its usage limit",
                 code=ErrorCode.INVITE_LINK_MAX_USES_REACHED,
             )
+
+        # The link's creator is the inviter: a block either way refuses it.
+        await guard.ensure_not_blocked(self.db, user.id, invite_link.created_by_id)
 
         # Already a member — succeed silently
         if await check_existing_membership(

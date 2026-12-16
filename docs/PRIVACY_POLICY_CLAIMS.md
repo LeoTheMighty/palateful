@@ -26,7 +26,7 @@ merge order). Line numbers are at these commits:
 | `AD` | `feat/account-deletion`, PR #152 | `e713da8a` (re-checked 2026-12-11 after adl104 `8e45e027` cut the app's link to `/delete-account`; `erasure.py`, `media.py`, `guard.py` unchanged since `39665638`) |
 | `C1` | `feat/dev-aicns1`, PR #153 — **on `main` since `e8ae8b37`** (#155 was stacked on it) | `51b7bf8f` |
 | `C2` | `feat/dev-aicns2`, PR #155 — **merged, `e8ae8b37`** | `6c65c81a` |
-| `UG` | `feat/dev-ugcrb1`, PR #154 | `30cdc4d4` |
+| `UG` | `feat/dev-ugcrb1`, PR #154 — **merged, `fe6d53d0`** | `30cdc4d4` (re-checked 2026-12-16 against `fe6d53d0`: every cited file is identical; the migration changed only `down_revision`, and both `user_blocks` foreign keys still `CASCADE`) |
 | `SW` | `feat/dev-stweb1`, PR #147 | `0056514c` |
 
 Kinds: **code** (read at the line) · **infra** (Terraform; configured in code,
