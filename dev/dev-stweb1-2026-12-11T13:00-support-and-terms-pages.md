@@ -102,3 +102,16 @@ JavaScript. Anything reading the page without JS (store crawlers) sees
   consent screen names OpenAI and Anthropic and says "You can change this any
   time in Settings", and the toggle sits under Profile → Settings. Still
   held on: ugcrb2, account deletion (#152), Leo's sign-off and Email Routing.
+- 2026-12-16: Terms decisions filled in. Relayed by the orchestrator: the
+  individual operator, the 24-hour report review, the acceptance wording and
+  Colorado law with the standard free-app clause; no lawyer review. Answered
+  by Leo in this tab: §9 in-app notice (pvnote1 must be extended to the Terms
+  before the first material change; it fires only on a privacy-policy version
+  change today) and the name "Leonid Belyi". The §5 promise was checked
+  against ugcrb1: every report reaches Leo (`store_feedback` enqueues the
+  registered `notify_admins_new_feedback` task, plus the admin inbox), but
+  removing content and disabling an account are manual steps with no app or
+  API tool. Added to §5 that shared spaces stay shared after a block (true per
+  docs/BLOCK_AND_REPORT.md). Static check: 9 → 4 problems, all by design (3
+  `TODO(release)` + the `/delete-account` link). Self-test 28/28, copy-grep
+  guard OK.
