@@ -10,6 +10,7 @@ import '../../services/share_service.dart';
 import '../../core/services/error_reporter.dart';
 import '../../shared/widgets/error_banner.dart';
 import '../../shared/widgets/free_forever_chip.dart';
+import '../safety/widgets/user_safety_actions.dart';
 import 'services/recipe_book_service.dart';
 
 class RecipeBookMembersScreen extends StatefulWidget {
@@ -532,9 +533,20 @@ class _RecipeBookMembersScreenState extends State<RecipeBookMembersScreen> {
                           ),
                         ),
                       ),
+                      // ugcrb2: Report / Block on every other member. A
+                      // block leaves membership alone (ugcrb1), so the row
+                      // stays; the owner can still remove them here.
                       trailing: isOwner && !isOwnerMember
                           ? PopupMenuButton<String>(
                               onSelected: (value) {
+                                if (handleUserSafetySelection(
+                                  context,
+                                  value,
+                                  userId: userId,
+                                  displayName: name,
+                                )) {
+                                  return;
+                                }
                                 if (value == 'make_editor') {
                                   _changeRole(userId, 'editor');
                                 } else if (value == 'make_viewer') {
@@ -561,9 +573,11 @@ class _RecipeBookMembersScreenState extends State<RecipeBookMembersScreen> {
                                     style: TextStyle(color: colorScheme.error),
                                   ),
                                 ),
+                                const PopupMenuDivider(),
+                                ...userSafetyMenuItems(context, name),
                               ],
                             )
-                          : null,
+                          : UserSafetyMenu(userId: userId, displayName: name),
                     );
                   },
                 ),

@@ -1,12 +1,17 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/di/injection.dart';
 import '../../core/services/api_client.dart';
 import '../../core/services/error_reporter.dart';
+import '../../core/state/mutation_bus.dart';
 import '../../shared/widgets/error_banner.dart';
 import '../ai_consent/ai_consent_gate.dart';
+import '../profile/providers/profile_provider.dart';
+import '../safety/services/user_safety_service.dart';
+import '../safety/widgets/user_safety_actions.dart';
 import 'widgets/meal_search_tile.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -41,9 +46,23 @@ class _SearchScreenState extends State<SearchScreen> {
   Set<String> _filterTags = {};
   int? _maxTotalTime;
 
+  /// ugcrb2: a block hides each user from the other's search (ugcrb1), so
+  /// drop them — and public recipes from their books — from the results
+  /// on screen instead of waiting for the next query.
+  StreamSubscription<MutationEvent>? _blockSub;
+
   @override
   void initState() {
     super.initState();
+    _blockSub = mutationBusStream().listen((event) {
+      if (event is! UserBlocked || !mounted) return;
+      setState(() {
+        _users = _users.where((u) => u['id']?.toString() != event.userId).toList();
+        _publicRecipes = _publicRecipes
+            .where((r) => r['owner']?['id']?.toString() != event.userId)
+            .toList();
+      });
+    });
     final initial = widget.initialQuery?.trim();
     if (initial != null && initial.isNotEmpty) {
       _searchController.text = initial;
@@ -55,6 +74,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    _blockSub?.cancel();
     _searchController.dispose();
     _debounce?.cancel();
     super.dispose();
@@ -470,11 +490,14 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
 
-                // Chevron
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Icon(Icons.chevron_right, color: colorScheme.outline),
-                ),
+                // ugcrb2: someone else's public recipe → Report / Block.
+                if (isPublic)
+                  _PublicRecipeMenu(recipe: recipe as Map)
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Icon(Icons.chevron_right, color: colorScheme.outline),
+                  ),
               ],
             ),
           ),
@@ -567,10 +590,68 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
         ],
       ),
-      trailing: Icon(Icons.chevron_right, color: colorScheme.outline),
-      onTap: () {
-        // TODO: Navigate to user profile
+      // ugcrb2: there is no user profile screen yet, so Report and Block
+      // live on the row itself.
+      trailing: UserSafetyMenu(
+        userId: user['id']?.toString() ?? '',
+        displayName: userDisplayName(username: username, name: name),
+      ),
+    );
+  }
+}
+
+/// "⋮" on a public recipe from someone else's book: report the recipe,
+/// and report or block the book's owner.
+class _PublicRecipeMenu extends ConsumerWidget {
+  const _PublicRecipeMenu({required this.recipe});
+
+  final Map recipe;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recipeId = recipe['id']?.toString() ?? '';
+    final recipeName = recipe['name'] as String? ?? 'this recipe';
+    final owner = recipe['owner'];
+    final ownerId = owner is Map ? owner['id']?.toString() : null;
+    final ownerName =
+        userDisplayName(username: owner is Map ? owner['username'] as String? : null);
+    final me = ref.watch(profileProvider).value?['id']?.toString();
+    final canActOnOwner = ownerId != null && ownerId.isNotEmpty && ownerId != me;
+
+    return PopupMenuButton<String>(
+      key: Key('public_recipe_menu_$recipeId'),
+      tooltip: 'Report',
+      icon: const Icon(Icons.more_vert),
+      onSelected: (value) {
+        if (value == 'report_recipe') {
+          showReportSheet(
+            context,
+            targetType: ReportTargetType.recipe,
+            targetId: recipeId,
+            title: 'Report "$recipeName"',
+          );
+          return;
+        }
+        handleUserSafetySelection(
+          context,
+          value,
+          userId: ownerId ?? '',
+          displayName: ownerName,
+        );
       },
+      itemBuilder: (context) => [
+        const PopupMenuItem<String>(
+          value: 'report_recipe',
+          child: Row(
+            children: [
+              Icon(Icons.flag_outlined),
+              SizedBox(width: 8),
+              Text('Report recipe'),
+            ],
+          ),
+        ),
+        if (canActOnOwner) ...userSafetyMenuItems(context, ownerName),
+      ],
     );
   }
 }

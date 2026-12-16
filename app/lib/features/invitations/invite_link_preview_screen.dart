@@ -4,6 +4,8 @@ import '../../core/di/injection.dart';
 import '../../core/services/api_client.dart';
 import '../../core/services/error_reporter.dart';
 import '../../shared/widgets/error_banner.dart';
+import '../safety/services/user_safety_service.dart';
+import '../safety/widgets/user_safety_actions.dart';
 
 class InviteLinkPreviewScreen extends StatefulWidget {
   final String token;
@@ -76,6 +78,11 @@ class _InviteLinkPreviewScreenState extends State<InviteLinkPreviewScreen> {
     }
   }
 
+  Map<String, dynamic>? get _creator {
+    final createdBy = _previewData?['created_by'];
+    return createdBy is Map ? Map<String, dynamic>.from(createdBy) : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -88,6 +95,21 @@ class _InviteLinkPreviewScreenState extends State<InviteLinkPreviewScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
+        actions: [
+          // ugcrb2: Report / Block the person who made the link. After a
+          // block the server refuses this link, so leave the screen.
+          if (_creator case final creator?)
+            UserSafetyMenu(
+              userId: creator['id']?.toString() ?? '',
+              displayName: userDisplayName(
+                username: creator['username'] as String?,
+                name: creator['name'] as String?,
+              ),
+              onBlocked: () {
+                if (mounted) context.pop();
+              },
+            ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

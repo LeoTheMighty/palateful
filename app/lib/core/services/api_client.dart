@@ -1064,6 +1064,38 @@ class ApiClient {
   Future<Response> deactivateInviteLink(String inviteLinkId) =>
       _dio.delete('/v1/invite-links/$inviteLinkId');
 
+  // Block + report (ugcrb2; backend ugcrb1, docs/BLOCK_AND_REPORT.md).
+
+  /// 201 on a new block, 200 with `already_blocked: true` if it existed.
+  Future<Response> blockUser(String userId) =>
+      _dio.post('/v1/users/$userId/block');
+
+  Future<Response> unblockUser(String userId) =>
+      _dio.delete('/v1/users/$userId/block');
+
+  /// `{blocks: [{user: {id, username, name, picture}, blocked_at}], count}`.
+  /// Opts out of request dedup: the Blocked users screen re-reads this
+  /// right after a block or unblock and must not get the pre-change list.
+  Future<Response> listBlockedUsers() => _dio.get(
+        '/v1/users/me/blocks',
+        options: Options(extra: {'no_dedup': true}),
+      );
+
+  /// [targetType]: `user` | `recipe` | `recipe_book`. [reason]: `spam` |
+  /// `harassment` | `inappropriate` | `impersonation` | `other`.
+  Future<Response> createReport({
+    required String targetType,
+    required String targetId,
+    required String reason,
+    String? details,
+  }) =>
+      _dio.post('/v1/reports', data: {
+        'target_type': targetType,
+        'target_id': targetId,
+        'reason': reason,
+        if (details != null) 'details': details,
+      });
+
   // Admin endpoints
   Future<Response> getAdminLogs({
     String service = 'api',

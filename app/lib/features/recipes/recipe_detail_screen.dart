@@ -16,6 +16,8 @@ import '../../shared/widgets/vibe_chip.dart';
 import '../../shared/widgets/vibe_picker_sheet.dart';
 import '../calendar/widgets/plan_meal_sheet.dart';
 import '../recipe_books/providers/recipe_books_provider.dart';
+import '../safety/services/user_safety_service.dart';
+import '../safety/widgets/user_safety_actions.dart';
 import '../shopping_cart/models/shopping_list.dart';
 import '../shopping_cart/services/shopping_cart_service.dart';
 import '../../core/services/error_reporter.dart';
@@ -404,6 +406,25 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     }
   }
 
+  /// True when the recipe's book is one the signed-in user is a member of
+  /// but does not own. False while the books list loads, so Report never
+  /// shows on the user's own recipe. `read`, not `watch`: it runs in the
+  /// menu's itemBuilder, outside build; [build] watches the provider so it
+  /// stays alive and current.
+  bool get _isInSomeoneElsesBook {
+    final bookId = _recipe?['recipe_book_id']?.toString();
+    if (bookId == null) return false;
+    final books = ref.read(recipeBooksProvider).value;
+    if (books == null) return false;
+    for (final b in books) {
+      if (b['id']?.toString() == bookId) {
+        final role = b['user_role'];
+        return role != null && role != 'owner';
+      }
+    }
+    return false;
+  }
+
   /// recipe-bulk-org-4 — render the collapsed-by-default book pill row.
   /// Loaded async via [recipeBooksProvider]; while loading we render a
   /// slim placeholder so the layout doesn't jump when it pops in.
@@ -736,6 +757,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    // ugcrb2: keeps the books list alive for [_isInSomeoneElsesBook] even
+    // for a viewer, who never gets the book pill row that also watches it.
+    ref.watch(recipeBooksProvider);
 
     return Scaffold(
       floatingActionButton: !_isLoading && _error == null
@@ -829,6 +853,14 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                               _forkRecipe();
                             } else if (value == 'archive') {
                               _archiveRecipe();
+                            } else if (value == 'report') {
+                              showReportSheet(
+                                context,
+                                targetType: ReportTargetType.recipe,
+                                targetId: widget.recipeId,
+                                title:
+                                    'Report "${_recipe?['name'] ?? 'this recipe'}"',
+                              );
                             }
                           },
                           itemBuilder: (context) => [
@@ -875,6 +907,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                 ],
                               ),
                             ),
+                            // ugcrb2: a recipe in a book someone else owns
+                            // is someone else's content — it can be reported.
+                            if (_isInSomeoneElsesBook)
+                              const PopupMenuItem(
+                                value: 'report',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.flag_outlined),
+                                    SizedBox(width: 8),
+                                    Text('Report recipe'),
+                                  ],
+                                ),
+                              ),
                             if (_recipe?['can_edit'] == true)
                               PopupMenuItem(
                                 value: 'archive',
