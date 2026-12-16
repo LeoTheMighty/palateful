@@ -21,6 +21,16 @@ class Settings(BaseSettings):
     auth0_audience: str = ""
     auth0_client_id: str = ""
 
+    # Auth0 Management API (machine-to-machine) — self-service account
+    # deletion (workstream account-deletion, FR-2/FR-7). Both credentials
+    # unset → `DELETE /v1/users/me` answers 503 and changes nothing.
+    # `AUTH0_MGMT_DOMAIN` is the tenant domain (`<tenant>.<region>.auth0.com`);
+    # empty falls back to `AUTH0_DOMAIN`, which is wrong if that is a custom
+    # domain. Never log these.
+    auth0_mgmt_domain: str = ""
+    auth0_mgmt_client_id: str = ""
+    auth0_mgmt_client_secret: str = ""
+
     # Database — defaults to utils.constants.DATABASE_URL, which builds
     # the URL from DB_HOST/DB_USERNAME/DB_PASSWORD/etc components when
     # those are set (prod path) and otherwise falls back to the raw

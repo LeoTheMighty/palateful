@@ -126,6 +126,22 @@ class ErrorCode(BaseEnum):
     USER_NOT_FOUND = 42
     UNAUTHORIZED = 43
     FORBIDDEN = 44
+    # Account deletion (workstream account-deletion, plan 78df0d).
+    # "Account deleted" - The token belongs to an identity deleted after it
+    # was issued; it can never authenticate again. Not retryable.
+    ACCOUNT_DELETED = 45
+    # "Account deletion unavailable" - The Auth0 Management credentials are
+    # not configured, so self-service deletion is off. Nothing was changed.
+    ACCOUNT_DELETION_UNAVAILABLE = 46
+    # "Account deletion failed" - The identity could not be deleted; the
+    # transaction was rolled back and nothing was changed. Retryable.
+    ACCOUNT_DELETION_FAILED = 47
+    # "Admin account deletion refused" - Admin accounts cannot be deleted
+    # in-app (same rule as services/api/scripts/delete_user.py).
+    ADMIN_ACCOUNT_DELETION_REFUSED = 48
+    # "Confirmation required" - The request did not carry the exact
+    # confirmation string.
+    ACCOUNT_DELETION_CONFIRMATION_REQUIRED = 49
 
     # Recipe Book errors (100-109)
     RECIPE_BOOK_NOT_FOUND = 100

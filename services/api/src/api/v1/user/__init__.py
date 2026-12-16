@@ -4,6 +4,7 @@ from api.v1.user.acknowledge_privacy_policy import AcknowledgePrivacyPolicy
 from api.v1.user.check_username import CheckUsername
 from api.v1.user.complete_onboarding import CompleteOnboarding
 from api.v1.user.create_user_feedback import CreateUserFeedback
+from api.v1.user.delete_account import DeleteAccount
 from api.v1.user.export_recipes import ExportRecipes
 from api.v1.user.get_me import GetMe
 from api.v1.user.push_tokens import (
@@ -25,6 +26,7 @@ __all__ = [
     "GetMe",
     "CompleteOnboarding",
     "CreateUserFeedback",
+    "DeleteAccount",
     "ExportRecipes",
     "RecordClientError",
     "RegisterPushToken",
