@@ -94,3 +94,11 @@ JavaScript. Anything reading the page without JS (store crawlers) sees
   FAILS by design (8 `TODO(` + `/delete-account`) until sign-off.
 - phase 7: PR https://github.com/LeoTheMighty/palateful/pull/147 (draft;
   merge held per Leo). Review tour not built (fail-soft).
+- 2026-12-16: rebased onto origin/main `fe6d53d0` (#148 #157 #156 #155 #159
+  #154 landed). Only conflict: the DEV.md row (main had flipped five rows to
+  done); kept main's rows plus this row. Re-ran locally after the rebase:
+  self-test 28/28, copy-grep guard OK, static check still the same 9 expected
+  problems. aicns2 landed (`e8ae8b37`), and terms §6 agrees with it: the
+  consent screen names OpenAI and Anthropic and says "You can change this any
+  time in Settings", and the toggle sits under Profile → Settings. Still
+  held on: ugcrb2, account deletion (#152), Leo's sign-off and Email Routing.
