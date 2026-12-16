@@ -30,7 +30,7 @@
 | Risk | Phase | Blast radius | Rollback |
 |---|---|---|---|
 | The guard adds a query to every authed request on three paths; a bug there locks everyone out | 1 | high | Revert-safe before any tombstone exists: the table is empty until phase 3 is live, so a guard bug shows as a query error in tests, not refusals; revert the phase. |
-| Migration is additive but deploys before the code that uses it | 1 | low | Downgrade drops the table; nothing reads it except the guard. |
+| The new code rolls before its migration: `terraform-prod`'s apply starts the API rollout and `run-migrator` runs after it | 1 | low now, high at store launch | Only the guard (a `before_create` hook: first sign-in or re-provision) and the `erase_user` tombstone INSERT touch `deleted_identities`, so existing users are unaffected; in the window those two 500 with nothing changed. Filed as `debug-deployord1`, which blocks `iship1`. Downgrade drops the table. |
 | Erasure SQL deletes rows another member still needs | 2 | high | Not revert-safe once run in prod — data is gone. Mitigation is E-4 on a real schema before the endpoint can be called. The endpoint is live from the merge's deploy (D-9), so E-4 and the merge review are the gate. |
 | Auth0 Management behaviour differs from the documented 204/404 | 3 | med | Endpoint fails closed (rollback, 503); fix forward. |
 | Real-DB tests need Postgres locally; CI has it | 2, 3 | low | They error (not skip) without Postgres; CI's `test` job has one. Run locally against a pgvector container. |
