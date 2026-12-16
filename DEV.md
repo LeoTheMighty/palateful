@@ -28,6 +28,15 @@ Public iOS App Store release, from `docs/APP_STORE_RELEASE.md` (PR #140). Epic: 
 - [ ] `dev/dev-uiscn1-2026-12-11T15:00-uiscene-lifecycle-migration.md` — UIScene lifecycle migration. From April 2027 (day unpublished) uploads must use the iOS 27 SDK, and Xcode 27 builds without UIScene do not launch. Reworks `AppDelegate.swift:26-42` (channels off `rootViewController`) and moves the APNs self-heal to `sceneDidBecomeActive`; proven on a device. Not a v1 blocker; a v1.1 deadline, and live now if anything builds with Xcode 27. Status: ready. Blocked-by: —. Serialise with ipadf1/iospm1 (pbxproj).
 - [ ] `dev/dev-iparet-2026-12-11T13:00-retro-app-store-ios-release.md` — Retro + LEARN.md updates (interim retro discipline). Status: ready. Blocked-by: ipadf1, iospm1, stweb1, aicns1, aicns2, ugcrb1, ugcrb2, pvpol1, aslist, asshot, iosrel, iship1, dgate1, lndlk1.
 
+### Epic — moderation tools and report intake (filed 2026-12-16)
+
+Design: `docs/admin-request-pipeline.md` Part II (§13–§21). Terms §5 (PR #147) promises review within 24 hours and that content is removed and accounts disabled as needed. Today none of that has a tool, and every audit row expires after 30 days. Order: a durable trail, then the queue and its clock, then the tools. The bridge comes last, text-free, if at all. **Proposal for Leo, not a blocker yet:** add modq1 and modtool1 to #147's merge preconditions or to iship1's blockers. Until both are on a phone, the 24-hour promise rests on Leo reading pushes, and removal means raw SQL.
+
+- [ ] `dev/dev-modaud1-2026-12-16T10:30-durable-admin-action-trail.md` — A durable `admin_actions` table that `cleanup_error_logs` never touches. The API admin grant writes to it (today it is unaudited: `update_user_admin.py:47-48`), and other admins get a text-free push. Backend only. Status: ready. Blocked-by: —.
+- [ ] `dev/dev-modq1-2026-12-16T10:30-report-queue-and-24-hour-clock.md` — A report queue with recorded decisions, an evidence pack built from ids, enums and counts only, logging for emailed reports, and a server-side clock at 12, 20 and 24 hours with durable breaches and metrics. A UI change: name the release that carries it. Status: ready. Blocked-by: modaud1.
+- [ ] `dev/dev-modtool1-2026-12-16T10:30-disable-accounts-and-remove-content.md` — Disable and enable accounts (refused on all three auth paths at the next request), remove and restore recipes and books (a moderation lock the owner's restore cannot clear), and view target. Every action is recorded in `admin_actions` and is a human click; no script can perform one. A UI change. Status: ready. Blocked-by: modaud1 (the panel buttons also need modq1).
+- [-] `dev/dev-delreq1-2026-12-16T10:30-account-deletion-requests-by-email.md` — Deletion requested by email and verified by a single-use link to the address on record; it then runs the same function as `DELETE /v1/users/me`. Web sign-in (path a) is checked first. Status: blocked. Blocked-by: Leo's autonomy answer (design §15.4), PR #152, an outbound email sender (none exists).
+
 ---
 
 ## Epic — import-flow-hardening (active; ifh-1/2 already on main)
