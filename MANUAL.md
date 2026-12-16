@@ -651,15 +651,19 @@ isn't available and nothing was deleted. Apple 5.1.1(v) and Play both need it
   unverified for this tenant. Check the connection, then test with a
   throwaway Apple ID: delete in the app → iOS Settings → Apple ID → Sign in
   with Apple must no longer list Palateful.
-- [ ] **S3 noncurrent versions — PR #160, then the screen copy.** `parser_inputs`
-  and `parser_outputs` are versioned with no prod lifecycle, and the purge
-  deletes without `VersionId`, so **every** purged photo/upload/OCR file
-  survives as a noncurrent version, forever. PR #160 adds a 30-day
-  `noncurrent_version_expiration`; it needs a terraform apply. The Delete
-  account screen says copies are kept "with no set date for deleting those
-  copies yet" (D-8). After #160 is applied, change that sentence to the
-  30-day version in the next app release, along with its row in
-  `_devx/workstreams/account-deletion/decisions/2026-12-11-screen-copy-claims.md`.
+- [ ] **S3 noncurrent versions — #160 applied; the screen copy is next.**
+  `parser_inputs` and `parser_outputs` are versioned, and the purge deletes
+  without `VersionId`, so a purged photo/upload/OCR file becomes a noncurrent
+  version. #160 (`991c2b74`) added a 30-day `noncurrent_version_expiration`.
+  `terraform-prod` applied it on 2026-12-16 (run 49871175253: "2 added").
+  The Delete account screen still says copies are kept "with no set date for
+  deleting those copies yet" (D-8), which now understates deletion. Before
+  saying "30 days", note that a **failed** purge leaves the current version,
+  which no lifecycle rule expires (the `AccountDeletionMediaPurge` audit row
+  names the prefixes). The 30-day sentence is true only if failed purges are
+  retried or swept. Change the copy and its row in
+  `_devx/workstreams/account-deletion/decisions/2026-12-11-screen-copy-claims.md`
+  together.
 - [x] **Celery beat runs in prod — configured.** The prod worker task runs
   `celery … worker --beat` (`terraform/modules/ecs/main.tf`, desired count 1),
   and the beat schedule includes `cleanup_error_logs` and

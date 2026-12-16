@@ -60,10 +60,12 @@ and that is #152's merge precondition. So cutting it costs nothing in production
 
 ## When this table changes
 
-- **PR #160 applied** (30-day noncurrent expiry on both parser buckets): the
-  storage sentence can say "deleted 30 days later". That is an app release,
-  so until one ships the screen understates what is deleted, never
-  overstates it.
+- **PR #160 applied** (30-day noncurrent expiry on both parser buckets;
+  `terraform-prod` 2026-12-16, run 49871175253). After a successful purge, the
+  copies are now deleted 30 days later. A failed purge still leaves the current
+  version with no expiry. So "deleted 30 days later" also needs failed purges
+  retried or swept. Until then, "no set date" understates deletion and never
+  overstates it. Any change ships in an app release.
 - **`debug-dlshared1` fixed** (`delete_user.py` calls `erase_user`): a
   fallback pointer may come back.
 - Any new FK into `users`, or a change to a retention setting named above:
