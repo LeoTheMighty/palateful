@@ -202,6 +202,20 @@ jobs:
       - name: No stale workstream pointers (stptr1 guard)
         run: python3 tools/stale-pointer-check.py
 
+      # tsnote1 — app/web/terms.html §9 promises an in-app notice of a
+      # material change, and nothing in the app can give one yet (pvnote1's
+      # notice covers the privacy policy only). Until tsnote1 ships, the Terms
+      # may not move: the page's version and effective date must equal
+      # tools/terms-notice-pin.txt. The self-test runs first and drives the
+      # check red on scratch copies, so the green step below is one that could
+      # have been red. The page is not on main until stweb1 lands; the check
+      # says so and still requires the pin to parse.
+      - name: Terms-notice guard self-test (tsnote1)
+        run: python3 tools/terms-version-check.py --self-test
+
+      - name: Terms of Use are pinned until the app can announce a change (tsnote1)
+        run: python3 tools/terms-version-check.py
+
       # Unconditional for the same reason: it reads every project.json, and
       # the failure it guards (covcomb1) only shows under `-t test
       # --parallel`, never when a target is run on its own.
