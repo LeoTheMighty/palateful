@@ -9,8 +9,8 @@ flowchart LR
 ```
 
 The guard ships before anything can delete, so no ordering of merges can
-open the re-provisioning hole. The endpoint ships dark (503) until Leo adds
-the M2M secret. All five phases go out as separate commits in one PR
+open the re-provisioning hole. Leo added the M2M secret on 2026-12-16 and
+the PR carries the task-definition lines, so the endpoint is live on merge (D-9). All five phases go out as separate commits in one PR
 against `main` (the request asks for one PR, not merged).
 
 Riskiest phase: **2** — erasure is the only step that cannot be rolled back

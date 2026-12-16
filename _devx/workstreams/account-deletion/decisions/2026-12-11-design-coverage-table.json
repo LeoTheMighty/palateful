@@ -10,7 +10,7 @@
       "id": "G-2",
       "status": "partial",
       "where": "Design \u00a7 Architecture, \u00a7 The screen; Migration plan 3-4",
-      "note": "self-judged by the authoring session (no subagent tool). Code side complete; passing review also needs Leo's M2M secret, a deployed backend and a release (Migration plan 3-4) and the Apple-revocation check."
+      "note": "self-judged by the authoring session (no subagent tool). Code side complete; Leo's M2M secret exists (2026-12-16, D-9); passing review also needs the merge's deploy and a release (Migration plan 3-4) and the Apple-revocation check."
     },
     {
       "id": "G-3",

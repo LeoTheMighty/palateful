@@ -54,7 +54,7 @@
 - **Severity:** concern
 - **Blocks:** gate-design
 - **Origin:** devx gate coverage · _devx/workstreams/account-deletion/design/agent.md
-- **Recommendation:** G-2 is ⚠️ partial (self-judged by the authoring session (no subagent tool). Code side complete; passing review also needs Leo's M2M secret, a deployed backend and a release (Migration plan 3-4) and the Apple-revocation check.)
+- **Recommendation:** G-2 is ⚠️ partial (self-judged by the authoring session (no subagent tool). Code side complete; Leo's M2M secret exists (2026-12-16, D-9); passing review also needs the merge's deploy and a release (Migration plan 3-4) and the Apple-revocation check.)
 - **Status:** open
 - **Resolution:** —
 

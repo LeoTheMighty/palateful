@@ -105,3 +105,20 @@ is **cut**: nothing can make it true until `debug-dlshared1` is fixed. Failure
 copy says "nothing was deleted" only where the server refused before any
 change or rolled back. A 401 `ACCOUNT_DELETED` on retry counts as success.
 Claim-by-claim paths: `2026-12-11-screen-copy-claims.md`.
+
+## D-9: The task-definition lines ride in this PR; prod has no dark stage
+
+Added 2026-12-16. Leo created the Auth0 M2M app and added `mgmt_client_id`,
+`mgmt_client_secret` and `mgmt_domain` to `palateful-auth0-prod` in the
+console. The orchestrating session checked it without printing a value: all six
+keys present, a client-credentials grant returns 200, the token's only scope is
+`delete:users`, and `mgmt_domain` is the `*.auth0.com` tenant domain. This
+session did not touch prod; it relies on that check.
+
+The reason for keeping the three `AUTH0_MGMT_*` lines out of the PR was that a
+task definition naming a missing key cannot start. That reason no longer holds.
+**Decision: add them to `terraform/modules/ecs/main.tf` here**, so the merge's
+`terraform-prod` deploys the endpoint live. The 503 path (D-5, FR-7) stays for
+any environment without the credentials. Terraform does not own the secret's
+value (`ignore_changes = [secret_string]` in `modules/secrets`), so an apply
+cannot remove Leo's keys.

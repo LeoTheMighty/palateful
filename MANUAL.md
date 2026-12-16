@@ -612,27 +612,33 @@ longer find what it rewrites". That is the likeliest first-year breakage.
 ## Account deletion — what only Leo can provision (filed by account-deletion 78df0d, 2026-12-11)
 
 Self-service deletion (`DELETE /v1/users/me`, Profile → Delete account) ships
-**dark**: with no Auth0 Management credentials the endpoint answers 503
-`ACCOUNT_DELETION_UNAVAILABLE`, changes nothing, and the app tells the user to
-email. Apple 5.1.1(v) and Play both need it *working* in prod before
-submission. In order:
+**live on merge** since 2026-12-16 (D-9): the keys below exist and #152 carries
+the task-definition lines. Without the credentials the endpoint answers 503
+`ACCOUNT_DELETION_UNAVAILABLE`, changes nothing, and the app says deletion
+isn't available and nothing was deleted. Apple 5.1.1(v) and Play both need it
+*working* in prod before submission. In order:
 
-- [ ] **Create the Auth0 M2M application.** Auth0 dashboard → Applications →
+- [x] **Create the Auth0 M2M application.** Done by Leo 2026-12-16; the
+  orchestrating session saw a client-credentials grant return 200 with scope
+  `delete:users` only. Auth0 dashboard → Applications →
   Create Application → *Machine to Machine* (e.g. "Palateful API — account
   deletion") → authorize it for **Auth0 Management API** with the single
   scope **`delete:users`**. Nothing else.
-- [ ] **Add three keys to the existing `auth0` secret** in Secrets Manager
+- [x] **Add three keys to the existing `auth0` secret** (done by Leo
+  2026-12-16; `palateful-auth0-prod` holds all six keys, `mgmt_domain` is the
+  `*.auth0.com` tenant domain) in Secrets Manager
   (the JSON secret `var.auth0_secret_arn` points at, which already has
   `domain` / `client_id` / `audience`): `mgmt_client_id`,
   `mgmt_client_secret`, and `mgmt_domain` = the **tenant** domain
   (`<tenant>.<region>.auth0.com`, Settings → Domain). `mgmt_domain` is
   required here: `AUTH0_DOMAIN` is the custom domain `auth.palateful.app`,
   and the Management API audience is the tenant domain.
-- [ ] **Only after the keys exist**, wire them into the API task definition
-  (`terraform/modules/ecs/main.tf`, the API container's `secrets`, beside
-  the `AUTH0_*` lines at :332-334) and deploy. A task definition naming a
-  JSON key the secret lacks fails to start — which is why this PR does not
-  add them:
+- [ ] **Task-definition lines — in #152, deployed by its merge.** Added to
+  the API container's `secrets` in `terraform/modules/ecs/main.tf`, after the
+  `AUTH0_*` lines, once the keys existed (D-9); `terraform-prod` applies them
+  on merge. Tick this when that deploy is green. A task definition naming a
+  JSON key the secret lacks fails to start, so never rename or remove a key
+  while these lines name it:
   ```hcl
   { name = "AUTH0_MGMT_CLIENT_ID",     valueFrom = "${var.auth0_secret_arn}:mgmt_client_id::" },
   { name = "AUTH0_MGMT_CLIENT_SECRET", valueFrom = "${var.auth0_secret_arn}:mgmt_client_secret::" },

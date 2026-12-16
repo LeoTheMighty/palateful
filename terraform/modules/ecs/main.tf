@@ -332,6 +332,14 @@ resource "aws_ecs_task_definition" "api" {
           { name = "AUTH0_DOMAIN", valueFrom = "${var.auth0_secret_arn}:domain::" },
           { name = "AUTH0_CLIENT_ID", valueFrom = "${var.auth0_secret_arn}:client_id::" },
           { name = "AUTH0_AUDIENCE", valueFrom = "${var.auth0_secret_arn}:audience::" },
+          # account-deletion (78df0d): the M2M app's credentials, scope
+          # delete:users only. Without them DELETE /v1/users/me answers 503.
+          # A key missing from the secret stops the task from starting, so
+          # these lines followed the keys (MANUAL.md § Account deletion).
+          # mgmt_domain is the tenant domain, not the custom AUTH0_DOMAIN.
+          { name = "AUTH0_MGMT_CLIENT_ID", valueFrom = "${var.auth0_secret_arn}:mgmt_client_id::" },
+          { name = "AUTH0_MGMT_CLIENT_SECRET", valueFrom = "${var.auth0_secret_arn}:mgmt_client_secret::" },
+          { name = "AUTH0_MGMT_DOMAIN", valueFrom = "${var.auth0_secret_arn}:mgmt_domain::" },
           { name = "OPENAI_API_KEY", valueFrom = var.openai_secret_arn },
           { name = "FIREBASE_CREDENTIALS_JSON", valueFrom = var.firebase_secret_arn },
         ],

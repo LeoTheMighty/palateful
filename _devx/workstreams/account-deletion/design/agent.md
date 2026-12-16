@@ -20,7 +20,7 @@
 - Coverage is pinned at 100% (branch) for `services/api/src` (`services/api/pyproject.toml` `fail_under = 100`): every new line in `src/` needs a test.
 - Routers are async (`get_current_user_async` + `AsyncDatabase`, `services/api/src/routers/v1/user_router.py:1-8`); the MCP path and the sync `get_current_user` (still used by `get_optional_user`, `require_admin`) are sync.
 - No Auth0 Management client exists; `utils.services.auth0` only verifies JWTs against JWKS (`libraries/utils/utils/services/auth0.py:282`).
-- Secrets reach ECS from the `auth0_secret_arn` JSON secret (`terraform/modules/ecs/main.tf:332-334`). A task definition that names a JSON key the secret lacks fails to start, so this change must not add terraform secret references before Leo adds the keys.
+- Secrets reach ECS from the `auth0_secret_arn` JSON secret (`terraform/modules/ecs/main.tf:332-334`). A task definition that names a JSON key the secret lacks fails to start, so this change must not add terraform secret references before Leo adds the keys. Leo added them on 2026-12-16; the three references are now in this change (D-9).
 - Postgres default isolation (READ COMMITTED — no `isolation_level` set in `libraries/utils/utils/services/database.py:43,91`).
 - Do not touch `app/android/`, `app/ios/`, `app/pubspec.yaml` `version:`; keep `app/lib/main.dart` / `app/lib/core/router/app_router.dart` diffs minimal (shake-to-report shares them).
 
@@ -45,7 +45,7 @@
 
 - `/delete-account` web page (APP_STORE_RELEASE B2), AI consent (B5), "OpenAI processes recipe content" policy line.
 - Switching `services/api/scripts/delete_user.py` to this erasure — filed as a debug item; it keeps today's behaviour.
-- Terraform: the two new secret keys and the S3 noncurrent-version expiry are Leo's.
+- Terraform: the three secret keys (added 2026-12-16) and the S3 noncurrent-version expiry (#160) are Leo's. The three `AUTH0_MGMT_*` task-definition lines are in this change (D-9).
 - Deleting Crashlytics/Firebase, Auth0 log, or OpenAI-retained copies.
 
 ## Assumptions
@@ -160,8 +160,8 @@ A link "Want a copy? Go back and use Export Collection first". A text field "Typ
 ## Migration plan
 
 1. Migration `deletedids01` adds the table (additive; old code ignores it). Downgrade drops it.
-2. Deploy with `AUTH0_MGMT_*` unset: the guard is live (no tombstones yet, so it refuses nothing), the endpoint answers 503 and the app says deletion isn't available and nothing was deleted. Safe on its own.
-3. Leo creates the M2M app, adds the two keys to the `auth0` secret, then adds the two `secrets` lines to the API task definition and deploys; the endpoint becomes live.
+2. Leo creates the M2M app (scope `delete:users` only) and adds `mgmt_client_id`, `mgmt_client_secret` and `mgmt_domain` to the `auth0` secret. Done 2026-12-16.
+3. The merge deploys the guard, the endpoint and the three `AUTH0_MGMT_*` task-definition lines together (`terraform-prod` applies them), so prod has no dark stage (D-9). Anywhere the credentials are unset, the endpoint answers 503 and the app says deletion isn't available and nothing was deleted.
 4. Mobile release carrying the screen (version bump owned by that release).
 
 ## Decision log
@@ -169,8 +169,10 @@ A link "Want a copy? Go back and use Export Collection first". A text field "Typ
 | Date | Decision | Record |
 | --- | --- | --- |
 | 2026-12-11 | D-1…D-7 (immediate delete, handover, telemetry unlinked, admins refused, fail closed, 1 h hashed tombstone, privacy scope) | [product-decisions](../decisions/2026-12-11-product-decisions.md) |
+| 2026-12-11 | D-8 (the screen says what the code does; conservative, not conditional) | [product-decisions](../decisions/2026-12-11-product-decisions.md), [claims](../decisions/2026-12-11-screen-copy-claims.md) |
+| 2026-12-16 | D-9 (keys exist, so the task-definition lines ride in this PR; no dark stage in prod) | [product-decisions](../decisions/2026-12-11-product-decisions.md) |
 
 ## Unresolved design questions
 
 - Does Auth0 revoke Sign in with Apple tokens on delete in this tenant? — Leo, Auth0 dashboard (Apple connection "fetch refresh token"); does not block a P0.
-- Is celery beat running in prod? — Leo; affects the 30-day promise, not a P0.
+- Is celery beat running in prod? — configured: the prod worker runs `celery … worker --beat` (Terraform; MANUAL.md).

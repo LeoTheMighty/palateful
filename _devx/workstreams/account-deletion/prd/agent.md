@@ -198,8 +198,10 @@ no override.
 
 When the Auth0 Management credentials are not configured, the endpoint
 answers 503 `ACCOUNT_DELETION_UNAVAILABLE` without touching the database or
-Auth0. The app tells the user to email support. Deletion never proceeds with
-the identity left alive.
+Auth0. The app says deletion isn't available right now and nothing was
+deleted (D-8 cut the email fallback). Deletion never proceeds with the
+identity left alive. In prod the credentials exist (Leo, 2026-12-16), so this
+is the path for an environment without them, not a launch state (D-9).
 
 ### FR-8: Audit
 

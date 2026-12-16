@@ -21,7 +21,7 @@
 
 - `/delete-account` web page, AI-consent prompt, OpenAI recipe-content policy line (APP_STORE_RELEASE B2/B5/B4).
 - `app/web/privacy.html` — owned by story **pvpol1** (privacy rewrite + `/delete-account` page; coordinated across sessions 2026-12-11). This workstream hands it the facts (design/research.md RQ5–RQ6, the screen copy) and E-7 as its acceptance check; E-7 stays RED here until pvpol1 lands.
-- Any terraform change (secret keys, task-definition `secrets`, S3 noncurrent expiry) — Leo's, listed in `MANUAL.md`.
+- Terraform beyond the three `AUTH0_MGMT_*` task-definition lines (added once Leo's keys existed, D-9): the secret keys and the S3 noncurrent expiry (#160) are Leo's, listed in `MANUAL.md`.
 - Changing `services/api/scripts/delete_user.py` — its gaps are filed as a debug item.
 - `app/pubspec.yaml` version bump (owned by the release that carries this), anything under `app/android/` or `app/ios/`.
 
@@ -31,7 +31,7 @@
 |---|---|---|---|
 | The guard adds a query to every authed request on three paths; a bug there locks everyone out | 1 | high | Revert-safe before any tombstone exists: the table is empty until phase 3 is live, so a guard bug shows as a query error in tests, not refusals; revert the phase. |
 | Migration is additive but deploys before the code that uses it | 1 | low | Downgrade drops the table; nothing reads it except the guard. |
-| Erasure SQL deletes rows another member still needs | 2 | high | Not revert-safe once run in prod — data is gone. Mitigation is E-4 on a real schema before the endpoint can be called, and the endpoint stays dark (503) until Leo adds the secret. |
+| Erasure SQL deletes rows another member still needs | 2 | high | Not revert-safe once run in prod — data is gone. Mitigation is E-4 on a real schema before the endpoint can be called. The endpoint is live from the merge's deploy (D-9), so E-4 and the merge review are the gate. |
 | Auth0 Management behaviour differs from the documented 204/404 | 3 | med | Endpoint fails closed (rollback, 503); fix forward. |
 | Real-DB tests need Postgres locally; CI has it | 2, 3 | low | They error (not skip) without Postgres; CI's `test` job has one. Run locally against a pgvector container. |
 | Shared files with shake-to-report (`profile_screen.dart`, `app_router.dart`) | 4 | low | Hunks kept to the Account section and one `GoRoute`; resolve trivially on rebase. |
@@ -128,7 +128,7 @@ waivers: []
 
 ### 3. Phase: Deletion endpoint, Auth0 Management client, media purge
 
-**Overview**: the HTTP surface and the identity deletion that makes the erasure safe to expose; dark until the secret exists.
+**Overview**: the HTTP surface and the identity deletion that makes the erasure safe to expose; 503 wherever the credentials are unset (prod has them, D-9).
 
 **Files**:
 - `services/api/src/account_deletion/auth0_management.py` — client + factory.

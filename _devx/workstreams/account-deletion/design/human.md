@@ -34,5 +34,8 @@ test fails when a new one appears.
 **New:** `deleted_identities` table, `services/api/src/account_deletion/`,
 5 error codes (45–49), `DeleteAccountScreen` at `/profile/delete-account`.
 
-**Ships dark:** with `AUTH0_MGMT_*` unset the endpoint answers 503 and the
-app says deletion isn't available and nothing was deleted; Leo's secret turns it on.
+**Live on merge:** Leo added the M2M keys to the `auth0` secret on
+2026-12-16, and this PR adds the three `AUTH0_MGMT_*` task-definition lines,
+so the endpoint works as soon as the merge deploys (D-9). With them unset (dev,
+local) it answers 503 and the app says deletion isn't available and nothing
+was deleted.

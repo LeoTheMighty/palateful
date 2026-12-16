@@ -101,7 +101,7 @@ A deliberate shake on an iOS or Android phone shows a prompt; a tap opens the de
 
 ### Epic — account-deletion (workstream 78df0d; RED gate passed 2026-12-11)
 
-Self-service account deletion — Apple 5.1.1(v) / Play blocker (APP_STORE_RELEASE B1). `DELETE /v1/users/me` erases solo spaces, hands shared ones over, deletes the Auth0 identity before commit and tombstones it so no still-valid token re-provisions the user. Ships dark (503) until Leo provisions the Auth0 M2M secret (`MANUAL.md`). All five phases in ONE PR against `main`, not to be merged by an agent — it deletes user data. Plan: `_devx/workstreams/account-deletion/plan/agent.md`.
+Self-service account deletion — Apple 5.1.1(v) / Play blocker (APP_STORE_RELEASE B1). `DELETE /v1/users/me` erases solo spaces, hands shared ones over, deletes the Auth0 identity before commit and tombstones it so no still-valid token re-provisions the user. Leo provisioned the Auth0 M2M secret 2026-12-16 and the PR carries the task-definition lines, so it is live on merge (D-9; `MANUAL.md`). All five phases in ONE PR against `main`, not to be merged by an agent — it deletes user data. Plan: `_devx/workstreams/account-deletion/plan/agent.md`.
 
 - [/] `dev/dev-adl101-2026-12-11T14:40-tombstone-and-guard.md` — Tombstone and re-provisioning guard. Status: in-review (PR #152, not merged — Leo's). Blocked-by: —.
 - [/] `dev/dev-adl102-2026-12-11T14:40-account-erasure.md` — Account erasure. Status: in-review (PR #152, not merged — Leo's). Blocked-by: adl101.
