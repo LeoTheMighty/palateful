@@ -4,7 +4,7 @@ type: dev
 created: 2026-12-11T13:00:00-07:00
 title: Backend — block a user and report a user or content
 from: _bmad-output/planning-artifacts/epic-app-store-ios-release.md
-status: in-progress
+status: done
 owner: /devx (orchestrator-dispatched tab, worktree palateful-worktree-feat-dev-ugcrb1)
 branch: feat/dev-ugcrb1
 ---
@@ -135,3 +135,10 @@ but **no block and no report**. Leo chose to build a minimal version
   consent, and deleting that tier's block filter still turns it RED. Full
   api suite: 3004 passed, coverage 100.00%, pytest exit 0. Silent-catch
   guard and ruff clean.
+- merged (recorded 2026-12-16, from ugcrb2's PR — no separate push to
+  `main`): PR #154 merged as `fe6d53d0`; the deploy run for it succeeded
+  (images, `terraform-prod`, `run-migrator`, `deploy-services`).
+  Unauthenticated GETs against prod answer 422 on `/v1/users/me/blocks`
+  (missing auth header, same as `/v1/users/me`) and 405 on
+  `/v1/reports` and `/v1/users/{id}/block`, against 404 for an unknown
+  route — the routes are live.

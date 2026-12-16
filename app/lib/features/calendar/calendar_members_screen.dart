@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/di/injection.dart';
 import '../../core/services/api_client.dart';
+import '../profile/providers/profile_provider.dart';
+import '../safety/widgets/user_safety_actions.dart';
 import 'models/calendar_member.dart';
 import 'providers/active_calendar_provider.dart';
 import 'services/calendar_service.dart';
@@ -307,7 +309,11 @@ class _CalendarMembersScreenState extends ConsumerState<CalendarMembersScreen> {
     final members = _members ?? const <CalendarMember>[];
     final active = members.where((m) => !m.isPending).toList();
     final pending = members.where((m) => m.isPending).toList();
-    final selfId = _meId();
+    // ugcrb2: the signed-in user's real id when the profile has loaded —
+    // the role heuristic in [_meId] picks the first editor, which is not
+    // always you, and Report/Block must never land on your own row.
+    final selfId =
+        ref.watch(profileProvider).value?['id']?.toString() ?? _meId();
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -363,6 +369,8 @@ class _CalendarMembersScreenState extends ConsumerState<CalendarMembersScreen> {
   }) {
     final showSelfLeave = isSelf && !_isOwner;
     final showOwnerActions = _isOwner && !isSelf && !m.isOwner;
+    final displayName = m.name ?? 'this member';
+    final userId = m.userId ?? '';
     return ListTile(
       leading: Icon(Icons.person, color: colorScheme.primary),
       title: Text(m.name ?? 'Member'),
@@ -371,12 +379,23 @@ class _CalendarMembersScreenState extends ConsumerState<CalendarMembersScreen> {
           ? PopupMenuButton<String>(
               enabled: !_busy,
               onSelected: (v) {
+                if (handleUserSafetySelection(
+                  context,
+                  v,
+                  userId: userId,
+                  displayName: displayName,
+                )) {
+                  return;
+                }
                 if (v == 'promote') _promote(m);
                 if (v == 'remove') _remove(m);
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'promote', child: Text('Promote to Owner')),
-                PopupMenuItem(value: 'remove', child: Text('Remove')),
+              itemBuilder: (context) => [
+                const PopupMenuItem(value: 'promote', child: Text('Promote to Owner')),
+                const PopupMenuItem(value: 'remove', child: Text('Remove')),
+                // ugcrb2: Report / Block. A block leaves membership alone.
+                const PopupMenuDivider(),
+                ...userSafetyMenuItems(context, displayName),
               ],
             )
           : showSelfLeave
@@ -384,7 +403,9 @@ class _CalendarMembersScreenState extends ConsumerState<CalendarMembersScreen> {
                   onPressed: _busy ? null : _leave,
                   child: const Text('Leave'),
                 )
-              : null,
+              : isSelf
+                  ? null
+                  : UserSafetyMenu(userId: userId, displayName: displayName),
     );
   }
 

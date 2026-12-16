@@ -847,6 +847,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           ),
           const SizedBox(height: 8),
           _buildProfileTile(
+            icon: Icons.block,
+            label: 'Blocked users',
+            value: 'People you have blocked',
+            onTap: () => context.push('/profile/blocked-users'),
+            colorScheme: colorScheme,
+            textTheme: textTheme,
+          ),
+          const SizedBox(height: 8),
+          _buildProfileTile(
             icon: Icons.notifications_outlined,
             label: 'Notifications',
             value: 'Push notifications & quiet hours',

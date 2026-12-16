@@ -16,6 +16,10 @@ import 'mutation_failure_copy.dart';
 /// `setState` before the user sees the failure message (rp-2 notification
 /// prefs toggle is the canonical example).
 ///
+/// [messenger] overrides the lookup from [context], for a caller whose
+/// widget may have unmounted while the request was in flight (it captured
+/// the messenger before awaiting).
+///
 /// The [ScaffoldMessenger] for the passed [context] clears any existing
 /// Snackbar first so rapid-failure sequences don't queue four-deep
 /// ambiguous toasts (epic UX Risk — "Snackbar width at 320px").
@@ -26,6 +30,7 @@ void showMutationFailureSnackbar(
   VoidCallback? rollback,
   String? suffix,
   Duration visibleFor = const Duration(seconds: 5),
+  ScaffoldMessengerState? messenger,
 }) {
   // Fire the rollback synchronously — callers rely on it running before
   // the messenger lookup so the UI has already snapped back by the time
@@ -36,11 +41,11 @@ void showMutationFailureSnackbar(
   final title = copy?.title ?? "Couldn't complete that action";
   final message = suffix == null ? title : '$title$suffix';
 
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  if (messenger == null) return;
+  final target = messenger ?? ScaffoldMessenger.maybeOf(context);
+  if (target == null || !target.mounted) return;
 
-  messenger.removeCurrentSnackBar();
-  messenger.showSnackBar(
+  target.removeCurrentSnackBar();
+  target.showSnackBar(
     SnackBar(
       content: Text(message),
       duration: visibleFor,

@@ -73,6 +73,42 @@ is between the inviter and the invitee.
 A refused recipe-book member add no longer sends a "book shared" push:
 before `ugcrb1` the router sent it whatever the add returned.
 
+## In the app (`ugcrb2`)
+
+Report and Block sit in a "⋮" menu on every place the app shows another
+person (`app/lib/features/safety/`). The signed-in user's own row never
+gets one.
+
+| Where | Report | Block | After a block |
+|---|---|---|---|
+| Search → people | the user | yes | the row disappears, and so do their public recipes |
+| Search → public recipes | the recipe, and the book owner | the owner | the owner's recipes disappear |
+| Invitations → received | the sender | yes | their invitations leave both tabs |
+| Invite-link preview | the link creator | yes | the preview closes |
+| Recipe book → Members | each member | yes | the row stays: membership is unchanged |
+| Calendar → Members | each member | yes | the row stays: membership is unchanged |
+| Recipe detail, in a book someone else owns | the recipe | — | — |
+| Profile → Blocked users | — | Unblock | — |
+
+Since `ugcrb2`, every member of a shared book can open its member list
+(read-only unless owner); before, only the owner could, which left
+viewers and editors no way to reach another member.
+
+Not covered, because the app has no such screen: a friend list, a
+friend's profile, and incoming friend requests (the API has them; the app
+never shows them). Also not covered: meal-event participant chips,
+shopping-list presence avatars, and recipe notes (notes show no author,
+and the API has no note report target; reporting the recipe covers them).
+
+The block confirmation states only what the server does: no requests,
+invitations, direct adds or invite-link joins either way, hidden from
+each other's search, friendship and pending invitations removed, shared
+spaces kept, the other person not notified. A report confirms "sent to
+the Palateful team" and promises nothing about review time. A report
+that fails says so with Retry (`showMutationFailureSnackbar`); reports
+never use the feedback sheet's offline queue, whose failed write is
+silent.
+
 ## Reporting
 
 `POST /v1/reports` files a row in the existing feedback inbox

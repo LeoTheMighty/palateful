@@ -22,6 +22,7 @@ import '../../features/profile/services/profile_service.dart';
 import '../../features/recipes/services/cooking_log_service.dart';
 import '../../features/recipes/services/recipe_service.dart';
 import '../../features/recipes/services/session_alias_map.dart';
+import '../../features/safety/services/user_safety_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -72,6 +73,9 @@ void setupDependencies() {
   );
   getIt.registerLazySingleton<CookingLogService>(
     () => CookingLogService(getIt<ApiClient>()),
+  );
+  getIt.registerLazySingleton<UserSafetyService>(
+    () => UserSafetyService(getIt<ApiClient>()),
   );
   getIt.registerLazySingleton<ActivityReadProvider>(
     () => ActivityReadProvider(getIt<ApiClient>()),

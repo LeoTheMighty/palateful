@@ -1042,7 +1042,10 @@ class _RecipeBookDetailScreenState
                     tooltip: 'Share',
                     onPressed: _shareBook,
                   ),
-                if (_isShared && _userRole == 'owner')
+                // ugcrb2: every member of a shared book can open the member
+                // list — read-only unless owner — to report or block a
+                // member. The book response already lists them for everyone.
+                if (_isShared)
                   IconButton(
                     icon: const Icon(Icons.group),
                     tooltip: 'Members',
