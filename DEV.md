@@ -22,7 +22,7 @@ Public iOS App Store release, from `docs/APP_STORE_RELEASE.md` (PR #140). Epic: 
 - [ ] `dev/dev-aslist-2026-12-11T13:00-app-store-listing-pack.md` — `docs/APP_STORE_LISTING.md`: paste-ready metadata (no pricing outside the description), App Privacy and age-rating answer keys, review notes. Status: ready. Blocked-by: pvpol1, stweb1.
 - [ ] `dev/dev-asshot-2026-12-11T13:00-iphone-store-screenshots.md` — iPhone screenshots at 1320×2868 + 1206×2622 with no pricing in captions, reproducible by script (the local simulator is broken; device fallback). Status: ready. Blocked-by: ipadf1 (discharged: #148 merged `113f250b`).
 - [x] `dev/dev-iosrel-2026-12-11T13:00-app-store-release-runbook-and-version-guard.md` — App Store release runbook in DEPLOYMENT.md, plus a CI guard that refuses a pubspec version name already released (the version-train rule), with a negative control. Status: done. Blocked-by: —. PR: https://github.com/LeoTheMighty/palateful/pull/156 (merged `cd6d8787`).
-- [ ] `dev/dev-iship1-2026-12-11T13:00-cut-first-public-ios-release.md` — Cut the release candidate: the one version bump, a TestFlight build, a real-iPhone smoke of every story (including deletion end to end), then hand-off for Leo to submit. Status: ready. Blocked-by: ipadf1, iospm1, stweb1, aicns2, ugcrb2, pvpol1, aslist, asshot, iosrel, feat/account-deletion.
+- [ ] `dev/dev-iship1-2026-12-11T13:00-cut-first-public-ios-release.md` — Cut the release candidate: the one version bump, a TestFlight build, a real-iPhone smoke of every story (including deletion end to end), then hand-off for Leo to submit. Status: ready. Blocked-by: ipadf1, iospm1, stweb1, aicns2, ugcrb2, pvpol1, aslist, asshot, iosrel, feat/account-deletion, deployord1.
 - [ ] `dev/dev-dgate1-2026-12-11T13:00-false-deploy-approval-gate-claims.md` — `ci.yml:8-10` and `force-deploy.yml:11-13` claim a required-reviewer gate; `production` has 0 protection rules. Needs Leo's choice in INTERVIEW.md (a separate gated env, or honest comments), then a CI check that comments match the API. Status: ready. Blocked-by: INTERVIEW decision.
 - [ ] `dev/dev-lndlk1-2026-12-11T13:00-landing-page-store-links.md` — Landing page store links: replace the placeholder App Store id and the wrong Play package `app.palateful`. Status: ready. Blocked-by: iship1 + app live.
 - [ ] `dev/dev-uiscn1-2026-12-11T15:00-uiscene-lifecycle-migration.md` — UIScene lifecycle migration. From April 2027 (day unpublished) uploads must use the iOS 27 SDK, and Xcode 27 builds without UIScene do not launch. Reworks `AppDelegate.swift:26-42` (channels off `rootViewController`) and moves the APNs self-heal to `sceneDidBecomeActive`; proven on a device. Not a v1 blocker; a v1.1 deadline, and live now if anything builds with Xcode 27. Status: ready. Blocked-by: —. Serialise with ipadf1/iospm1 (pbxproj).
@@ -99,6 +99,16 @@ A deliberate shake on an iOS or Android phone shows a prompt; a tap opens the de
 - [ ] `dev/dev-shk104-2026-11-25T10:03-shake-host.md` — Shake host — prompt, suppression, feedback for every admitted user. Status: ready. Blocked-by: shk102, shk103.
 - [ ] `dev/dev-shk105-2026-11-25T10:03-switch-and-hint.md` — Device switch and discoverability hint. Status: ready. Blocked-by: shk104.
 - [ ] `dev/dev-shk106-2026-11-25T10:03-admin-dev-request-route.md` — Admins get the dev-request form. Status: ready. Blocked-by: shk105. External gate X-1: merge only after arq103's route is on `main`; then E-7 on a release build (X-2).
+
+### Epic — account-deletion (workstream 78df0d; RED gate passed 2026-12-11)
+
+Self-service account deletion — Apple 5.1.1(v) / Play blocker (APP_STORE_RELEASE B1). `DELETE /v1/users/me` erases solo spaces, hands shared ones over, deletes the Auth0 identity before commit and tombstones it so no still-valid token re-provisions the user. Leo provisioned the Auth0 M2M secret 2026-12-16 and the PR carries the task-definition lines, so it is live on merge (D-9; `MANUAL.md`). All five phases in ONE PR against `main`, not to be merged by an agent — it deletes user data. Plan: `_devx/workstreams/account-deletion/plan/agent.md`.
+
+- [/] `dev/dev-adl101-2026-12-11T14:40-tombstone-and-guard.md` — Tombstone and re-provisioning guard. Status: in-review (PR #152, not merged — Leo's). Blocked-by: —.
+- [/] `dev/dev-adl102-2026-12-11T14:40-account-erasure.md` — Account erasure. Status: in-review (PR #152, not merged — Leo's). Blocked-by: adl101.
+- [/] `dev/dev-adl103-2026-12-11T14:40-deletion-endpoint.md` — Deletion endpoint, Auth0 Management client, media purge. Status: in-review (PR #152, not merged — Leo's). Blocked-by: adl102.
+- [/] `dev/dev-adl104-2026-12-11T14:40-delete-account-screen.md` — In-app delete-account flow. Status: in-review (PR #152, not merged — Leo's). Blocked-by: adl103. Parallel-safe with adl105.
+- [/] `dev/dev-adl105-2026-12-11T14:40-privacy-and-docs.md` — Privacy policy and operator docs. Status: in-review (PR #152, not merged — Leo's). Blocked-by: adl103. Parallel-safe with adl104.
 
 ### Epic — rotation-self-heal (workstream 462355; RED gate passed 2026-07-27)
 

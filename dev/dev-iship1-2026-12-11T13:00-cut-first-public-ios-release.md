@@ -46,7 +46,9 @@ releasing stay Leo's.
 ## Blocked-by
 
 `ipadf1`, `iospm1`, `stweb1`, `aicns2`, `ugcrb2`, `pvpol1`, `aslist`,
-`asshot`, `iosrel`, and `feat/account-deletion`.
+`asshot`, `iosrel`, `feat/account-deletion`, and `deployord1` (store
+sign-ups must not land in the deploy window before a migration runs).
 
 ## Status log
 - 2026-12-11T13:00 — filed from `docs/APP_STORE_RELEASE.md` Phase E.
+- 2026-12-16T10:30 — blocked-by `deployord1` added by the account-deletion session at the orchestrating session's request: a merge rolls the API before its migration, and first sign-ins 500 in that window.

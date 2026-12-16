@@ -608,3 +608,81 @@ The control re-freezes `_fixtureBase` in
 matched exactly once. If someone reshapes that anchor, the control throws
 `assert n == 1` — which reads as a failure but is really "the control can no
 longer find what it rewrites". That is the likeliest first-year breakage.
+
+## Account deletion — what only Leo can provision (filed by account-deletion 78df0d, 2026-12-11)
+
+Self-service deletion (`DELETE /v1/users/me`, Profile → Delete account) ships
+**live on merge** since 2026-12-16 (D-9): the keys below exist and #152 carries
+the task-definition lines. Without the credentials the endpoint answers 503
+`ACCOUNT_DELETION_UNAVAILABLE`, changes nothing, and the app says deletion
+isn't available and nothing was deleted. Apple 5.1.1(v) and Play both need it
+*working* in prod before submission. In order:
+
+- [x] **Create the Auth0 M2M application.** Done by Leo 2026-12-16; the
+  orchestrating session saw a client-credentials grant return 200 with scope
+  `delete:users` only. Auth0 dashboard → Applications →
+  Create Application → *Machine to Machine* (e.g. "Palateful API — account
+  deletion") → authorize it for **Auth0 Management API** with the single
+  scope **`delete:users`**. Nothing else.
+- [x] **Add three keys to the existing `auth0` secret** (done by Leo
+  2026-12-16; `palateful-auth0-prod` holds all six keys, `mgmt_domain` is the
+  `*.auth0.com` tenant domain) in Secrets Manager
+  (the JSON secret `var.auth0_secret_arn` points at, which already has
+  `domain` / `client_id` / `audience`): `mgmt_client_id`,
+  `mgmt_client_secret`, and `mgmt_domain` = the **tenant** domain
+  (`<tenant>.<region>.auth0.com`, Settings → Domain). `mgmt_domain` is
+  required here: `AUTH0_DOMAIN` is the custom domain `auth.palateful.app`,
+  and the Management API audience is the tenant domain.
+- [ ] **Task-definition lines — in #152, deployed by its merge.** Added to
+  the API container's `secrets` in `terraform/modules/ecs/main.tf`, after the
+  `AUTH0_*` lines, once the keys existed (D-9); `terraform-prod` applies them
+  on merge. Tick this when that deploy is green. A task definition naming a
+  JSON key the secret lacks fails to start, so never rename or remove a key
+  while these lines name it:
+  ```hcl
+  { name = "AUTH0_MGMT_CLIENT_ID",     valueFrom = "${var.auth0_secret_arn}:mgmt_client_id::" },
+  { name = "AUTH0_MGMT_CLIENT_SECRET", valueFrom = "${var.auth0_secret_arn}:mgmt_client_secret::" },
+  { name = "AUTH0_MGMT_DOMAIN",        valueFrom = "${var.auth0_secret_arn}:mgmt_domain::" },
+  ```
+- [ ] **Sign in with Apple token revocation.** Apple requires revoking the
+  user's Apple tokens on deletion. Auth0 community answers say deleting the
+  Auth0 user revokes stored Apple refresh tokens when the `apple`
+  connection is configured to fetch them (Key ID / Team ID / signing key);
+  unverified for this tenant. Check the connection, then test with a
+  throwaway Apple ID: delete in the app → iOS Settings → Apple ID → Sign in
+  with Apple must no longer list Palateful.
+- [ ] **S3 noncurrent versions — #160 applied; the screen copy is next.**
+  `parser_inputs` and `parser_outputs` are versioned, and the purge deletes
+  without `VersionId`, so a purged photo/upload/OCR file becomes a noncurrent
+  version. #160 (`991c2b74`) added a 30-day `noncurrent_version_expiration`.
+  `terraform-prod` applied it on 2026-12-16 (run 49871175253: "2 added").
+  The Delete account screen still says copies are kept "with no set date for
+  deleting those copies yet" (D-8), which now understates deletion. Before
+  saying "30 days", note that a **failed** purge leaves the current version,
+  which no lifecycle rule expires (the `AccountDeletionMediaPurge` audit row
+  names the prefixes). The 30-day sentence is true only if failed purges are
+  retried or swept. Change the copy and its row in
+  `_devx/workstreams/account-deletion/decisions/2026-12-11-screen-copy-claims.md`
+  together.
+- [x] **Celery beat runs in prod — configured.** The prod worker task runs
+  `celery … worker --beat` (`terraform/modules/ecs/main.tf`, desired count 1),
+  and the beat schedule includes `cleanup_error_logs` and
+  `cleanup_latency_samples`. Read from Terraform, not checked against the
+  live cluster.
+- [ ] **The privacy policy must match before submission** — owned by story
+  `pvpol1`, not this PR. Facts it needs: chats are stored until the user
+  deletes them or the account; latency/error rows carry the account id while
+  it exists and are unlinked at deletion, then purged at 30 days; Crashlytics
+  is keyed by the account's internal id (≤ 90 days at Firebase); deletion is
+  immediate in-app, shared spaces pass to another member. Every sentence on
+  the in-app screen, with its code path, is in
+  `_devx/workstreams/account-deletion/decisions/2026-12-11-screen-copy-claims.md`;
+  the policy and `/delete-account` page should say the same. Acceptance check:
+  `bash _devx/workstreams/run-eval.sh account-deletion/evals/E-7_privacy_claims.sh`
+  (from `_devx/workstreams`) exits 0.
+- [ ] **Prod smoke test with a throwaway account**, after the secret is
+  live: sign up, create a book, delete the account in the app → signed out;
+  `audit_errors.py --include-audit --service audit` shows one
+  `AccountDeletionAudit` row; signing in again with the same identity within
+  an hour is refused, after an hour gives a fresh empty account. Not an
+  admin account — admins are refused by design.
