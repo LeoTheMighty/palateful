@@ -159,6 +159,11 @@
         for a while.
       </li>
       <li>
+        Deleting something in the app — a recipe, a list, a conversation
+        with the assistant — does not remove most kinds of data from our
+        servers until you delete your account. Section 4 says which.
+      </li>
+      <li>
         New: what blocking and reporting store, and what other Palateful
         users can see about you.
       </li>
@@ -209,7 +214,7 @@
     web page (our servers then download that page), pasted text, a
     photo, a PDF or spreadsheet, an audio or video file, or a link to a
     video on a social site. Most uploaded files are kept in a separate
-    store that deletes them automatically 30 days after upload. Photos
+    store that deletes them automatically after 30 days. Photos
     you upload to have their text read are different: that is done by a
     text-recognition model on our own servers, and the photo and the
     text read from it are kept until you delete your account. Turning what you import into a recipe uses AI for
@@ -337,8 +342,9 @@
   </ul>
   <p>
     Performance samples, request timings and error records are deleted
-    30 days after they are recorded. Server logs are kept for 30 days.
-    Firebase keeps crash reports for up to 90 days.
+    about 30 days after they are recorded. Server logs are kept for about
+    30 days. Firebase keeps crash reports for 90 days and then starts
+    deleting them.
   </p>
 
   <h3>Fonts</h3>
@@ -422,8 +428,8 @@
     <strong>If you change your mind</strong>, it applies from the next
     request, import or suggestion, including ones already waiting; a
     reply already being written finishes. What was sent before cannot be
-    recalled. Your past conversations stay until you delete them, and
-    the vibes and search indexes already made stay on our servers.
+    recalled. Your past conversations, and the vibes and search indexes
+    already made, stay on our servers.
   </p>
   <p>
     <strong>Shared recipe books.</strong> The choice belongs to the
@@ -433,7 +439,8 @@
   </p>
   <p>
     <strong>What we keep.</strong> Your conversations with the assistant
-    are stored with your account until you delete them or your account.
+    are stored with your account until you delete your account. Deleting
+    a conversation in the app hides it; it stays stored until then.
     We store your current answer, which version of our explanation you
     answered, and when; changes to it are recorded in our logs, which we
     keep for 30 days. OpenAI and Anthropic handle what we send under
@@ -484,34 +491,50 @@
   <ul>
     <li>
       <strong>Your account and what you create</strong> — until you
-      delete it or your account. What you added to spaces you share stays
-      with the other members (section 7).
+      delete your account. Deleting a recipe book in the app deletes it
+      and its recipes. Most other things you delete in the app — recipes,
+      recipe notes, shopping lists and their items, calendars, meal plans,
+      pantry items, timers and conversations with the assistant — are
+      only marked as deleted, and stay in our database until you delete
+      your account. What you added to spaces you share stays with the
+      other members (section 7).
     </li>
     <li>
       <strong>Conversations with the assistant</strong> — until you
-      delete them or your account.
+      delete your account, including ones you deleted in the app.
     </li>
     <li>
-      <strong>Files you upload to import</strong> — 30 days after upload,
+      <strong>Files you upload to import</strong> — deleted after 30 days,
       except photos uploaded to have their text read, which are kept,
       with that text, until you delete your account.
     </li>
     <li>
       <strong>Performance samples, request timings and error
-      records</strong> — 30 days after they are recorded.
+      records</strong> — about 30 days after they are recorded.
     </li>
-    <li><strong>Server logs</strong> — 30 days.</li>
-    <li><strong>Crash reports</strong> — up to 90 days, held by Firebase.</li>
-    <li><strong>Database backups</strong> — 7 days.</li>
+    <li><strong>Server logs</strong> — about 30 days.</li>
+    <li>
+      <strong>Crash reports</strong> — held by Firebase for 90 days,
+      after which Firebase starts deleting them.
+    </li>
+    <li><strong>Database backups</strong> — about 7 days.</li>
     <li>
       <strong>Push tokens</strong> — until you log out on that device or
       delete your account.
     </li>
     <li>
-      <strong>Earlier copies of photos and files</strong> — when a photo,
-      or a file you uploaded to have its text read, is deleted or
-      replaced (by you, or because you deleted your account), our file
-      storage keeps the earlier copy for 30 days and then deletes it.
+      <strong>Recipe photos, and photos you upload to have their text
+      read</strong> — these stay in our file storage when you replace or
+      delete them, their recipe or their recipe book in the app. When you
+      delete your account, we remove your uploads and the photos of the
+      recipes deleted with it, and our file storage deletes its copies of
+      them after 30 days.
+      <!-- TODO(#160): true only once PR #160 (30-day noncurrent-version
+           expiry on both parser buckets) is merged AND its terraform apply
+           has finished. Delete this comment then; it holds the merge. -->
+      Photos of recipes in a recipe book you deleted earlier, and any
+      file that this removal fails on, stay, with no set date for
+      deleting them yet.
     </li>
   </ul>
 
@@ -561,7 +584,7 @@
     <code>DELETE</code> to confirm. Deletion happens straight away and
     cannot be undone. To keep a copy of your recipes, use
     <strong>Profile → Export Collection</strong> first. If you cannot use
-    the app, or it says deletion isn't available, see
+    the app, see
     <a href="/delete-account">palateful.app/delete-account</a>.
   </p>
   <p><strong>Deleted straight away:</strong></p>
@@ -572,18 +595,13 @@
     </li>
     <li>
       Every recipe book, pantry, shopping list and calendar that only you
-      use, and everything in it.
+      use, and everything in it, apart from the file copies under “Kept
+      for a while”.
     </li>
     <li>
       Your conversations with the assistant, imports, favorites, friends,
       friend requests, the invitations and invite links you sent, your
       blocks, the feedback and reports you sent, and your notifications.
-    </li>
-    <li>
-      The files behind what was deleted — your uploads, the photos of
-      deleted recipes, and the results of reading them — shortly after
-      the account itself. Our file storage keeps earlier copies for 30
-      more days (section 4).
     </li>
   </ul>
   <p><strong>Stays with other people:</strong></p>
@@ -593,7 +611,8 @@
       with its other members, and one of them becomes its owner. The
       recipes, notes, photos, list items, edits and cooking history you
       added to it stay, no longer linked to your account. Your meal plans
-      on a shared calendar pass to the calendar's owner.
+      on a shared calendar pass to the calendar's owner. A shared meal
+      plan loses any recipe that was in a book only you use.
     </li>
     <li>
       Things other members were told about what you did — for example
@@ -610,19 +629,29 @@
       you had when it was made.
     </li>
   </ul>
-  <p><strong>Kept for a while, no longer linked to your account:</strong></p>
+  <p><strong>Kept for a while:</strong></p>
   <ul>
     <li>
       Performance samples, request timings and error records have your
-      account removed from them, and are deleted 30 days after they were
+      account removed from them, and are deleted about 30 days after they were
       recorded. So is a record that an account was deleted — its ID and
       how many things were removed, never your email or name.
     </li>
-    <li>Server logs — up to 30 days.</li>
-    <li>Database backups — up to 7 days.</li>
+    <li>Server logs — about 30 days.</li>
+    <li>Database backups — about 7 days.</li>
     <li>
-      Crash reports at Firebase keep your account ID until Firebase
-      deletes them, within 90 days. We do not delete them sooner.
+      Crash reports at Firebase keep your account ID. Firebase keeps
+      them for 90 days and then starts deleting them. We do not delete
+      them sooner.
+    </li>
+    <li>
+      Your uploads, the photos of the recipes deleted with your account,
+      and the text read from them leave the app straight away. Our file
+      storage deletes its copies of them after 30 days, except files that
+      removal fails on and photos of recipes in books you deleted earlier,
+      which stay with no set date for deleting them yet (section 4).
+      <!-- TODO(#160): the 30 days needs PR #160 merged and applied.
+           Delete this comment then; it holds the merge. -->
     </li>
     <li>
       Copies kept by Auth0, Firebase, OpenAI and Anthropic under their
