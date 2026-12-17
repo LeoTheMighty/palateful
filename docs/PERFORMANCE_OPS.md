@@ -432,95 +432,31 @@ a widget-tree problem.
 
 ---
 
-## Firebase Performance Monitoring (cla-11 / cla-12)
+## Firebase Performance Monitoring — removed (deps1, 2026-12-17)
 
-**Secondary source of truth.** The custom `client_latencies` pipeline
-is primary; Firebase is a cross-check we don't author, don't control the
-sampling of, and never read during an incident.
+Firebase Performance Monitoring (added by cla-11, scoped by cla-12) was
+**removed** from the app on 2026-12-17. The SDK collects IP addresses to
+derive geography (Firebase's own data-disclosure page), which Apple's App
+Privacy label counts as *coarse location*, and privacy policy v1.1 does
+not disclose it. Leo chose to drop the SDK rather than declare the data
+and amend the policy. The listing pack (PR #166) was updated to match, so
+the privacy label and the binary agree.
 
-### What's enabled
+What went with it: the `firebase_performance` dependency, the
+`FirebaseHttpMetricInterceptor` (and its boot-time insertion into the Dio
+chain, which is now `[auth, dedup, perf_timing]`), the
+`firebase_performance_collection_enabled` /
+`firebase_performance_auto_activity_trace_enabled` keys in `Info.plist` and
+`AndroidManifest.xml`, and the two tests that pinned them. The
+`FirebasePerformance` pod is gone from `Podfile.lock`.
 
-- **HTTP tracing** via `FirebaseHttpMetricInterceptor` — every Dio
-  request (except those with `Options.extra['_perf_skip']`) is wrapped
-  in `FirebasePerformance.instance.newHttpMetric(url, method)` so the
-  Firebase console shows the same surface as our `/admin/metrics`
-  **Endpoints** section.
-- **App-start** — Firebase SDK auto-captures and posts this with no
-  code required.
-- **Scope lockdown (cla-12)**: iOS `Info.plist` sets
-  `firebase_performance_collection_enabled=true` (pins the opt-in);
-  Android `AndroidManifest.xml` mirrors that plus a best-effort
-  `firebase_performance_auto_activity_trace_enabled=false` aimed at
-  silencing the `_st_*` screen traces. **Caveat**: Firebase's public
-  SDK contract does not expose a build-time key for disabling only
-  screen-rendering collection (we confirmed this at cla-12 time
-  against https://firebase.google.com/docs/perf-mon/disable-sdk ).
-  The Android flag may or may not be honored by a given SDK version.
-  Verify 24 h after each rollout by checking the Firebase Console →
-  Performance → Screen rendering tab is empty (or treated as
-  noise) — our incident response never reads it anyway.
+What stayed, unchanged: the custom `client_latencies` pipeline (`cla-3`),
+`frame_jank_p95` (`cla-5`), MetricKit (`cla-7`) and JankStats (`cla-8`)
+reporting. None of them ever depended on Firebase Performance — it was a
+secondary cross-check that incident response never read.
 
-### Platform scope
-
-- **iOS**: enabled (release + debug). Collection toggle via
-  `FirebasePerformance.instance.setPerformanceCollectionEnabled(true)`
-  during app boot.
-- **Android**: enabled (release + debug). Same toggle.
-- **Web**: **disabled** (AC3 soft-fail). `firebase_performance` 0.10.x
-  tree-shakes badly on `dart2js --release` — the `kIsWeb` guard in
-  `main.dart` skips initialization on web entirely. Web users still
-  produce `web_navigation` + `first_paint` + `first_contentful_paint`
-  rows from the custom pipeline (`cla-9`); nothing is lost.
-- **kE2EMode**: **disabled**. Consistent with how we skip Firebase Core
-  initialization in the E2E test token flow.
-
-### Where to find the data
-
-- Firebase Console → Performance → **Network requests**: URL-keyed p50
-  / p95 latency, status code split, payload sizes.
-- Firebase Console → Performance → **App start**: platform-split
-  time-to-first-frame.
-- There is **no** Firebase screen-rendering tab — we disabled that
-  source in cla-12 on purpose (see Scope lockdown above).
-
-### Comparing Firebase vs. custom
-
-If the Firebase HTTP p95 and the custom `/admin/metrics` Client tab
-**Network** p95 disagree by more than ±20% for the same 24 h window:
-
-1. Check the sampling rate on both sides. Firebase samples at ~1-25%
-   by default; our pipeline ships every request when
-   `PerfFlagsService.samplingRate == 1.0`.
-2. Confirm Firebase's URL grouping — it groups by domain + path
-   template; our `endpoint` column is the un-templated literal URL.
-   For parameterized paths the two may diverge.
-3. Check `_perf_skip` — our client-latency POSTs bypass both
-   interceptors, so they don't appear in either source.
-4. Widen the window. Below ~2 h, Firebase's sampling noise dominates.
-
-Never make an incident-response decision from Firebase alone. Open the
-custom dashboard first; if the number there confirms a regression,
-Firebase is there to confirm it wasn't a measurement artifact in our
-client code — not the other way around.
-
-### Disabling at runtime (no deploy)
-
-Firebase Performance can be toggled off from the Firebase console:
-Project settings → Integrations → Performance → Data collection →
-Off. Takes effect on each device's next app-start. Our custom pipeline
-has its own kill-switch (see `cla-1c` above) — use that if you need
-to shed server-side load; the Firebase toggle only affects the
-secondary source.
-
-### Backout / downgrade
-
-- To remove entirely: delete the `firebase_performance` dep from
-  `app/pubspec.yaml`, remove the `FirebaseHttpMetricInterceptor`
-  install block in `main.dart`, revert the `Info.plist` /
-  `AndroidManifest.xml` scope flags (cla-12).
-- To downgrade version: the `^0.10.0+11` pin is the last 0.10.x line
-  compatible with `firebase_core ^3.x`. Moving up to 0.11.x requires
-  `firebase_core ^4.7.0` which is a multi-dep bump.
+**Do not re-add it without revisiting the App Privacy label and the
+privacy policy.** Firebase Crashlytics stays: it is declared.
 
 ---
 

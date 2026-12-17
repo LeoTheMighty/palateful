@@ -13,6 +13,11 @@ import 'package:palateful/features/auth/login_screen.dart' show isAccountLinkedE
 /// denial all showed the same "Login failed", none left a trace, and the
 /// login screen's handler for the account-linked message was unreachable.
 void main() {
+  // auth0_flutter 3.x: the default MethodChannelAuth0FlutterWebAuth registers
+  // a method-call handler in its constructor (Android lifecycle callbacks),
+  // which asserts a binding exists. Reading `.instance` below constructs it.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late _FakeWebAuth webAuth;
   late List<String?> reportedOps;
   late Auth0FlutterWebAuthPlatform original;
@@ -132,6 +137,15 @@ class _FakeWebAuth extends Auth0FlutterWebAuthPlatform {
 /// Counts stores. The SDK's own login() calls storeCredentials on this
 /// manager because webAuthentication() defaults to useCredentialsManager.
 class _NoopCredentialsManager extends CredentialsManager {
+  // auth0_flutter 3.x added user(), ssoCredentials(), getApiCredentials(),
+  // clearApiCredentials() and clearAll() to CredentialsManager. AuthService
+  // calls none of them; rather than stub each one (and silently return a
+  // value the day the service starts calling it), let the first such call
+  // fail loudly here.
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} not faked');
+
   int stores = 0;
 
   @override

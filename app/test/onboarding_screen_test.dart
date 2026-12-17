@@ -1,5 +1,5 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -303,6 +303,8 @@ void main() {
           return 'provisional';
         case AuthorizationStatus.denied:
           return 'declined';
+        case AuthorizationStatus.deniedPermanently:
+          return 'declined';
         case AuthorizationStatus.notDetermined:
           return 'declined';
       }
@@ -314,6 +316,11 @@ void main() {
 
     test('provisional → provisional', () {
       expect(statusFromAuth(AuthorizationStatus.provisional), equals('provisional'));
+    });
+
+    test('deniedPermanently → declined (firebase_messaging 17, Android 13+)', () {
+      expect(statusFromAuth(AuthorizationStatus.deniedPermanently),
+          equals('declined'));
     });
 
     test('denied → declined', () {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// recipe-bulk-org-4 — collapsed-by-default book picker for the recipe
 /// detail screen.

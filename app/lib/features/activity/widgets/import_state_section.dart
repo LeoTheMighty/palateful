@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One of the four color-coded sections on the Imports tab. Renders a
 /// colored header chip with the section name + count, then stacks its

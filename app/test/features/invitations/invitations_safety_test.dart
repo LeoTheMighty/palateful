@@ -2,7 +2,7 @@
 // link's preview. A block revokes pending invitations in both directions
 // (ugcrb1), so the person's invitations leave both tabs at once.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:palateful/core/state/mutation_bus.dart';

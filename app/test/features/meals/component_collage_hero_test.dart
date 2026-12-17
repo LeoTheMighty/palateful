@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/features/meals/models/meal.dart';
 import 'package:palateful/features/meals/widgets/component_collage_hero.dart';

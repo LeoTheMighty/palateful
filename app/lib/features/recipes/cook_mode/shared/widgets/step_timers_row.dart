@@ -8,7 +8,7 @@
 
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../util/cook_timer_token.dart';
 import '../util/timer_regex.dart';
 

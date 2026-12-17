@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -573,16 +573,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           .toIso8601String()
           .replaceAll(':', '-')
           .substring(0, 19);
-      await Share.shareXFiles(
-        [
-          XFile.fromData(
-            bytes,
-            name: 'palateful_recipes_$timestamp.json',
-            mimeType: 'application/json',
-          )
-        ],
-        subject: 'My Palateful Recipe Collection',
-        sharePositionOrigin: ShareService.originFrom(context),
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              name: 'palateful_recipes_$timestamp.json',
+              mimeType: 'application/json',
+            ),
+          ],
+          subject: 'My Palateful Recipe Collection',
+          sharePositionOrigin: ShareService.originFrom(context),
+        ),
       );
     } catch (_) {
       if (mounted) {

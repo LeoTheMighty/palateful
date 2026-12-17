@@ -20,6 +20,10 @@ analyzer:
     # `test_driver/**` stays excluded: it uses `package:integration_test`
     # in a way the analyzer flags under this config (see f28a2e1c).
     - test_driver/**
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
 
 linter:
   # The lint rules applied to this project can be customized in the

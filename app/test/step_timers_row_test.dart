@@ -1,5 +1,5 @@
 // cmt-4 — widget tests for the step timers row.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/features/recipes/cook_mode/shared/util/timer_regex.dart';
 import 'package:palateful/features/recipes/cook_mode/shared/widgets/step_timers_row.dart';

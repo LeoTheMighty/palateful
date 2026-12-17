@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/features/shopping_cart/models/shopping_list_item.dart';
 import 'package:palateful/features/shopping_cart/widgets/shopping_list_item_tile.dart';

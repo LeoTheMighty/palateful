@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Icon-only funnel button shown in the home header that opens the
 /// combined filter + sort bottom sheet. A small dot badge appears when

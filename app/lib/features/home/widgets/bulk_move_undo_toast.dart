@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Show a SnackBar after a bulk move with a 5-second Undo affordance.
 ///

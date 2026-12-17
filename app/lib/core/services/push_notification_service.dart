@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -91,10 +91,22 @@ class FirebaseMessagingClient implements PushMessagingClient {
         provisional: provisional,
       );
 
+  // firebase_messaging 17 deprecates the FCM-token API in favour of
+  // register()/onRegistered, which hands out a Firebase Installation ID
+  // for "direct-send" messaging instead of a token. That is a different
+  // addressing model: the API's `push_tokens` and the worker that sends
+  // through them (see inspect_user_push.py) are built on FCM tokens, so
+  // moving the app alone would break every push. register() also needs an
+  // opt-in meta-data key on each platform and, once enabled, makes
+  // getToken() fail — so the two cannot coexist. Staying on the token API,
+  // which the SDK still serves, until the backend has a direct-send path
+  // (deps1, 2026-12-17).
   @override
+  // ignore: deprecated_member_use
   Future<String?> getToken() => _messaging.getToken();
 
   @override
+  // ignore: deprecated_member_use
   Stream<String> get onTokenRefresh => _messaging.onTokenRefresh;
 
   @override
@@ -305,7 +317,12 @@ class PushNotificationService {
           }
           _initialMessageHandled = true;
         }
-      } else if (settings.authorizationStatus == AuthorizationStatus.denied) {
+      } else if (settings.authorizationStatus == AuthorizationStatus.denied ||
+          settings.authorizationStatus ==
+              AuthorizationStatus.deniedPermanently) {
+        // `deniedPermanently` is new in firebase_messaging 17 (Android 13+
+        // when the OS will not prompt again); it is a denial for every
+        // purpose here, and `final_status` below still records which one.
         ErrorReporter.log('push.ensureRegistered: denied, no-op');
       }
 
