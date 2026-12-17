@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/di/injection.dart';
 import '../../core/services/api_client.dart';
-import '../../core/services/crashlytics_smoke.dart';
 import '../../core/services/error_reporter.dart';
 import '../../shared/widgets/error_banner.dart';
 import 'admin_dev_request_new_screen.dart';
@@ -217,19 +216,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               label: 'Request a change',
               subtitle: 'Describe a change for Leo to take on',
               onTap: () => context.push(AdminDevRequestNewScreen.routePath),
-              colorScheme: colorScheme,
-              textTheme: textTheme,
-            ),
-            const SizedBox(height: 8),
-            // deps1: deterministic proof that Crashlytics initialised in a
-            // release build (TestFlight). See crashlytics_smoke.dart.
-            _buildNavTile(
-              key: const Key('admin_crashlytics_smoke_tile'),
-              icon: Icons.local_fire_department_outlined,
-              label: 'Crashlytics test event',
-              subtitle: 'Records a non-fatal; appears in Firebase → '
-                  'Crashlytics → Non-fatals within a few minutes',
-              onTap: _sendCrashlyticsSmokeTest,
               colorScheme: colorScheme,
               textTheme: textTheme,
             ),
@@ -852,24 +838,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Icon(Icons.chevron_right, color: colorScheme.onSurfaceVariant),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  void _sendCrashlyticsSmokeTest() {
-    final marker = recordCrashlyticsSmokeTest();
-    final active = ErrorReporter.crashlyticsActive;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 8),
-        content: Text(
-          active
-              ? 'Sent $marker. Firebase console → Crashlytics → Non-fatals → '
-                  'CrashlyticsSmokeTestEvent (reason crashlyticsSmokeTest); '
-                  'also error_logs service=client.'
-              : 'Recorded $marker, but Crashlytics is off in this build '
-                  '(debug, E2E or web) — only the error_logs mirror received it.',
         ),
       ),
     );

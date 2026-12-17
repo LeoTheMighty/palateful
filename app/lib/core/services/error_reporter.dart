@@ -89,11 +89,6 @@ class ErrorReporter {
   /// calling it on web throws `MissingPluginException` at startup.
   static bool get _reportingDisabled => kDebugMode || kE2EMode || kIsWeb;
 
-  /// Whether [report] reaches Crashlytics in this build: false in debug,
-  /// E2E and on web, where the SDK is never initialised. Read by the admin
-  /// dashboard's Crashlytics test tile so its confirmation can say so.
-  static bool get crashlyticsActive => !_reportingDisabled;
-
   /// True when the backend mirror POST should be suppressed. Debug +
   /// E2E skip mirroring so local iteration doesn't pollute prod
   /// error_logs. Web is allowed — our backend works from web.
