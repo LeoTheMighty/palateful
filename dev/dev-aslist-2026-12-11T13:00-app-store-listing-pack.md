@@ -80,3 +80,6 @@ nothing contradicts the privacy policy.
   (`docs/` is not in its scope, so the pricing rule was checked by script:
   "free" appears only in the description block); every cited file exists at
   `b6cafc5b`.
+- phase 7: PR https://github.com/LeoTheMighty/palateful/pull/166 against
+  `main`, held (do not merge; Leo or the coordinator merges). The DEV.md row
+  is flipped in this PR only.
