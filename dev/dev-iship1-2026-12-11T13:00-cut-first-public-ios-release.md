@@ -131,3 +131,6 @@ migration runs). `asshot` needs Part A's build on a device.
   `UIApplicationSceneManifest` in the built `Info.plist`; today there is
   none. Added `deps1` and `uiscn1` to Part A's Blocked-by. The PR's
   TestFlight test plan now carries their device checks too.
+- 2026-12-17 — PR #165 opened against `main` at `57e39aa6`. Not merged:
+  the orchestrator merges it after `deps1` and `uiscn1`, once this branch is
+  rebased onto them.
