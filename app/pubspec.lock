@@ -61,18 +61,18 @@ packages:
     dependency: "direct main"
     description:
       name: auth0_flutter
-      sha256: "2498e3593326687ae37a0736ecaa005397bf27bc352e95a86ddf749a0aa5e3c9"
+      sha256: a4dfd5412108d40f6109da2d66dbe50fca5d070c52dd7f1b80b2909365b01e1b
       url: "https://pub.dev"
     source: hosted
-    version: "1.14.0"
+    version: "3.2.0"
   auth0_flutter_platform_interface:
     dependency: "direct dev"
     description:
       name: auth0_flutter_platform_interface
-      sha256: "4ec77a30eb5c464a7e5744c72ab380a1f073752de3a8542eb0c5c717053b4e71"
+      sha256: "5cc72e5c7180df81e18f7cb00528ae78d2ce586cc5311a40f5a7cc95cc6124d6"
       url: "https://pub.dev"
     source: hosted
-    version: "1.14.0"
+    version: "3.2.0"
   boolean_selector:
     dependency: transitive
     description:
