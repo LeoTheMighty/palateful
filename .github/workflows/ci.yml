@@ -235,6 +235,21 @@ jobs:
       - name: Terms of Use are pinned until the app can announce a change (tsnote1)
         run: python3 tools/terms-version-check.py
 
+      # uiscn1 — the iOS app is on the UIScene lifecycle in every place it has
+      # to be: scene manifest in Info.plist (not underscore-prefixed), channels
+      # and plugins wired at implicit-engine init off the engine bridge (not
+      # behind window?.rootViewController at launch, where UIScene leaves them
+      # silently dead), the APNs self-heal on sceneDidBecomeActive with super
+      # called, SceneDelegate.swift compiled into Runner. Xcode 27 builds that
+      # miss this do not launch, and nothing but a device would notice. The
+      # self-test runs first and drives the check red on the pre-uiscn1
+      # AppDelegate and on each broken rule.
+      - name: UIScene lifecycle check self-test (uiscn1)
+        run: python3 tools/ios-uiscene-check.py --self-test
+
+      - name: iOS app is on the UIScene lifecycle (uiscn1)
+        run: python3 tools/ios-uiscene-check.py
+
       # Unconditional for the same reason: it reads every project.json, and
       # the failure it guards (covcomb1) only shows under `-t test
       # --parallel`, never when a target is run on its own.
