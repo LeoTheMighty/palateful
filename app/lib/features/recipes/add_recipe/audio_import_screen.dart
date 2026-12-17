@@ -117,7 +117,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
   /// the explanation + Settings in place of the error container.
   bool _aiConsentRefused = false;
 
-  static const _aiFeature = 'Importing a voice memo';
+  static const _aiFeature = 'Importing an audio file';
 
   Future<void> _startImport() async {
     if (_selectedFile == null || _bookId.isEmpty) return;
@@ -221,7 +221,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Import Voice Memo')),
+      appBar: AppBar(title: const Text('Import Audio File')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -238,7 +238,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
             // File picker
             OutlinedButton.icon(
               onPressed: _isImporting ? null : _pickFile,
-              icon: const Icon(Icons.mic),
+              icon: const Icon(Icons.audio_file),
               label: Text(_selectedFile?.name ?? 'Choose audio file'),
             ),
 
