@@ -24,7 +24,6 @@
 app/lib/core/services/client_latency_ingest.dart:2
 app/lib/core/services/cook_timer_notification_service.dart:6
 app/lib/core/services/error_reporter.dart:1
-app/lib/core/services/firebase_http_metric_interceptor.dart:2
 app/lib/core/services/live_activity_service.dart:6
 app/lib/core/services/pending_imports_reconciler.dart:1
 app/lib/core/services/perf_flags_service.dart:3
@@ -35,4 +34,4 @@ app/lib/core/services/share_intent_handler.dart:2
 app/lib/core/services/spotlight_index_service.dart:3
 app/lib/core/services/web_perf_bridge.dart:1
 app/lib/core/services/widget_data_service.dart:5
-app/lib/main.dart:4
+app/lib/main.dart:3

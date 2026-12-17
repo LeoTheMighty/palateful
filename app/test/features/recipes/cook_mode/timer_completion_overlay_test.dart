@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/theme/theme.dart';
 import 'package:palateful/features/recipes/cook_mode/shared/widgets/timer_completion_overlay.dart';

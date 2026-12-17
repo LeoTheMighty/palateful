@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/vibe_chip.dart';
 import 'meal_filter_bar.dart';

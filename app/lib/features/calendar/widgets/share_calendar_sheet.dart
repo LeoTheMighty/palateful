@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -260,10 +260,11 @@ class _ShareCalendarSheetState extends State<ShareCalendarSheet> {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      Share.share(
-                        _generatedLink!,
-                        sharePositionOrigin:
-                            ShareService.originFrom(context),
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text: _generatedLink!,
+                          sharePositionOrigin: ShareService.originFrom(context),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.share),

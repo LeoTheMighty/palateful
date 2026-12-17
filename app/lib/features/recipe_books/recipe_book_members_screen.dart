@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -392,9 +392,11 @@ class _RecipeBookMembersScreenState extends State<RecipeBookMembersScreen> {
                                       Expanded(
                                         child: ElevatedButton.icon(
                                           onPressed: () {
-                                            Share.share(
-                                              generatedLink!,
-                                              sharePositionOrigin: ShareService.originFrom(context),
+                                            SharePlus.instance.share(
+                                              ShareParams(
+                                                text: generatedLink!,
+                                                sharePositionOrigin: ShareService.originFrom(context),
+                                              ),
                                             );
                                           },
                                           icon: const Icon(Icons.share),

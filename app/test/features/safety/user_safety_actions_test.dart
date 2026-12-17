@@ -4,7 +4,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/state/mutation_bus.dart';
 import 'package:palateful/features/safety/services/user_safety_service.dart';

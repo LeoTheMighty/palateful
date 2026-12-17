@@ -2,7 +2,7 @@
 // recipe detail overflow menu offers "Report recipe" when the recipe's
 // book is one I belong to but do not own, and not on my own recipes.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

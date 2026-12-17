@@ -140,10 +140,11 @@ class ApiClient {
       },
     ));
     _dio.interceptors.add(RequestDedupInterceptor());
-    // cla-6 — pinned chain: `[auth, dedup, firebase_httpMetric,
-    // perf_timing]`. `firebase_httpMetric` is added by cla-11 at boot
-    // time (it requires FirebasePerformance to be initialized first,
-    // which main.dart does). `perf_timing` emits `network_request`
+    // cla-6 — pinned chain: `[auth, dedup, perf_timing]`. (deps1,
+    // 2026-12-17: the Firebase Performance interceptor cla-11 inserted here at
+    // boot is gone with Firebase Performance — it collected IP addresses
+    // for geography, which Apple's privacy label counts as coarse
+    // location.) `perf_timing` emits `network_request`
     // events to the batched ingest service. We look up the ingest
     // singleton at call-time via getIt so the interceptor can be
     // installed before the ingest is bootstrapped (which awaits

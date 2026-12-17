@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/di/injection.dart';
@@ -175,7 +175,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
               // Service dropdown
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  value: _service,
+                  initialValue: _service,
                   decoration: const InputDecoration(
                     labelText: 'Service',
                     isDense: true,
@@ -197,7 +197,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
               // Level dropdown
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  value: _level,
+                  initialValue: _level,
                   decoration: const InputDecoration(
                     labelText: 'Level',
                     isDense: true,

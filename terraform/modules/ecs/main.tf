@@ -404,6 +404,20 @@ resource "aws_ecs_service" "api" {
   deployment_minimum_healthy_percent = 0
   deployment_maximum_percent         = 200
 
+  # deployord1: Terraform registers the task definition; it never deploys
+  # it. Without this, `terraform apply` points the service at the new
+  # revision and ECS starts rolling at once, before run-migrator (#152:
+  # the new task took traffic at 20:15:55Z, the migration finished by
+  # 20:16:26Z). deploy-services rolls the service after run-migrator,
+  # onto the exact revision terraform-prod registered. That job MUST pass
+  # `--task-definition`: `update-service --force-new-deployment` alone
+  # redeploys the revision the service already runs, so with this line
+  # and no `--task-definition` new code would never ship.
+  # tools/ecs-rollout-order-check.py fails on either half missing.
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
+
   tags = {
     Environment = var.environment
     Project     = var.project
@@ -505,6 +519,12 @@ resource "aws_ecs_service" "worker" {
 
   deployment_minimum_healthy_percent = 0
   deployment_maximum_percent         = 200
+
+  # deployord1: same as the API service above. The worker runs the same
+  # models against the same database, so it waits for run-migrator too.
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
 
   tags = {
     Environment = var.environment

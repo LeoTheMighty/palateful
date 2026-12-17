@@ -72,6 +72,10 @@ class MetricKitReceiver: NSObject, MXMetricManagerSubscriber, FlutterStreamHandl
 
   func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
     eventSink = events
+    // uiscn1: Dart subscribing proves the channel was created at engine init
+    // (docs/UISCENE_DEVICE_CHECKLIST.md (e)); the line is release-only
+    // because this object only exists in release builds.
+    print("MetricKit: Dart subscribed to \(Self.channelName); draining \(pendingPayloads.count) buffered payload(s)")
     // Drain anything we buffered before the Dart side subscribed.
     for payload in pendingPayloads {
       events(payload)

@@ -1,7 +1,7 @@
 // ugcrb2 — `/profile/blocked-users` exists on the real app router and
 // shows the Blocked users screen (the Profile tile pushes this path).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:palateful/core/di/injection.dart';

@@ -2,7 +2,7 @@
 // and a shared calendar. A block leaves membership alone (ugcrb1: shared
 // spaces are unchanged), so the row stays after blocking.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/features/calendar/calendar_members_screen.dart';
 import 'package:palateful/features/recipe_books/recipe_book_members_screen.dart';
