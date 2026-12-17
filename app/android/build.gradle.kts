@@ -23,7 +23,9 @@ subprojects {
 // even where it passed the bytecode would depend on the machine. 17 because
 // raising a target never breaks a compile but lowering one can (a plugin whose
 // Java source needs 17 would not build at 11), and 17 is the minimum JDK
-// AGP 8 runs on, so it is always available. The app module keeps its own 11.
+// AGP 8 runs on, so it is always available. (deps1: the app module is on 17
+// too now, via AGP 9 built-in Kotlin; this block still covers the plugins
+// that apply KGP themselves — home_widget 0.11 pins jvmTarget 1.8.)
 // Must stay above evaluationDependsOn(":app"): afterEvaluate throws on a
 // project that is already evaluated, and it has to run before AGP's own
 // afterEvaluate locks compileOptions.

@@ -288,7 +288,7 @@ standard EULA if none is supplied. Apple 1.2 does require published terms and
 | Data safety | ⚠️ Drafted in `ANDROID.md` §15, needs §8.2 fixes + the deletion URL | F1 | Leo | 45 min |
 | Content rating (IARC) | ✅ answer key drafted (`ANDROID.md` §14) | F1 | Leo | 15 min |
 | Target audience | 13+ per policy (`privacy.html` §5); not child-directed | F1 | Leo | 5 min |
-| Target API level | ✅ Required since 2026-08-31: API 36 for new apps. `targetSdk = flutter.targetSdkVersion` (`build.gradle.kts`), which is **36** in the pinned Flutter 3.50.3 (`flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt:34`). `compileSdk` 36, `minSdk` 24. | — | — | — |
+| Target API level | ✅ Required since 2026-08-31: API 36 for new apps. `targetSdk = flutter.targetSdkVersion` (`build.gradle.kts`), which is **36** in the pinned Flutter 3.50.3 (`flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt:34`). `compileSdk` 37 (flutter_local_notifications 23 needs it), `minSdk` 26 (auth0_flutter 3 / Auth0.Android 4 floor; deps1, 2026-12-17). | — | — | — |
 | 16 KB page size | ⚠️ Play's enforcement date for updates is reported as 2027-02-01 (secondary sources disagree). Flutter ≥ 3.32 engine is compliant; plugin native libraries are the risk. Check Play Console → App bundle explorer after F2. | — | Leo reads | 5 min |
 | Exact alarms | ⚠️ `SCHEDULE_EXACT_ALARM` declared (`AndroidManifest.xml:2`), no runtime handling (A5). Do not switch to `USE_EXACT_ALARM`; Play reserves it for alarm-clock/calendar apps. | A5 | Agent | 0.5 d |
 
