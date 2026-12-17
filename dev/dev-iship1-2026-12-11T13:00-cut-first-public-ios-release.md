@@ -55,15 +55,14 @@ Blocked-by entries that only submission needs.
 ## Blocked-by
 
 **Part A (the TestFlight build):** `ipadf1`, `iospm1`, `aicns2`, `ugcrb2`,
-`iosrel`, `feat/account-deletion`, all merged (status log, 2026-12-17).
-Also `deps1` (`feat/dev-deps1`: Flutter SDK and every direct dependency to
-latest) and then `uiscn1` (the UIScene lifecycle), both still open. This
-story's bump merges after both, so build 1 carries them (status log,
-2026-12-17).
+`iosrel`, `feat/account-deletion`, then `uiscn1` (#169 `084bd848`) and
+`deps1` (#172 `a33a8433`). All merged; this story's bump merges last, so
+build 1 carries them (status log, 2026-12-17).
 
-**Part B (submission):** Part A, plus `stweb1`, `pvpol1`, `aslist`, `asshot`,
-and `deployord1` (store sign-ups must not land in the deploy window before a
-migration runs). `asshot` needs Part A's build on a device.
+**Part B (submission):** Part A, plus `stweb1`, `pvpol1` and `asshot`
+(`asshot` needs Part A's build on a device). `aslist` (#166) and `deployord1`
+(#167, store sign-ups must not land in the deploy window before a migration
+runs) have merged.
 
 ## Status log
 - 2026-12-11T13:00 — filed from `docs/APP_STORE_RELEASE.md` Phase E.
@@ -134,3 +133,31 @@ migration runs). `asshot` needs Part A's build on a device.
 - 2026-12-17 — PR #165 opened against `main` at `57e39aa6`. Not merged:
   the orchestrator merges it after `deps1` and `uiscn1`, once this branch is
   rebased onto them.
+- 2026-12-17 — merged `origin/main` (`a33a8433`: uiscn1 #169, deps1 #172,
+  #168, #170, #171); clean, no conflicts. Part A's Blocked-by is now fully
+  merged. Rebase checks:
+  - `flutter build ios --release --no-codesign` with Flutter 3.50.3 (on
+    PATH for this command only) and Xcode 26.3: exit 0, no UIScene warning.
+  - The built `Info.plist` of Runner and `PalatefulShare.appex` reads
+    `1.0.65` / `93`. `UIApplicationSceneManifest` is present
+    (`Runner.SceneDelegate`). There is no microphone or speech key, and
+    `UIDeviceFamily` is `[1]`.
+  - `git status` after the build shows only this story's two bookkeeping
+    files.
+  - `ios-version-train`, `ios-uiscene-check` and `stale-pointer-check` pass.
+- 2026-12-17 — SPM fallback checked. Flutter 3.50.3 rejects the old
+  `disable-swift-package-manager: true` key: `flutter pub get` exits 1, which
+  would break Xcode Cloud's post-clone step. The working key is
+  `flutter: config: enable-swift-package-manager: false`. In a throwaway copy
+  of this branch with that key, `pod install --repo-update` (this Mac's CDN
+  index predated Firebase 12.19.3) and the 3.50.3 release build both exit 0,
+  and the app reads 1.0.65 (93) with the share extension and the scene
+  manifest. The fallback rewrites `Podfile.lock` and `project.pbxproj`
+  (CocoaPods' `[CP] Copy Pods Resources` phase) and deletes both
+  `Package.resolved` files, so it ships as a five-file PR. Recorded in PR
+  #165's body.
+- 2026-12-17 — test plan rebuilt as one list: 24 steps that fold uiscn1's
+  `docs/UISCENE_DEVICE_CHECKLIST.md` rows (a)–(g) and deps1's 11-step
+  checklist (#172) into this story's smoke, with duplicates merged. deps1
+  step 11 (the Next Meal widget) can't be run, because PalatefulWidgets has
+  no Xcode target (`NOTIFICATIONS.md` §7, #170).
