@@ -387,7 +387,7 @@ class _UrlImportScreenState extends State<UrlImportScreen> {
             )
           else
             DropdownButtonFormField<String>(
-              value: _selectedBookId,
+              initialValue: _selectedBookId,
               decoration: const InputDecoration(
                 labelText: 'Destination Book',
                 prefixIcon: Icon(Icons.book_outlined),

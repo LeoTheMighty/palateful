@@ -155,7 +155,7 @@ void main() {
       )));
 
       final semantics = tester.getSemantics(find.text('Dressing'));
-      expect(semantics.hasFlag(SemanticsFlag.isHeader), isTrue);
+      expect(semantics.flagsCollection.isHeader, isTrue);
     });
 
     // cmlp-4: null-tag bucket labels as "Other" and renders only when

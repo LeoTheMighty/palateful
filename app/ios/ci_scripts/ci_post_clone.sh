@@ -27,7 +27,7 @@ echo "--- ci_post_clone: installing Flutter ---"
 # Keep FLUTTER_VERSION in step with .github/workflows/ci.yml (flutter-test)
 # and mobile-builds.yml. Bumping Flutter means changing all of them in one
 # PR — see the note in mobile-builds.yml for why.
-FLUTTER_VERSION="3.41.7"
+FLUTTER_VERSION="3.50.3"
 
 # Clone the tag shallowly, then put a branch named `stable` on it. The branch
 # name is load-bearing: Flutter derives its channel from it, so a plain

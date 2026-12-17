@@ -86,7 +86,6 @@ class _MealEditScreenState extends ConsumerState<MealEditScreen> {
   }
 
   Future<void> _reorderComponents(int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex -= 1;
     final original = List<MealComponent>.of(_components);
     final moved = List<MealComponent>.of(_components);
     final item = moved.removeAt(oldIndex);
@@ -289,7 +288,7 @@ class _MealEditScreenState extends ConsumerState<MealEditScreen> {
                   : ReorderableListView.builder(
                       buildDefaultDragHandles: true,
                       itemCount: _components.length,
-                      onReorder: _reorderComponents,
+                      onReorderItem: _reorderComponents,
                       itemBuilder: (context, i) {
                         final c = _components[i];
                         return Dismissible(
