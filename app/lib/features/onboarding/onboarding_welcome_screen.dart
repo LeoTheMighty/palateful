@@ -171,7 +171,10 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
               _FeatureCard(
                 icon: Icons.restaurant,
                 title: 'Cook',
-                description: 'Hands-free cooking mode with step-by-step guidance',
+                // What cook mode does: one step at a time, timers, and the
+                // screen kept awake (wakelock). Not "hands-free": steps move
+                // by tap or swipe, and the app has no voice input.
+                description: 'Step-by-step cooking mode with timers that keeps the screen on',
               ),
               const SizedBox(height: 32),
               if (_error != null) ...[

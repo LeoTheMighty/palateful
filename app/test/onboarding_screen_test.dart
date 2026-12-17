@@ -99,7 +99,7 @@ void main() {
                           'Recipe books keep your collection sorted your way'),
                       const SizedBox(height: 12),
                       _buildFeatureCard(context, Icons.restaurant, 'Cook',
-                          'Hands-free cooking mode with step-by-step guidance'),
+                          'Step-by-step cooking mode with timers that keeps the screen on'),
                     ],
                   );
                 },
@@ -123,7 +123,7 @@ void main() {
           find.text('Recipe books keep your collection sorted your way'),
           findsOneWidget);
       expect(
-          find.text('Hands-free cooking mode with step-by-step guidance'),
+          find.text('Step-by-step cooking mode with timers that keeps the screen on'),
           findsOneWidget);
     });
 

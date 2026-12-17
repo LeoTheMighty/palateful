@@ -32,6 +32,33 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
+	<!-- uiscn1: UIScene lifecycle. Xcode 27 builds that lack this do not
+	     launch (Flutter guide: docs.flutter.dev/release/breaking-changes/uiscenedelegate).
+	     The delegate is our SceneDelegate (subclass of FlutterSceneDelegate),
+	     which carries the APNs self-heal on sceneDidBecomeActive. Never
+	     underscore-prefix this key: that is the guide's "temporarily
+	     disabled" form and tools/ios-uiscene-check.py fails on it. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+					<key>UISceneConfigurationName</key>
+					<string>flutter</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
@@ -57,11 +84,6 @@
 	<string>Palateful needs camera access to take photos of recipes</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Palateful needs photo library access to import recipe images</string>
-	<!-- Microphone and Speech Recognition for hands-free voice input -->
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Palateful uses the microphone for hands-free voice input while cooking</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Palateful uses speech recognition for hands-free voice input while cooking</string>
 	<!-- shk103: sensors_plus >= 6.0 crashes the app on its first motion read
 	     without this key. Shake-to-report reads the accelerometer. -->
 	<key>NSMotionUsageDescription</key>

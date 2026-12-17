@@ -75,4 +75,12 @@ fi
 echo "--- ci_post_clone: share extension unit tests ---"
 sh "$CI_PRIMARY_REPOSITORY_PATH/tools/share-extension-tests.sh"
 
+# uiscn1: host-run tests of the launch wiring (plugins + both app-level
+# channels at implicit-engine init; APNs self-heal on scene activation),
+# with the pre-uiscn1 shape as the negative control. Pure Swift, plain
+# swiftc — no simulator. The static half runs in GitHub's lint job
+# (tools/ios-uiscene-check.py).
+echo "--- ci_post_clone: UIScene lifecycle wiring tests ---"
+sh "$CI_PRIMARY_REPOSITORY_PATH/tools/ios-lifecycle-wiring-tests.sh"
+
 echo "--- ci_post_clone: done ---"
