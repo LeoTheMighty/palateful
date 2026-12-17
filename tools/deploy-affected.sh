@@ -65,9 +65,12 @@ done
 #     four images under HEAD_SHA. NX/Docker layer caching makes
 #     unaffected rebuilds cheap.
 #   - No service affected (docs / app-only / pure infra) → empty
-#     array. deploy-images and deploy-services skip; terraform-prod
-#     applies only if the terraform project is affected (tfgate1), and
-#     then against the tags prod is already running — no image moves.
+#     array. deploy-images skips; terraform-prod applies only if the
+#     terraform project is affected (tfgate1), and then against the tags
+#     prod is already running — no image moves. deploy-services still
+#     runs after such an apply, and rolls a service only if the apply
+#     registered a new revision for it (deployord1: terraform registers,
+#     deploy-services deploys).
 #
 # The consequence deploy-freshness depends on: a non-empty array is exactly
 # the set of pushes that move the running image tag to HEAD_SHA. An empty one
