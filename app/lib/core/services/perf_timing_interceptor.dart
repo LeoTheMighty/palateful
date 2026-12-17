@@ -9,13 +9,11 @@ import '../router/route_redaction.dart';
 /// **Pinned chain order** (see `api_client.dart`):
 ///
 /// ```
-/// [auth, dedup (ffm-7), firebase_httpMetric (cla-11), perf_timing (this)]
+/// [auth, dedup (ffm-7), perf_timing (this)]
 /// ```
 ///
 /// `auth` runs first to inject the Authorization header; `dedup`
 /// coalesces identical in-flight GETs so we don't double-count;
-/// `firebase_httpMetric` wraps the actual wire call for Firebase
-/// Performance Monitoring (slot reserved — fills in under cla-11);
 /// `perf_timing` sits last so its stopwatch observes the real
 /// wall-clock cost the user experienced.
 ///
