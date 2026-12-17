@@ -93,14 +93,17 @@ two of the script finishing.
 > every step below that says "Xcode Cloud" may need `bin/prod-ios-deploy`
 > instead, and only Leo can run it.
 >
-> **Do not let anything build Palateful with Xcode 27.** Palateful still
-> uses the legacy app lifecycle, and a build made with Xcode 27 without
-> UIScene support **does not launch**. TestFlight does not flag it.
-> `MANUAL.md` (f) asks Leo to pin the Xcode Cloud workflow to Xcode 26.x
-> (Q-A8). The same applies to the Mac that runs `bin/prod-ios-deploy`.
-> The pin stays until `uiscn1` lands and is verified on a device. A
-> releaser who sees "Latest Release" in the workflow and "fixes" it ships
-> a build that will not open. Check the pin before every release.
+> **Xcode 27 and the UIScene lifecycle (uiscn1).** A Flutter app on the
+> legacy app lifecycle built with Xcode 27 **does not launch**, and
+> TestFlight does not flag it. Palateful adopted UIScene in `uiscn1`
+> (`AppDelegate` as `FlutterImplicitEngineDelegate`, `SceneDelegate`,
+> `UIApplicationSceneManifest`), so from that commit on the app builds and
+> launches on the latest Xcode; Leo chose (2026-12-16) **not** to pin Xcode
+> Cloud to 26.x, and v1 builds with Xcode 27. `tools/ios-uiscene-check.py`
+> (CI `lint`) fails any PR that undoes the migration. The thing to check
+> before a release is not the Xcode version but the device checklist:
+> `docs/UISCENE_DEVICE_CHECKLIST.md` (a)–(g) on the TestFlight build, the
+> first time, and (a), (b), (f) on every release after.
 
 ```bash
 # Manual path (Leo). 1. Bump app/pubspec.yaml: after the first App Store
