@@ -121,14 +121,12 @@ Future<void> _scheduleNotification(
     final details = NotificationDetails(android: androidDetails, iOS: iosDetails);
 
     await plugin.zonedSchedule(
-      id,
-      'Timer done',
-      label,
-      scheduledDate,
-      details,
+      id: id,
+      title: 'Timer done',
+      body: label,
+      scheduledDate: scheduledDate,
+      notificationDetails: details,
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
       payload: jsonEncode(payload),
     );
   } catch (e) {
@@ -228,7 +226,7 @@ class CookTimerNotificationService {
       );
 
       await _plugin.initialize(
-        initSettings,
+        settings: initSettings,
         onDidReceiveNotificationResponse: _onNotificationResponse,
         onDidReceiveBackgroundNotificationResponse:
             _backgroundNotificationHandler,
@@ -305,14 +303,12 @@ class CookTimerNotificationService {
       );
 
       await _plugin.zonedSchedule(
-        id,
-        'Timer done',
-        label,
-        scheduledDate,
-        details,
+        id: id,
+        title: 'Timer done',
+        body: label,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
         payload: payload,
       );
 
@@ -359,14 +355,12 @@ class CookTimerNotificationService {
       );
 
       await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduledDate,
-        details,
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
         payload: payload,
       );
     } catch (e) {
@@ -377,7 +371,7 @@ class CookTimerNotificationService {
   /// Cancel a previously scheduled timer notification.
   Future<void> cancelTimerNotification(int id) async {
     try {
-      await _plugin.cancel(id);
+      await _plugin.cancel(id: id);
       debugPrint('Cancelled timer notification id=$id');
     } catch (e) {
       debugPrint('Failed to cancel timer notification id=$id: $e');
