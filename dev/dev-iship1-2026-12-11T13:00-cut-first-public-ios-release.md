@@ -4,8 +4,8 @@ type: dev
 created: 2026-12-11T13:00:00-07:00
 title: Cut the first public iOS release candidate
 from: _bmad-output/planning-artifacts/epic-app-store-ios-release.md
-status: ready
-owner: null
+status: in-progress
+owner: /devx (orchestrator-dispatched tab, worktree palateful-worktree-feat-dev-ugcrb1)
 branch: feat/dev-iship1
 ---
 
@@ -19,10 +19,16 @@ releasing stay Leo's.
 
 ## Acceptance criteria
 
-- [ ] Before bumping, `bff0ea2b`'s missing Xcode Cloud status is explained:
-      `docs/APP_STORE_RELEASE.md` Q-A3, answered by Leo (`MANUAL.md`). If
-      Xcode Cloud is not firing, the build goes through `bin/prod-ios-deploy`
-      (Leo runs it), and the bump is still committed.
+Split 2026-12-17 into two parts (status log). Part A is the TestFlight build
+and needs no web page or store listing. Part B is submission, and keeps the
+Blocked-by entries that only submission needs.
+
+### Part A: the TestFlight build and the device smoke
+
+- [ ] Before the bump merges, `bff0ea2b`'s missing Xcode Cloud status is
+      explained: `docs/APP_STORE_RELEASE.md` Q-A3, answered by Leo
+      (`MANUAL.md`). If Xcode Cloud is not firing, the build goes through
+      `bin/prod-ios-deploy` (Leo runs it), and the bump is still committed.
 - [ ] `app/pubspec.yaml` bumps the **version name** (not just the build
       number) above every App Store Connect version, and the build number
       above App Store Connect's highest. Leo reads both from App Store
@@ -40,15 +46,88 @@ releasing stay Leo's.
 - [ ] The backend that build talks to is deployed with every backend story in
       the epic (prod deploys on merge with no approval prompt, `§8.2`).
       Verify the deployed image SHA, not the merge.
+
+### Part B: submission
+
 - [ ] Hand-off to Leo: the build number and the `docs/APP_STORE_LISTING.md`
       pack (`aslist`). Then Leo submits for review (`MANUAL.md`).
 
 ## Blocked-by
 
-`ipadf1`, `iospm1`, `stweb1`, `aicns2`, `ugcrb2`, `pvpol1`, `aslist`,
-`asshot`, `iosrel`, `feat/account-deletion`, and `deployord1` (store
-sign-ups must not land in the deploy window before a migration runs).
+**Part A (the TestFlight build):** `ipadf1`, `iospm1`, `aicns2`, `ugcrb2`,
+`iosrel`, `feat/account-deletion`, all merged (status log, 2026-12-17).
+Also `deps1` (`feat/dev-deps1`: Flutter SDK and every direct dependency to
+latest) and then `uiscn1` (the UIScene lifecycle), both still open. This
+story's bump merges after both, so build 1 carries them (status log,
+2026-12-17).
+
+**Part B (submission):** Part A, plus `stweb1`, `pvpol1`, `aslist`, `asshot`,
+and `deployord1` (store sign-ups must not land in the deploy window before a
+migration runs). `asshot` needs Part A's build on a device.
 
 ## Status log
 - 2026-12-11T13:00 — filed from `docs/APP_STORE_RELEASE.md` Phase E.
 - 2026-12-16T10:30 — blocked-by `deployord1` added by the account-deletion session at the orchestrating session's request: a merge rolls the API before its migration, and first sign-ins 500 in that window.
+- 2026-12-17 — claimed on `feat/dev-iship1`. The claim rides in the PR, not
+  in a push to `main`, because every push to `main` deploys.
+- 2026-12-17 — split into Part A (the TestFlight build and the device smoke)
+  and Part B (submission), at the orchestrating session's request. Reason:
+  `asshot` needs the app on a device, and the only way onto a device is this
+  story's TestFlight build, so the Blocked-by list was a cycle. `stweb1`,
+  `pvpol1` and `aslist` are needed at submission, not to build, and so is
+  `deployord1` (store sign-ups). Those five stay on Part B.
+- 2026-12-17 — Part A's Blocked-by verified merged into `origin/main` with
+  `gh pr view` and `git merge-base --is-ancestor`: ipadf1 #148 `113f250b`,
+  iospm1 #157 `30b33ef8`, iosrel #156 `cd6d8787`, aicns2 #155 `e8ae8b37`,
+  ugcrb2 #164 `b6cafc5b`, account deletion #152 `bad939de`.
+- 2026-12-17 — Xcode Cloud evidence (GitHub API, read-only). The last
+  `palateful | Prod Deploy` status is on `c1d17843` (2026-09-25, success,
+  plus an `xcode-cloud` check-run). The two `app/pubspec.yaml` commits since,
+  `bff0ea2b` and `e31f386c`, have no status, only an empty `xcode-cloud`
+  check suite stuck at "queued". So the GitHub App is still installed, but
+  no build reported back. On the five builds that did report, the first
+  `pending` status arrived 5–9 s after the push, and builds took 4–83 min.
+  Relayed by the orchestrator, NOT VERIFIED here: Leo read App Store Connect,
+  and builds are listed and recent ones succeeded. If so, the likely cause is
+  that reporting to GitHub broke, and the post-merge watch can end SILENT
+  even when the build succeeds. Leo's read of Xcode Cloud → Builds settles it.
+- 2026-12-17 — backend (Part A, last AC): CI & Deploy run 49880293074 on
+  `bad939de`. Its `deploy-services` job log shows `palateful-api-prod` and
+  `palateful-worker-prod` task definitions on `:bad939defc33…` images, and
+  `services-stable` reached. Every backend story in the epic is an ancestor
+  of `bad939de`. The run on `b6cafc5b` (#164, app only) skipped the backend
+  deploy. What is running in prod now is NOT VERIFIED: that needs a prod
+  read, which is Leo's.
+- 2026-12-17 — bump `1.0.64+92` → `1.0.65+93`. `ios-version-train` passes
+  (the record is empty). Negative controls with a copied record:
+  `REFUSE train-closed` with `1.0.65` recorded, and `REFUSE below-released`
+  with `1.0.66` recorded. App Store Connect's highest version name and build
+  number are NOT VERIFIED: Leo reads them before the merge (Part A, AC 2).
+  `1.0.65` has never been in `app/pubspec.yaml`'s history. The repo's
+  highest build number is `+92`.
+- phase 2: spec ACs direct (v2 native); 6 ACs (5 in Part A, 1 in Part B);
+  workstream=none; red-artifacts=none.
+- phase 4: single-pass adversarial review of a 3-file diff (the version
+  line, this spec, iship1's DEV.md row); 2 findings, both fixed in place.
+  The split date was first written as the previous day. The test plan's
+  menu labels were paraphrased, now the exact strings ("Report @…",
+  "Block @…", "Smart search is off — showing exact matches only.").
+  Re-review clean.
+- phase 5: local gates. `ios-version-train` PASS, its self-test passes, and
+  both negative controls refuse. `stale-pointer-check` passes.
+  `flutter build ios --release --no-codesign` (Xcode 26.3, this Mac) exits 0.
+  The built `Info.plist` of Runner and `PalatefulShare.appex` reads
+  `1.0.65` / `93`, with `UIDeviceFamily` 1 and no
+  `UIApplicationSceneManifest` (the legacy lifecycle, so the Xcode 27 pin
+  matters). `git status` after the build shows only this PR's three files.
+  The Xcode Cloud watch passes 8/8 known-answer cases (PR body). Not run on
+  a device.
+- 2026-12-17 — order changed (Leo, relayed by the orchestrating session):
+  Xcode Cloud will not be pinned to 26.x, so the first TestFlight build is
+  made with Xcode 27. This bump therefore merges after `deps1` and then
+  `uiscn1`. Without `uiscn1` an Xcode 27 build installs and quits on launch.
+  The PR rebases once both land and depends on them only through that
+  rebase. After it, the local no-codesign build should show a
+  `UIApplicationSceneManifest` in the built `Info.plist`; today there is
+  none. Added `deps1` and `uiscn1` to Part A's Blocked-by. The PR's
+  TestFlight test plan now carries their device checks too.
