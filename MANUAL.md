@@ -150,9 +150,10 @@ Context: `docs/APP_STORE_RELEASE.md` (PR #140) §1 and §9. Android is on hold.
     merged or dispatched — this step is **not** blocked on the merge, only on
     the prod mutation. Repeat via `gh workflow run` afterwards if you want the
     Actions-side confirmation too, but the discriminating evidence is above.
-  - **Deregister when done.** Leaving `:63` ACTIVE means the next
-    `deploy-services` run (which resolves by family, correctly, for its own
-    purpose) would ship that older image. Revision numbers are never reused,
+  - **Deregister when done.** While `:63` is ACTIVE, anything that resolves
+    the family name gets it and would ship that older image. (`deploy-services`
+    no longer resolves by family: since deployord1 it rolls onto the exact
+    revision `terraform-prod` registered.) Revision numbers are never reused,
     so after cleanup the family is byte-identical to how you found it except
     that the next terraform apply writes `:64`.
   - Then record the actual in

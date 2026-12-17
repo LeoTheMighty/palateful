@@ -39,6 +39,28 @@ Whether to add a real gate is an open decision for Leo (`dgate1`,
 therefore cancels the first one's run, deploy jobs included, even
 mid-`terraform-prod`.
 
+**Migrations run before new code serves (deployord1, 2026-12-17).**
+`terraform-prod` registers new API and worker task-definition revisions but
+does not deploy them: both `aws_ecs_service` resources have
+`lifecycle { ignore_changes = [task_definition] }`. `run-migrator` runs
+next. Then `deploy-services` rolls each service onto the exact
+`family:revision` that `terraform-prod` registered, and fails unless the
+service and every RUNNING task end up on it. Before this, the apply itself
+started the rollout. On #152's deploy (run 49880293074) the new API task
+took traffic at 20:15:55Z, and the migration finished by 20:16:26Z.
+
+Two consequences:
+
+- A run cancelled between `terraform-prod` and `deploy-services` leaves
+  the new revision registered and the old one running. Nothing ships until
+  the next deploying run. `deploy-freshness.yml` reads the running revision,
+  so it reports prod as overdue.
+- Every way of moving a service must pass `--task-definition`.
+  `update-service --force-new-deployment` on its own restarts the revision
+  the service already runs. `tools/ecs-rollout-order-check.py` (CI `lint`)
+  fails on a workflow or `bin/` script that omits it, and on a service
+  without the `ignore_changes`.
+
 ### Manual deploy (emergency / ASAP)
 
 When you can't wait for CI or need to bypass the pipeline:
@@ -65,6 +87,9 @@ bin/prod-deploy --skip-build
   ```bash
   aws ecs update-service --force-new-deployment --cluster <cluster> --service <service>
   ```
+  That restarts the revision the service runs now, which after a rollback is
+  the old one. It does not deploy a revision Terraform registered. To roll
+  onto one, name it: `--task-definition palateful-api-prod:<n>`.
 - **Tail logs during rollout**: `bin/prod-logs`
 - **Exec into a running container**: `bin/prod-console`
 - **Check service status**: `bin/prod-status`
