@@ -78,6 +78,11 @@ jobs:
     timeout-minutes: 30
     needs: deploy-images
     environment: production
+    # deployord1: the revisions this apply registered (family:revision).
+    # deploy-services rolls onto exactly these, after run-migrator.
+    outputs:
+      api_task_definition: ${{ steps.registered.outputs.api }}
+      worker_task_definition: ${{ steps.registered.outputs.worker }}
     env:
       IMAGE_TAG: ${{ github.sha }}
       PARSER_TAG: ${{ github.sha }}
@@ -123,6 +128,25 @@ jobs:
             -var "migrator_image_tag=$IMAGE_TAG" \
             -var "parser_image_tag=$IMAGE_TAG"
         working-directory: terraform/environments/prod
+
+      # deployord1: the apply above registered revisions and deployed
+      # nothing (modules/ecs ignores task_definition on both services).
+      # Same step as ci.yml's terraform-prod.
+      - name: Hand the registered revisions to deploy-services
+        id: registered
+        working-directory: terraform/environments/prod
+        run: |
+          for svc in api worker; do
+            arn=$(terraform output -raw "${svc}_task_definition_arn")
+            rev="${arn#*:task-definition/}"
+            case "$rev" in
+              "palateful-$svc-prod":[0-9]*) ;;
+              *) echo "::error::terraform output ${svc}_task_definition_arn is '$arn', not a palateful-$svc-prod revision ARN."
+                 exit 1 ;;
+            esac
+            echo "$svc=$rev" >> "$GITHUB_OUTPUT"
+            echo "$svc: terraform registered $rev (not deployed yet; deploy-services rolls it after run-migrator)"
+          done
 
       # Parser's Batch job definition is versioned. Guard against out-of-band
       # register-job-definition calls silently shadowing our revision.
@@ -212,6 +236,10 @@ jobs:
     timeout-minutes: 30
     needs: [run-migrator, terraform-prod, deploy-images]
     environment: production
+    env:
+      CLUSTER: palateful-prod
+      API_TASK_DEFINITION: ${{ needs.terraform-prod.outputs.api_task_definition }}
+      WORKER_TASK_DEFINITION: ${{ needs.terraform-prod.outputs.worker_task_definition }}
     steps:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -219,38 +247,106 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Force new deployments (parallel)
+      - name: Roll api and worker onto the revisions terraform registered
         run: |
-          # Roll API and Worker in parallel — each runs the update + poll
-          # loop independently. services-stable returns on
-          # runningCount==desiredCount, but rolloutState can stay IN_PROGRESS
-          # for another ~90s while ECS closes its stability window, so we
-          # poll until it settles.
-          deploy_service() {
-            local svc=$1
-            aws ecs update-service --cluster palateful-prod --service "$svc" --force-new-deployment
-            echo "$svc deployment triggered — waiting for stable..."
-            aws ecs wait services-stable --cluster palateful-prod --services "$svc"
-            local state=""
-            for _ in $(seq 1 30); do
-              state=$(aws ecs describe-services --cluster palateful-prod --services "$svc" \
-                --query 'services[0].deployments[0].rolloutState' --output text)
-              echo "$svc primary deployment rolloutState=$state"
-              case "$state" in
-                COMPLETED|FAILED) break ;;
-              esac
-              sleep 10
-            done
-            if [ "$state" != "COMPLETED" ]; then
-              echo "::error::$svc deployment did NOT complete (rolloutState=$state). Deployment was likely rolled back by the circuit breaker."
-              aws ecs describe-services --cluster palateful-prod --services "$svc" \
-                --query 'services[0].events[:10]' --output json
-              return 1
-            fi
+          # deployord1. terraform-prod registered API_TASK_DEFINITION and
+          # WORKER_TASK_DEFINITION (family:revision) and deployed neither:
+          # modules/ecs ignores task_definition on both services. This step
+          # is the only place they reach ECS, and it runs after run-migrator.
+          #
+          # --task-definition is the whole fix. Without it, update-service
+          # --force-new-deployment restarts the revision the service already
+          # runs (the AWS CLI reference: "start a new deployment with no
+          # service definition changes"), the job goes green, and prod keeps
+          # the old code. on_target() turns that into a red job: it reads back
+          # the service and every RUNNING task, and fails unless all of them
+          # are on the revision terraform registered. Both properties are
+          # exercised by tools/ecs-rollout-self-test.sh against a fake ECS,
+          # with and without --task-definition. This body is identical in
+          # force-deploy.yml, and the self-test fails if the two drift.
+          #
+          # services-stable returns on runningCount==desiredCount, but
+          # rolloutState can stay IN_PROGRESS for another ~90s while ECS
+          # closes its stability window, so poll until it settles (COMPLETED
+          # == success, FAILED == circuit-breaker rollback). deployments[0]
+          # is always PRIMARY; the [?status=='PRIMARY'] filter sometimes
+          # returns [] mid-transition when taskSets flip.
+          #
+          # Each service's family has the service's name (palateful-api-prod
+          # is both), so "$svc:<n>" is the only valid shape for its target.
+          revision_of() { echo "${1#*:task-definition/}"; }
+
+          running_revision() {
+            local td
+            td=$(aws ecs describe-services --cluster "$CLUSTER" --services "$1" \
+              --query 'services[0].taskDefinition' --output text)
+            revision_of "$td"
           }
 
-          deploy_service palateful-api-prod & api_pid=$!
-          deploy_service palateful-worker-prod & worker_pid=$!
+          on_target() {
+            local svc=$1 target=$2 running tasks tds td n=0
+            running=$(running_revision "$svc")
+            if [ "$running" != "$target" ]; then
+              echo "::error::$svc runs $running, not $target: the revision terraform registered in this run is NOT deployed."
+              return 1
+            fi
+            tasks=$(aws ecs list-tasks --cluster "$CLUSTER" --service-name "$svc" \
+              --desired-status RUNNING --query 'taskArns[]' --output text)
+            if [ -z "$tasks" ] || [ "$tasks" = "None" ]; then
+              echo "::error::$svc has no RUNNING task, so nothing shows that $target is serving."
+              return 1
+            fi
+            # $tasks unquoted on purpose: one argument per task ARN.
+            # shellcheck disable=SC2086
+            tds=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks $tasks \
+              --query 'tasks[].taskDefinitionArn' --output text)
+            for td in $tds; do
+              n=$((n + 1))
+              if [ "$(revision_of "$td")" != "$target" ]; then
+                echo "::error::$svc has a RUNNING task on $(revision_of "$td"), not $target."
+                return 1
+              fi
+            done
+            echo "$svc: the service and its $n RUNNING task(s) are on $target"
+          }
+
+          deploy_service() {
+            local svc=$1 target=$2 running state=""
+            case "$target" in
+              "$svc":[0-9]*) ;;
+              *) echo "::error::terraform-prod handed over no revision for $svc (got '$target'); refusing to guess one."
+                 return 1 ;;
+            esac
+            running=$(running_revision "$svc")
+            if [ "$running" = "$target" ]; then
+              echo "$svc already runs $target: terraform registered no new revision, so there is nothing to roll."
+            else
+              echo "$svc: rolling $running -> $target"
+              aws ecs update-service --cluster "$CLUSTER" --service "$svc" \
+                --task-definition "$target" --force-new-deployment
+              echo "$svc deployment triggered — waiting for stable..."
+              aws ecs wait services-stable --cluster "$CLUSTER" --services "$svc"
+              for _ in $(seq 1 30); do
+                state=$(aws ecs describe-services --cluster "$CLUSTER" --services "$svc" \
+                  --query 'services[0].deployments[0].rolloutState' --output text)
+                echo "$svc primary deployment rolloutState=$state"
+                case "$state" in
+                  COMPLETED|FAILED) break ;;
+                esac
+                sleep 10
+              done
+              if [ "$state" != "COMPLETED" ]; then
+                echo "::error::$svc deployment did NOT complete (rolloutState=$state). Deployment was likely rolled back by the circuit breaker. Check ECS service events and CloudWatch logs."
+                aws ecs describe-services --cluster "$CLUSTER" --services "$svc" \
+                  --query 'services[0].events[:10]' --output json
+                return 1
+              fi
+            fi
+            on_target "$svc" "$target"
+          }
+
+          deploy_service palateful-api-prod "$API_TASK_DEFINITION" & api_pid=$!
+          deploy_service palateful-worker-prod "$WORKER_TASK_DEFINITION" & worker_pid=$!
           rc=0
           if ! wait "$api_pid"; then rc=1; fi
           if ! wait "$worker_pid"; then rc=1; fi
