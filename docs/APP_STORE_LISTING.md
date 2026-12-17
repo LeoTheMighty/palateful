@@ -19,9 +19,12 @@ true and the privacy-policy sentence that says it. Story `aslist`
 | Terms, support pages | `feat/dev-stweb1` (PR #147) | **not merged** |
 
 **Submit only after** #158 (policy v1.1), #147 (`/support`, `/terms`) and
-#152 (in-app deletion) are deployed. If the policy v1.1 is not live, this label
-contradicts the live policy. If #152 is not in the build, the review notes
-describe a button that is not there.
+#152 (in-app deletion) are deployed, **and the build has neither
+`firebase_performance` (story `deps1`) nor the microphone and speech
+permissions (#168)**. If the policy v1.1 is not live, this label contradicts
+the live policy. If #152 is not in the build, the review notes describe a
+button that is not there. If `firebase_performance` is still in the build, the
+label under-declares (§0 D1).
 
 Where the policy and the code disagree, this file says so in §0 and does not
 pick one. "NOT VERIFIED" means nobody checked it; each one says what would
@@ -29,7 +32,7 @@ settle it.
 
 ---
 
-## 0. Open items — only Leo can settle these
+## 0. Open items and Leo's decisions
 
 **Placeholders to fill (do not invent):**
 
@@ -39,13 +42,13 @@ settle it.
 - App Review contact (first name, last name, phone, email): §5.1.
 - Screenshots: §7. These are story `asshot`, which needs a device.
 
-**Policy versus code — disagreements, not resolved here:**
+**Policy versus code — what was found, and Leo's decisions (2026-12-17):**
 
-| # | What | Code / fact | Policy v1.1 | What decides it |
+| # | What | Code / fact | Policy v1.1 | Decision |
 |---|---|---|---|---|
-| D1 | **Coarse location from IP (Firebase Performance)** | Firebase's own disclosure page says Performance Monitoring always collects "IP addresses … for geography-based segmentation of performance data" ([Firebase](https://firebase.google.com/docs/ios/app-store-data-collection), read 2026-12-17). Apple: "Declare the relevant data types based on how you use IP address, such as … coarse location". `firebase_performance` is in `app/pubspec.yaml:54` and runs on iPhone (`app/lib/main.dart`, not web). | §2 lists what Firebase Performance collects and does not mention location or IP. §2 "Fonts" mentions IP only for Google Fonts. | Either declare **Coarse Location** (§3, row marked D1) **and** add one sentence to the policy (pvpol1's page), or drop `firebase_performance`. Declaring it here without the policy sentence makes the label say more than the policy does. |
-| D2 | **Microphone and speech-recognition permission text with no feature behind it** | `app/ios/Runner/Info.plist:61-64` declare `NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription` ("hands-free voice input while cooking"). No code records audio or recognises speech: no recording or speech plugin in `app/pubspec.yaml`, nothing in `app/ios/Runner/*.swift`, and the Voice Memo import only picks a file (`app/lib/features/recipes/add_recipe/audio_import_screen.dart:91-93`). Its tile still says "Record or import a voice recording" (`add_recipe_sheet.dart:160`). | Not a policy claim: nothing is collected. | **App Review**, not the label. A reviewer who looks for the "hands-free voice input" feature will not find it, and the tile promises recording. `docs/APP_STORE_RELEASE.md` §3.4 marks these strings ✅. That is wrong for these two. Fix: remove both keys and the word "Record" (an app story), or build the feature. |
-| D3 | **Video links and Apple 5.2.3** | From Link reads a video's title, description and captions **without downloading it** (`libraries/utils/utils/services/recipe_extractors/video_extractor.py:28-48`, `skip_download`). If they hold no recipe, the server **downloads the audio track** with yt-dlp to a temporary file, transcribes it, and deletes it (`audio_extractor.py:18-49`, `_cleanup_audio` in `finally` at `:184-185`). The recipe may show the video's thumbnail by its remote URL (`video_extractor.py`, `image_url = thumbnail_url`). | §3 "From a video link: the video's title, description and captions, or its audio." | 5.2.3 bars the ability to "save, convert, or download media from third-party sources … without explicit authorization". Nothing is saved or offered to the user, but the server does fetch the audio. The review notes (§5.3) say so plainly. To remove the risk, turn off the audio fallback for third-party links (`use_audio_fallback`) before submission. That is an app change; Leo decides. |
+| D1 | **Coarse location from IP (Firebase Performance)** | Firebase's own disclosure page says Performance Monitoring always collects "IP addresses … for geography-based segmentation of performance data" ([Firebase](https://firebase.google.com/docs/ios/app-store-data-collection), read 2026-12-17). Apple: "Declare the relevant data types based on how you use IP address, such as … coarse location". Nothing else in the app or our servers uses an IP for location: the API reads a client IP only to rate-limit anonymous performance samples, in memory (`services/api/src/api/v1/client_latency/ingest.py:109-128`). | §2 "Firebase Performance" and §3 "Google" name the SDK; neither mentions location. | **Drop Firebase Performance** (Leo). Story `deps1` removes the SDK. The label below is re-derived without it: **Coarse Location is not collected**. Search History and Performance Data stay, because other code collects them (§3.2). **Follow-up for pvpol1:** once `deps1` lands, policy v1.1 must drop its "Firebase Performance" bullet (§2) and the name in §3 "Google". Otherwise the policy describes collection the code no longer does (the ledger's rule: a sentence with no code path is deleted). |
+| D2 | **Microphone and speech-recognition permission text with no feature behind it** | `app/ios/Runner/Info.plist` declared `NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription` ("hands-free voice input while cooking"). No code records audio or recognises speech, and the Voice Memo tile, which said "Record or import a voice recording", only picks a file (`audio_import_screen.dart:91-93`). | Not a policy claim: nothing is collected. | **Remove both permissions; keep the tile without "Record"** (Leo). **#168** removes the two keys and renames the tile **"Audio File" — "Import a recipe from an audio recording"**. Audio-file import still works. It proves that nothing requests either permission (Dart, every iOS target, and all plugin sources; `permission_handler_apple` compiles both out). `docs/APP_STORE_RELEASE.md` §3.4's ✅ is corrected in this PR. |
+| D3 | **Video links and Apple 5.2.3** | From Link reads a video's title, description and captions **without downloading it** (`libraries/utils/utils/services/recipe_extractors/video_extractor.py:28-48`, `skip_download`). If they hold no recipe, the server **downloads the audio track** with yt-dlp to a temporary file, transcribes it, and deletes it (`audio_extractor.py:18-49`, `_cleanup_audio` in `finally` at `:184-185`). The recipe may show the video's thumbnail by its remote URL (`video_extractor.py`, `image_url = thumbnail_url`). | §3 "From a video link: the video's title, description and captions, or its audio." | **Keep the audio fallback. Leo accepted the risk knowingly (2026-12-17).** The risk, plainly: Apple 5.2.3 says apps may not "include the ability to save, convert, or download media from third-party sources (e.g. … YouTube …) without explicit authorization from those sources". Our server downloads a third-party video's audio track without such authorization, even though it is temporary and never reaches the user. App Review may reject the app on that ground. The review notes (§5.3, point 4) say exactly what happens so the reviewer is not misled. If Apple rejects: turn off `use_audio_fallback` for third-party links (an app change), then resubmit. |
 | D4 | AI providers named on the consent screen | `ai_consent_screen.dart:228,242` names "OpenAI and Anthropic". Prod sets only the OpenAI key (ledger 3.3). | §3: "Today every AI feature uses OpenAI. The assistant and recipe suggestions can be switched to Anthropic." | Consistent: the consent covers both possible recipients. The label does not name providers. Noted only. |
 
 **Judgment calls in the label** (recommendation first; the Apple definition
@@ -55,7 +58,7 @@ is quoted in §3.3):
 |---|---|---|---|
 | J1 | Do friends and invited email addresses count as **Contacts**? | **Yes** | Apple: "a list of contacts in the user's phone, address book, **or social graph**". Palateful stores your friends and the email addresses you invite. Declaring it costs nothing; leaving it out can be called under-declaring. |
 | J2 | Do per-screen performance samples count as **Product Interaction**? | **Yes** | Each sample records the screen it measured and is linked to your account (policy §2), and Crashlytics records "the screens and events just before" a crash. Apple's Product Interaction includes "app launches, taps … or other information about how the user interacts with the app". |
-| J3 | Coarse Location (D1) | **Yes, after the policy says so** | See D1. |
+| J3 | Coarse Location (D1) | **Moot** | Leo dropped Firebase Performance (D1), so nothing collects location. |
 | J4 | Age rating: does Palateful have "social media capabilities"? | **No** | Apple's definition: "redistribute, amplify, or interact with user-generated content through a social feed or similar discovery method". Palateful has no feed, likes, comments, follows or reshares. Discovery is recipe search. The 13+ override (§4) gives the same rating either way. |
 
 ---
@@ -96,7 +99,7 @@ Palateful keeps your recipes, meal plans, pantry and shopping lists in one place
 SAVE RECIPES FROM ANYWHERE
 • Paste a link to a recipe website, or to a TikTok, Instagram or YouTube video
 • Take a photo of a cookbook page or a recipe card
-• Import a PDF, a spreadsheet, a voice memo or a video file
+• Import a PDF, a spreadsheet, an audio recording or a video file
 • Share a recipe to Palateful from Safari or another app
 • Or type it in yourself
 
@@ -115,7 +118,7 @@ FIND IT AGAIN
 • Export your whole collection at any time
 
 AI FEATURES, ONLY IF YOU SAY YES
-Reading recipes from photos, videos and voice memos, and smart search, use AI services from OpenAI. Palateful asks once before any of your content is sent, and you can change your answer at any time in Profile → AI features. If you say no, everything else still works: web pages with recipe data, pasted text, PDFs, spreadsheets and the recipes you type in.
+Reading recipes from photos, videos and audio recordings, and smart search, use AI services from OpenAI. Palateful asks once before any of your content is sent, and you can change your answer at any time in Profile → AI features. If you say no, everything else still works: web pages with recipe data, pasted text, PDFs, spreadsheets and the recipes you type in.
 
 SAFETY AND CONTROL
 • Report or block another person from search, an invitation or a member list, and report a recipe
@@ -129,7 +132,7 @@ Privacy Policy: https://palateful.app/privacy
 Support: https://palateful.app/support
 ```
 
-Count: 1,751 characters. Every line is checked in the claim table in §2.6.
+Count: 1,762 characters. Every line is checked in the claim table in §2.6.
 
 ### 2.3 Keywords (≤ 100) — 96 characters, no "free", no competitor names
 
@@ -154,7 +157,7 @@ Not shown for a first version. Leave it empty.
 |---|---|
 | Link, incl. TikTok, Instagram, YouTube | `app/lib/features/recipes/add_recipe/add_recipe_sheet.dart:82-87` ("Any URL — websites, TikTok, Instagram, YouTube"); `video_extractor.py` |
 | Photo | `add_recipe_sheet.dart:93-98` (snap or upload) |
-| PDF, spreadsheet, voice memo, video file | `add_recipe_sheet.dart:147-185` |
+| PDF, spreadsheet, audio recording, video file | `add_recipe_sheet.dart` More Options: "PDF / Document", "Audio File" (#168; "Voice Memo" before it), "From Spreadsheet", "Video File" |
 | Share from Safari or another app | `app/ios/PalatefulShare/` (share extension) |
 | Share books, lists, pantries, calendars | policy §2 "What other people can see"; ledger 2.9-2.10 |
 | Invite by username, email, invite link | `docs/BLOCK_AND_REPORT.md` (invitations "by id, username or email"; invite links) |
@@ -227,18 +230,18 @@ the code line for each row.
 | Contact Info — Other User Contact Info | No | None collected | — |
 | Health & Fitness — Health, Fitness | No | No HealthKit, and no health fields in `libraries/utils/utils/models/` (grep "allerg", "dietary": 0). Dietary needs appear only in what you type to the assistant, which is admin-only (§2.6). | — |
 | Financial Info (all three) | No | No payments | — |
-| **Location — Coarse Location** | **Collect — see D1** | Firebase Performance collects IP for geography segmentation (Firebase's page; **3p**) | **Not mentioned (D1)** |
+| Location — Coarse Location | No | Firebase Performance, the only IP-to-location collector, is dropped (D1, `deps1`). The API reads a client IP only to rate-limit anonymous performance samples, in memory (`client_latency/ingest.py:109-128`). Google Fonts receives the IP when fonts download (policy §2 "Fonts"); we do not use it. **If `firebase_performance` is still in the submitted build, tick this row (Linked: Yes).** | — |
 | Location — Precise Location | No | No location purpose string in `Info.plist`, and no location plugin is used. `permission_handler_apple` compiles a location strategy in, but without a purpose string it cannot ask (iospm1 manifest note). | — |
 | Sensitive Info | No | None collected | — |
 | **Contacts** | **Collect — J1** | Friends and friend requests (2.15); email addresses you invite (2.13) | §2 "Friends, blocks and reports", "What other people can see" |
 | User Content — Emails or Text Messages | No | No messaging between users. Conversations with the AI assistant are declared under Other User Content. | — |
 | **User Content — Photos or Videos** | **Collect** | Recipe photos (2.5); photos uploaded to have their text read, kept (2.8); images shared into Palateful, sent to OpenAI with consent (3.4); video files uploaded to import, kept 30 days (2.7) | §2 "What you create", "What you import"; §3 "Imports" |
-| **User Content — Audio Data** | **Collect** | Voice-memo files you import: uploaded, kept 30 days (2.7), sent to OpenAI for transcription with consent (3.4, `audio_extractor.py:74`) | §2 "What you import"; §3 "Imports" |
+| **User Content — Audio Data** | **Collect** | Audio files you import (the "Audio File" tile): uploaded, kept 30 days (2.7), sent to OpenAI for transcription with consent (3.4, `audio_extractor.py:74`); the soundtrack of video files you import (3.4). There is no recording in the app (#168). | §2 "What you import"; §3 "Imports" |
 | User Content — Gameplay Content | No | — | — |
 | **User Content — Customer Support** | **Collect** | Feedback from Profile → Send Feedback or shake, with app version, platform and screen (2.18); reports (2.17) | §2 "Feedback", "Friends, blocks and reports" |
 | **User Content — Other User Content** | **Collect** | Recipes, notes, books, meal plans, calendars, pantry, lists, cooking history, favorites, timers (2.5); assistant conversations (3.12); report details (2.17) | §2 "What you create"; §3 "What we keep" |
 | Browsing History | No | The app has no browser. Every web link opens in Safari (`launchUrl(... LaunchMode.externalApplication)`: `recipe_detail_screen.dart:1220-1222`, `import_activity_detail.dart:266`, `ai_consent_screen.dart:173`; no webview package). A link you import is content you submit, declared above. | — |
-| **Search History** | **Collect** | Search text is part of the request address recorded by Firebase Performance (2.25) and our server logs, kept about 30 days with the sign-in details (2.26); sent to OpenAI for smart search with consent (3.6) | §2 "Firebase Performance", "Server logs"; §3 "Searching" |
+| **Search History** | **Collect** | Search text is part of the request address in our server logs, kept about 30 days with the sign-in details (2.26), and is sent to OpenAI for smart search with consent (3.6). Firebase Performance also recorded it (2.25) until `deps1` removes it. | §2 "Server logs"; §3 "Searching" |
 | **Identifiers — User ID** | **Collect** | Palateful account ID and Auth0 identifier (2.2); account ID set in Crashlytics (`app/lib/main.dart:228` `setUserIdentifier`; 2.24) | §2 "Your account", "Crash reports" |
 | **Identifiers — Device ID** | **Collect** | Push token stored with the account (2.19); Firebase installation identifier (3.17a, **3p**) | §2 "Notifications"; §3 "Google" |
 | Purchases | No | No in-app purchases | — |
@@ -246,12 +249,12 @@ the code line for each row.
 | Usage Data — Advertising Data | No | No ads (3.21) | — |
 | Usage Data — Other Usage Data | No | Nothing else is stored. The share extension posts events to `/v1/events` (`app/ios/PalatefulShare/Telemetry.swift`), but **no server route exists** (grep of `services/api/src`, 2026-12-17), so nothing is kept. See §3.4. | — |
 | **Diagnostics — Crash Data** | **Collect** | Firebase Crashlytics (2.24) | §2 "Crash reports" |
-| **Diagnostics — Performance Data** | **Collect** | App samples, MetricKit and JankStats (2.21); Firebase Performance (2.25); server timings, not linked (2.22) | §2 "Performance samples", "Firebase Performance", "Request timings" |
+| **Diagnostics — Performance Data** | **Collect** | App samples, MetricKit and JankStats (2.21); server timings, not linked (2.22). Firebase Performance (2.25) goes with `deps1`. | §2 "Performance samples", "Request timings" |
 | **Diagnostics — Other Diagnostic Data** | **Collect** | Error records (2.23); server logs (2.26) | §2 "Error records", "Server logs" |
 | Surroundings, Body | No | — | — |
 | Other Data | No | Other sign-in claims (locale, verification flag) are covered above. | — |
 
-Ticked: **15 data types** (14 if Leo declines D1 / J3, 13 if he also declines J1 or J2).
+Ticked: **14 data types** (13 if Leo declines J1 or J2, 12 if he declines both).
 
 ### 3.3 Apple's definitions behind the judgment calls
 
@@ -283,6 +286,8 @@ Change the label in the same PR as any of these:
 - Firebase Analytics or any analytics SDK → **Analytics** purpose, Usage Data;
 - the assistant opened to everyone → no new type (conversations are already
   declared), but say so in the description;
+- `firebase_performance` back, or any SDK that turns an IP into a location → **Coarse Location**;
+- microphone or speech recognition back (recording built) → **Audio Data** from recordings, and the permission keys #168 removed;
 - location, contacts-book access, or email sending.
 
 ---
@@ -376,7 +381,7 @@ Create two accounts:
 Palateful is a recipe and meal-planning app for households. Sign-in is required. On the first screen tap "Other sign-in options" and use the demo account above. A second account, [SECOND ACCOUNT DISPLAY NAME] (username [SECOND ACCOUNT USERNAME]), is set up so you can test features that involve another person.
 
 1. AI consent (5.1.2(i))
-On first launch the demo account is asked once whether Palateful may send content to AI services (OpenAI and Anthropic). "Allow AI features" turns them on; "Not now" leaves them off and everything else keeps working. Change the answer at any time in Profile → AI features. With AI off, an AI import (From Photo or Voice Memo) explains why it is off and links to that setting; smart search falls back to ordinary search.
+On first launch the demo account is asked once whether Palateful may send content to AI services (OpenAI and Anthropic). "Allow AI features" turns them on; "Not now" leaves them off and everything else keeps working. Change the answer at any time in Profile → AI features. With AI off, an AI import (From Photo or Audio File) explains why it is off and links to that setting; smart search falls back to ordinary search.
 
 2. Block and report (1.2)
 - Home → the "Search recipes..." bar: search for [SECOND ACCOUNT USERNAME]. People and public recipes in the results have a ⋮ menu with Report and Block.
@@ -398,9 +403,9 @@ The app has no in-app purchases, subscriptions or ads, and it is for iPhone only
 ```
 
 Count: 2,676 characters with the placeholders as written. Real names leave
-more than 1,300 to spare. Point 5 leaves out microphone and speech recognition
-on purpose (D2). If those keys are still in the build, App Review may ask
-about them.
+more than 1,300 to spare. Point 5 lists no microphone or speech recognition,
+because #168 removes both permissions (D2). Point 4 is Leo's D3 decision: keep
+it word for word.
 
 ---
 
@@ -436,24 +441,27 @@ Tick each before submitting. If a box cannot be ticked, the label and the
 policy disagree. Fix one, never the form alone.
 
 - [ ] Name, Email Address → policy v1.1 §2 "Your account"
-- [ ] Coarse Location → **no policy sentence yet (D1)**
 - [ ] Contacts → §2 "Friends, blocks and reports", "What other people can see"
 - [ ] Photos or Videos → §2 "What you create", "What you import"; §3 "Imports"
 - [ ] Audio Data → §2 "What you import"; §3 "Imports"
 - [ ] Customer Support → §2 "Feedback", "Friends, blocks and reports"
 - [ ] Other User Content → §2 "What you create"; §3 "What we keep"
-- [ ] Search History → §2 "Firebase Performance", "Server logs"; §3 "Searching"
+- [ ] Search History → §2 "Server logs"; §3 "Searching"
 - [ ] User ID → §2 "Your account", "Crash reports"
 - [ ] Device ID → §2 "Notifications"; §3 "Google"
 - [ ] Product Interaction → §2 "Performance samples", "Crash reports"
 - [ ] Crash Data → §2 "Crash reports"
-- [ ] Performance Data → §2 "Performance samples", "Firebase Performance"
+- [ ] Performance Data → §2 "Performance samples", "Request timings"
 - [ ] Other Diagnostic Data → §2 "Error records", "Server logs"
 - [ ] Linked to you, all rows → §2 says each is stored with the account
 - [ ] Tracking: No → §3 "We do not sell your data or share it with advertisers"
-- [ ] Not collected (phone, address, health, financial, precise location,
-      sensitive, messages, browsing, purchases, advertising, other usage)
-      → the policy names none of them
+- [ ] Not collected (phone, address, health, financial, coarse and precise
+      location, sensitive, messages, browsing, purchases, advertising, other
+      usage) → the policy names none of them
+- [ ] The build has no `firebase_performance` (`deps1`), and policy v1.1 no
+      longer mentions Firebase Performance (pvpol1's follow-up, D1)
+- [ ] The build has no microphone or speech-recognition keys, and the tile
+      reads "Audio File" (#168)
 - [ ] Policy v1.1 is live at `https://palateful.app/privacy` (#158 merged and
       deployed)
 - [ ] Age rating 13+ → Terms §2, privacy §5

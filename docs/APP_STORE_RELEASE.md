@@ -246,8 +246,11 @@ standard EULA if none is supplied. Apple 1.2 does require published terms and
   user-generated-content and AI questions. The outcome is computed by the form —
   ⚠️ NOT VERIFIED what rating results. Play IARC answers are in `ANDROID.md` §14.
 - **Category:** Food & Drink on both stores.
-- **Usage strings present** (`Info.plist`): camera, microphone, motion, photo
-  library, speech recognition, notifications. ✅ Each matches a feature.
+- **Usage strings present** (`Info.plist`): camera, motion, photo library,
+  notifications. ✅ Each matches a feature. *Corrected 2026-12-17:* this line
+  also listed microphone and speech recognition as ✅. No feature uses either,
+  and no code requests either. Leo's decision D2 (`docs/APP_STORE_LISTING.md`
+  §0) removes both keys in #168.
   `UIBackgroundModes` = `remote-notification` only. ✅
 
 ---

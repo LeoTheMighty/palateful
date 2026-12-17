@@ -83,3 +83,17 @@ nothing contradicts the privacy policy.
 - phase 7: PR https://github.com/LeoTheMighty/palateful/pull/166 against
   `main`, held (do not merge; Leo or the coordinator merges). The DEV.md row
   is flipped in this PR only.
+- 2026-12-17 — Leo's decisions (relayed by the orchestrator; the Voice Memo
+  tile choice answered by Leo in the stweb1/aslist tab):
+  - D1: drop Firebase Performance (story deps1). Label re-derived: Coarse
+    Location is not collected. The only other IP read is the in-memory
+    rate limit in `client_latency/ingest.py:109-128`. Search History and
+    Performance Data stay, from other code. 14 types collected. Follow-up
+    for pvpol1: remove the policy's Firebase Performance sentences.
+  - D2: remove the microphone and speech permissions and keep the tile
+    without "Record": #168 (renamed "Audio File"; the iOS release build has
+    no mic or speech API in any of its 47 binaries).
+    `docs/APP_STORE_RELEASE.md` §3.4 ✅ corrected.
+  - D3: keep the yt-dlp audio fallback. The 5.2.3 risk is recorded in §0;
+    the review note is unchanged.
+  Counts re-measured: description 1,762; notes 2,676.
