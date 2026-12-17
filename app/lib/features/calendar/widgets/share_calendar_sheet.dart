@@ -260,10 +260,11 @@ class _ShareCalendarSheetState extends State<ShareCalendarSheet> {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      Share.share(
-                        _generatedLink!,
-                        sharePositionOrigin:
-                            ShareService.originFrom(context),
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text: _generatedLink!,
+                          sharePositionOrigin: ShareService.originFrom(context),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.share),

@@ -87,12 +87,12 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       final shareUrl = 'https://palateful.app/meal-public/${result.token}';
       if (!mounted) return;
       final box = context.findRenderObject() as RenderBox?;
-      await Share.share(
-        'Check out this meal on Palateful: $shareUrl',
-        subject: meal.name,
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
+      await SharePlus.instance.share(
+        ShareParams(
+          text: 'Check out this meal on Palateful: $shareUrl',
+          subject: meal.name,
+          sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+        ),
       );
     } catch (e) {
       ErrorReporter.report(

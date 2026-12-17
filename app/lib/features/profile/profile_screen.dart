@@ -573,16 +573,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           .toIso8601String()
           .replaceAll(':', '-')
           .substring(0, 19);
-      await Share.shareXFiles(
-        [
-          XFile.fromData(
-            bytes,
-            name: 'palateful_recipes_$timestamp.json',
-            mimeType: 'application/json',
-          )
-        ],
-        subject: 'My Palateful Recipe Collection',
-        sharePositionOrigin: ShareService.originFrom(context),
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              name: 'palateful_recipes_$timestamp.json',
+              mimeType: 'application/json',
+            ),
+          ],
+          subject: 'My Palateful Recipe Collection',
+          sharePositionOrigin: ShareService.originFrom(context),
+        ),
       );
     } catch (_) {
       if (mounted) {

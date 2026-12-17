@@ -9,6 +9,7 @@ import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../shared/widgets/error_banner.dart';
+import 'picked_import_file.dart';
 
 /// Screen for importing recipes from a CSV or XLSX spreadsheet.
 class SpreadsheetImportScreen extends StatefulWidget {
@@ -31,7 +32,7 @@ class SpreadsheetImportScreen extends StatefulWidget {
 
 class _SpreadsheetImportScreenState extends State<SpreadsheetImportScreen> {
   final _apiClient = getIt<ApiClient>();
-  PlatformFile? _selectedFile;
+  PickedImportFile? _selectedFile;
   bool _isImporting = false;
   String? _error;
   String? _errorDetail;
@@ -70,7 +71,7 @@ class _SpreadsheetImportScreenState extends State<SpreadsheetImportScreen> {
       final name = path.split(Platform.pathSeparator).last;
       if (!mounted) return;
       setState(() {
-        _selectedFile = PlatformFile(
+        _selectedFile = PickedImportFile(
           name: name,
           path: path,
           size: stat.size,
@@ -85,13 +86,12 @@ class _SpreadsheetImportScreenState extends State<SpreadsheetImportScreen> {
 
   Future<void> _pickFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['csv', 'xlsx', 'xls'],
-        withData: true,
       );
-      if (result != null && result.files.isNotEmpty) {
-        final file = result.files.first;
+      if (picked.isNotEmpty) {
+        final file = await PickedImportFile.fromPicker(picked.first);
         // Size checks
         final ext = file.extension?.toLowerCase() ?? '';
         final maxSize = ext == 'csv' ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
@@ -121,7 +121,7 @@ class _SpreadsheetImportScreenState extends State<SpreadsheetImportScreen> {
     });
 
     try {
-      final bytes = _selectedFile!.bytes ?? await File(_selectedFile!.path!).readAsBytes();
+      final bytes = await _selectedFile!.readBytes();
       final base64Data = base64Encode(bytes);
 
       final response = await _apiClient.startImport(

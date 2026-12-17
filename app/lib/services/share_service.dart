@@ -37,10 +37,12 @@ class ShareService {
       'Check out "$recipeName" on Palateful!\n$link',
     );
 
-    await Share.share(
-      text,
-      subject: recipeName,
-      sharePositionOrigin: originFrom(context),
+    await SharePlus.instance.share(
+      ShareParams(
+        text: text,
+        subject: recipeName,
+        sharePositionOrigin: originFrom(context),
+      ),
     );
   }
 
@@ -62,10 +64,12 @@ class ShareService {
       'Join my recipe book "$recipeBookName" on Palateful!\n$link',
     );
 
-    await Share.share(
-      text,
-      subject: 'Join $recipeBookName',
-      sharePositionOrigin: originFrom(context),
+    await SharePlus.instance.share(
+      ShareParams(
+        text: text,
+        subject: 'Join $recipeBookName',
+        sharePositionOrigin: originFrom(context),
+      ),
     );
   }
 
@@ -85,10 +89,12 @@ class ShareService {
       'Join my shopping list "$listName" on Palateful!\n$link',
     );
 
-    await Share.share(
-      text,
-      subject: 'Join $listName',
-      sharePositionOrigin: originFrom(context),
+    await SharePlus.instance.share(
+      ShareParams(
+        text: text,
+        subject: 'Join $listName',
+        sharePositionOrigin: originFrom(context),
+      ),
     );
   }
 

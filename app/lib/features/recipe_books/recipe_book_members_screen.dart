@@ -392,9 +392,11 @@ class _RecipeBookMembersScreenState extends State<RecipeBookMembersScreen> {
                                       Expanded(
                                         child: ElevatedButton.icon(
                                           onPressed: () {
-                                            Share.share(
-                                              generatedLink!,
-                                              sharePositionOrigin: ShareService.originFrom(context),
+                                            SharePlus.instance.share(
+                                              ShareParams(
+                                                text: generatedLink!,
+                                                sharePositionOrigin: ShareService.originFrom(context),
+                                              ),
                                             );
                                           },
                                           icon: const Icon(Icons.share),

@@ -88,6 +88,9 @@ class PerfTimingInterceptor extends Interceptor {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
+      // dio 5.11: a response transformer that overran its own deadline.
+      // Still a timeout from the caller's point of view.
+      case DioExceptionType.transformTimeout:
         return 408;
       case DioExceptionType.cancel:
         return 499;
