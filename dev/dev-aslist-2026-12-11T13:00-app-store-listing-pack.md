@@ -4,8 +4,8 @@ type: dev
 created: 2026-12-11T13:00:00-07:00
 title: App Store listing, privacy-label and review-notes pack
 from: _bmad-output/planning-artifacts/epic-app-store-ios-release.md
-status: ready
-owner: null
+status: in-progress
+owner: claude-session_01Dd56uA6vbu4mnPn9S46WDC
 branch: feat/dev-aslist
 ---
 
@@ -52,3 +52,31 @@ nothing contradicts the privacy policy.
 ## Status log
 - 2026-12-11T13:00 — filed from `docs/APP_STORE_RELEASE.md` D4, D5, §3.4;
   Leo chose "free in the description only".
+- 2026-12-17 — claimed by session 01Dd56uA6vbu4mnPn9S46WDC (orchestrator
+  dispatch). No claim commit on `main`: `devx devx-helper claim` pushes to
+  `origin/main`, and every push there deploys. The claim rides in this PR.
+  Branch `feat/dev-aslist` off `main` `b6cafc5b`.
+- phase 2: spec ACs direct; 6 ACs; workstream=none; red-artifacts=none.
+  The label was checked against policy v1.1 on `feat/dev-pvpol1` `a38f717b`
+  (not merged) and its claims ledger, and the code on `main` `b6cafc5b`.
+- phase 3: `docs/APP_STORE_LISTING.md`. Character counts were measured with
+  a script, not by hand. Removed pos-5 claims that no code supports: the
+  pantry-aware list, the AI helper (admin-only), "invite your kids", every
+  price. Found 3 policy-vs-code disagreements and left them for Leo
+  (D1 Firebase Performance IP / coarse location, D2 microphone and
+  speech-recognition purpose strings with no feature, D3 the 5.2.3
+  audio-track fetch), plus 4 judgment calls (J1–J4). The age rating has to
+  be overridden to 13+ because Terms §2 sets 13 as the minimum.
+- phase 4: 1-agent single-pass adversarial review; 4 findings (2 HIGH, 1 MED,
+  1 LOW); ALL fixed in place. (1) The review notes sent the reviewer to a
+  "Search tab" that does not exist; the tabs are Home, Cart, Activity,
+  Calendar and Profile, and search is the Home bar. (2) The stated character
+  and row counts were off (147/1,770/2,894/17 against measured
+  146/1,751/2,676/15). (3) Seeding the demo account through AI imports would
+  have recorded a consent answer and hidden the first-launch screen the
+  notes describe. (4) "Reaches us at once" overclaimed an async push.
+  Re-review clean.
+- phase 5: `tools/stale-pointer-check.py` OK; `tools/copy-grep-guard.sh` OK
+  (`docs/` is not in its scope, so the pricing rule was checked by script:
+  "free" appears only in the description block); every cited file exists at
+  `b6cafc5b`.
