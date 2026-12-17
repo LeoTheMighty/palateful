@@ -57,11 +57,6 @@
 	<string>Palateful needs camera access to take photos of recipes</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Palateful needs photo library access to import recipe images</string>
-	<!-- Microphone and Speech Recognition for hands-free voice input -->
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Palateful uses the microphone for hands-free voice input while cooking</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Palateful uses speech recognition for hands-free voice input while cooking</string>
 	<!-- shk103: sensors_plus >= 6.0 crashes the app on its first motion read
 	     without this key. Shake-to-report reads the accelerometer. -->
 	<key>NSMotionUsageDescription</key>
