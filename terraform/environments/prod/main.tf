@@ -337,3 +337,14 @@ output "batch_job_definition" {
 output "migrator_task_definition_arn" {
   value = module.ecs.migrator_task_definition_arn
 }
+
+# deployord1: the services ignore task_definition changes, so the apply only
+# registers these revisions. terraform-prod hands them to deploy-services,
+# which rolls the services onto exactly these after run-migrator.
+output "api_task_definition_arn" {
+  value = module.ecs.api_task_definition_arn
+}
+
+output "worker_task_definition_arn" {
+  value = module.ecs.worker_task_definition_arn
+}
