@@ -43,6 +43,11 @@ class _OnboardingNotificationPermissionScreenState
         return 'provisional';
       case AuthorizationStatus.denied:
         return 'declined';
+      // firebase_messaging 17: Android 13+ reports a denial the OS will not
+      // prompt about again as its own status. Apple never emits it (it
+      // folds into `denied`). Same outcome for the server either way.
+      case AuthorizationStatus.deniedPermanently:
+        return 'declined';
       case AuthorizationStatus.notDetermined:
         return 'declined';
     }

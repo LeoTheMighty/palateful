@@ -2,7 +2,6 @@
 // check-state + no-dedup + ingredient-order drift.
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/theme/app_theme.dart';
 import 'package:palateful/features/meals/models/meal.dart';
