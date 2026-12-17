@@ -1,7 +1,7 @@
 // ugcrb2 — Profile → Blocked users: lists the caller's blocks, unblocks
 // with confirmation, and reacts to blocks made elsewhere in the app.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/state/mutation_bus.dart';
 import 'package:palateful/features/safety/blocked_users_screen.dart';

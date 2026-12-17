@@ -6,7 +6,7 @@
 // This is the cross-epic smoke test that catches copy regressions
 // without requiring a full service-layer fake per feature.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/state/mutation_failure_copy.dart';
 import 'package:palateful/core/state/mutation_snackbar.dart';

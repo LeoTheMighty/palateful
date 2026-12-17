@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Static vibe metadata. Falls back to these when API is unavailable.
 const Map<String, VibeOption> defaultVibeOptions = {

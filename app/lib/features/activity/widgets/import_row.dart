@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Collapsed import-row shell shared across the Imports tab and (in a
 /// future epic) the rich-detail caret expansion. The row layout is:

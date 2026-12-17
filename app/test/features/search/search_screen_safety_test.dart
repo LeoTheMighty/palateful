@@ -2,7 +2,7 @@
 // A block hides each user from the other's search server-side (ugcrb1);
 // the screen drops them from the results already on screen.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/state/mutation_bus.dart';
 import 'package:palateful/features/search/search_screen.dart';

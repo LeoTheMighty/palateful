@@ -1,7 +1,7 @@
 // cmm-4 — combined ingredient strip with source tags + stable-key
 // check-state + no-dedup + ingredient-order drift.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/theme/app_theme.dart';

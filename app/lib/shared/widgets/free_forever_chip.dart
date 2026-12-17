@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// pos-6b: canonical "Unlimited — free forever" affordance for any
 /// limit-shaped surface. Renders where a competitor app would show a
