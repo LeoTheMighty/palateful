@@ -77,3 +77,17 @@ cupertino_icons 1→2, shimmer 3→4, cached_network_image 3→4, sensors_plus
 
 - 2026-12-17 12:00 — Filed from the orchestrator's brief (Leo's
   2026-12-17 decision). Branch `feat/dev-deps1` from main `b6cafc5b`.
+- 2026-12-17 — Twelve commits on `feat/dev-deps1`: Flutter 3.50.3 in every
+  pin; material_ui migration (351 files via `dart fix`); auth0_flutter 3.2;
+  Firebase Performance removed (Leo); firebase_core 5.3 / messaging 17.2 /
+  crashlytics 6.2; flutter_local_notifications 23 + timezone 0.11; go_router
+  18 + riverpod 3.5; every other direct dep current (file_picker 13 →
+  `PickedImportFile`, share_plus 13 → `SharePlus.instance`); Android AGP
+  9.3.1 / Gradle 9.5.0 / Kotlin 2.4.20 / compileSdk 37 / minSdk 26 (debug
+  APK built locally); iOS built locally — Flutter 3.50 turned on Swift
+  Package Manager, Podfile.lock now holds only receive_sharing_intent.
+  Merged main (#166–#169, UIScene) into the branch per the orchestrator;
+  main's two new tests needed the same material_ui import move. Crashlytics
+  smoke tile built then reverted — uiscn1's forced-APNs-failure step is the
+  Crashlytics proof instead. Local: 1940 tests (1939 before), analyze 161
+  (165 before). PR opened against main; orchestrator merges.
