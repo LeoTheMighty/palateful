@@ -119,7 +119,14 @@ void main() {
       expect(api.consentCalls, [
         {'granted': true, 'disclosure_version': kAiConsentDisclosureVersion},
       ]);
-      expect(api.consentCalls.single['disclosure_version'], '2026-12-11');
+      // The literal pins the label a reader of this test sees the user
+      // consented to; it is a version name, not a fixture date, and never
+      // reaches a now-relative comparison. Shifted by the time-travel
+      // check it would differ from the unshifted lib constant (fxtt1).
+      expect(
+        api.consentCalls.single['disclosure_version'],
+        '2026-12-11', // no-time-travel
+      );
       expect(auth.aiConsentActive, isTrue);
       expect(auth.aiConsentNeedsPrompt, isFalse);
       // Hand-off to the start-method step carries the onboarding extras.

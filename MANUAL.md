@@ -577,12 +577,18 @@ output or CI logs — this repo and its Actions logs are public. That is why
 A configured alarm that has never fired is not a verified one. If step 1 or 2
 produces no email, the detector is not working, whatever the AWS console says.
 
-## Verify the first `fixture time-travel` nightly run (filed by fxfuse, 2026-09-23)
+## Read the `fixture time-travel` nightly when it goes red (filed by fxfuse, 2026-09-23; measured by fxtt1, 2026-12-18)
 
-`.github/workflows/fixture-time-travel.yml` landed with PR #54 and first fires
-at **09:12 UTC**. It has never run in CI — its negative control has only been
-proven on a laptop — so until someone reads the first run, "the check still
-bites" is a claim, not a measurement.
+`.github/workflows/fixture-time-travel.yml` landed with PR #54 and fires at
+**09:12 UTC**. What the runs showed when fxtt1 finally read them: 63 green
+from 2026-09-23 to 2026-11-24, then red on all 23 runs from 2026-11-25 to
+2026-12-18 — every time in "Time-travel the suite", every time for a harness
+reason (the staged copy could not see `../libraries/…`, see
+`debug/debug-fxtt1-2026-12-18T09:30-time-travel-guard-false-red.md`) while
+the negative control kept reporting "still bites". Three weeks of a guard
+nobody read, during which a real fuse would have been invisible. The standing
+item is therefore: **a red nightly is read the morning it happens**, with
+the key below.
 
 ```bash
 gh run list --workflow "fixture time-travel" --limit 3 \
