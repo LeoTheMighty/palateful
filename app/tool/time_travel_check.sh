@@ -75,6 +75,26 @@
 # fail differently on purpose, and `test/test-fxguard2-…md` tracks closing
 # the guard's half.
 #
+# WHAT THE STAGED COPY CAN SEE
+# ----------------------------
+# `flutter test` runs with cwd = the package root, and four tests read
+# server source by a cwd-relative path to keep a client constant pinned
+# to its server twin (`watcher_budget_parity_test.dart`,
+# `ai_consent_test.dart`, `admin_dev_request_new_screen_test.dart`, all
+# `File('../libraries/utils/…')`). Staged under a bare temp dir, `..` was
+# /tmp and every one of them failed as "file not found" — so from
+# 2026-11-25 (impstat1, #85, landed the first) to 2026-12-18 the nightly
+# was red on every run for a reason that had nothing to do with time, and
+# the count grew from 3 to 6 without anyone being able to tell a new fuse
+# from the standing reds (fxtt1). The copy therefore sits where app/ sits:
+# at $WORK/app, with every other top-level entry of the repo symlinked
+# beside it, so any `../<x>` a test reads resolves to the real file. Links,
+# not copies, so nothing here needs to know which files tests read; a new
+# parity test works the day it lands. The repo root is the enclosing git
+# checkout, or $FXFUSE_REPO_ROOT when the copy being staged is not one
+# (the workflow's negative control stages from a scratch dir and sets it).
+# No root at all is exit 2, never a quiet run against /tmp.
+#
 # PROVING THE HARNESS STILL BITES
 # --------------------------------
 # A green run only means something if the same run would go red on a real
@@ -97,8 +117,13 @@
 #   tool/time_travel_check.sh                 # default +400 days
 #   tool/time_travel_check.sh --days 120      # +120 days
 #   tool/time_travel_check.sh --days 800 test/features/activity
+#   FXFUSE_REPO_ROOT=/path/to/palateful tool/time_travel_check.sh
+#                                             # when app/ is a loose copy
 #
-# Exit code is `flutter test`'s own: 0 green, non-zero red.
+# Exit codes: 0 green; 1 is `flutter test`'s own red (a fixture failed
+# under the shift — triage it); 2 a usage or harness error (bad flag,
+# wrong cwd, no repo root); 3 nothing was shifted. Only 1 means "a test
+# failed", which is what a caller proving the harness must check for.
 set -euo pipefail
 
 # 406 = 58 whole weeks. A shift that is a multiple of 7 keeps every
@@ -161,21 +186,63 @@ for arg in ${TEST_ARGS[@]+"${TEST_ARGS[@]}"}; do
   esac
 done
 
+# fxtt1: the repo root goes beside the staged copy (header, "WHAT THE
+# STAGED COPY CAN SEE"). Resolve it before anything is staged so a run
+# that cannot see the server tree stops here with a named cause instead
+# of failing four parity tests as "file not found".
+REPO_ROOT="${FXFUSE_REPO_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
+if [[ -z "$REPO_ROOT" || ! -d "$REPO_ROOT" ]]; then
+  echo "error: cannot find the repository root — this app/ is not inside a git" >&2
+  echo "       checkout and FXFUSE_REPO_ROOT is unset. Tests read server source" >&2
+  echo "       by '../libraries/…' path, so without the repo beside the staged" >&2
+  echo "       copy they fail as 'file not found', which is not a fuse." >&2
+  echo "       Set FXFUSE_REPO_ROOT=/path/to/palateful and re-run." >&2
+  exit 2
+fi
+if [[ ! -f "$REPO_ROOT/app/pubspec.yaml" ]]; then
+  echo "error: '$REPO_ROOT' does not look like the palateful checkout (no" >&2
+  echo "       app/pubspec.yaml); check FXFUSE_REPO_ROOT." >&2
+  exit 2
+fi
+
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/fxfuse-timetravel.XXXXXX")"
+# Only symlinks to the repo live under $WORK besides the copy, and rm
+# unlinks a symlink rather than descending into it, so this cannot touch
+# the real tree.
 cleanup() { rm -rf "$WORK"; }
 trap cleanup EXIT INT TERM
+APP="$WORK/app"
+mkdir "$APP"
 
-echo "==> staging a copy of app/ in $WORK"
+echo "==> staging a copy of app/ in $APP"
 # Only what `flutter test` needs: Dart sources, assets, pubspec.
 # `ios/` and `android/` are needed too: a few tests read Info.plist /
 # AndroidManifest.xml straight off disk and fail as "missing file"
 # otherwise — a harness artifact that looks exactly like a fuse.
 for entry in lib test ios android pubspec.yaml pubspec.lock analysis_options.yaml assets l10n.yaml; do
-  if [[ -e "$entry" ]]; then cp -R "$entry" "$WORK/"; fi
+  if [[ -e "$entry" ]]; then cp -R "$entry" "$APP/"; fi
 done
 
+echo "==> linking the rest of $REPO_ROOT beside it"
+# Everything but app/ (the copy stands in for it) and .git (a link to the
+# real object store would make git commands inside the scratch tree act
+# on the checkout). Dotfiles included: a test may read .github/.
+linked=()
+for path in "$REPO_ROOT"/* "$REPO_ROOT"/.[!.]*; do
+  [[ -e "$path" || -L "$path" ]] || continue
+  name="$(basename "$path")"
+  case "$name" in app|.git) continue ;; esac
+  ln -s "$path" "$WORK/$name"
+  linked+=("$name")
+done
+echo "    ${#linked[@]} entries: ${linked[*]}"
+if [[ ${#linked[@]} -eq 0 ]]; then
+  echo "    error: nothing to link beside the copy — '../<x>' reads would all fail." >&2
+  exit 2
+fi
+
 echo "==> shifting fixture dates under test/ back by $DAYS days"
-python3 - "$WORK/test" "$DAYS" <<'PY'
+python3 - "$APP/test" "$DAYS" <<'PY'
 import datetime, pathlib, re, sys
 
 root, days = pathlib.Path(sys.argv[1]), int(sys.argv[2])
@@ -304,7 +371,7 @@ if shifted + ctor_shifted == 0:
     sys.exit(3)
 PY
 
-cd "$WORK"
+cd "$APP"
 echo "==> flutter pub get"
 flutter pub get >/dev/null
 echo "==> flutter test ${TEST_ARGS[*]:-(all)}"
