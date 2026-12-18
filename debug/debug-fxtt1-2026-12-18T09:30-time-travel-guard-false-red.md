@@ -109,3 +109,16 @@ control still bit) and blind in practice.
 - 2026-12-18 — filed from the orchestrator's observation (red again at
   15:43Z). Diagnosis verified against run 50329646156's log: 6 failures,
   all of the two harness classes above; the negative control passed.
+- 2026-12-18 — fixed on `feat/dev-fxtt1` (worktree
+  `palateful-worktree-feat-dev-fxtt1`), PR #174, commits `09d2fd61` (harness)
+  and `41c11324` (docs). Local, Flutter 3.50.3: full suite under `--days 406`
+  → 1940 passed / 0 failed / exit 0 (was 1934 / 6); 55 repo entries linked
+  beside the copy; held-back count 15 → 16. Control replica: no root → exit
+  2; with root → exit 1, 19 passed / 5 failed, five `Found 0 widgets`.
+  CI, `workflow_dispatch`: green direction on the branch — run 50337542015,
+  **success**, both steps (`1940 tests passed`); red direction on throwaway
+  `feat/dev-fxtt1-redcheck` (= branch + one today-dated fixture vs a 30-day
+  window) — run 50337629428, **"Time-travel the suite" failure** with exactly
+  that one test (`1940 passed, 1 failed`, "aged out … 406 days"), negative
+  control still success. Throwaway branch deleted after the run; the run
+  log is the record. Not merged — the orchestrator merges.
