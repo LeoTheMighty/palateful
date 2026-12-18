@@ -4,6 +4,7 @@ import logging
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
+from account_deletion.guard import refuse_if_deleted, refuse_if_deleted_async
 from config import settings
 from fastapi import Depends, Header
 from sqlalchemy import select
@@ -145,6 +146,9 @@ async def get_current_user(
     logger.info(f"Claims: {claims}")
     auth0_id = claims["sub"]
 
+    # account-deletion FR-3: a token for a deleted identity must not
+    # re-provision it. The guard runs inside find_or_create_by's lock, after
+    # the lookup missed — that order is what makes it race-free (guard.py).
     user = database.find_or_create_by(
         User,
         auth0_id=auth0_id,
@@ -153,7 +157,8 @@ async def get_current_user(
             "name": claims.get("name"),
             "picture": claims.get("picture"),
             "email_verified": claims.get("email_verified", False),
-        }
+        },
+        before_create=lambda: refuse_if_deleted(database.db, claims),
     )
 
     # Finalize auth: sync missing profile fields and store Auth0 profile
@@ -363,6 +368,7 @@ async def get_current_user_async(
     logger.info(f"Claims: {claims}")
     auth0_id = claims["sub"]
 
+    # account-deletion FR-3 — see the sync twin above.
     user = await database.find_or_create_by(
         User,
         auth0_id=auth0_id,
@@ -372,6 +378,7 @@ async def get_current_user_async(
             "picture": claims.get("picture"),
             "email_verified": claims.get("email_verified", False),
         },
+        before_create=lambda: refuse_if_deleted_async(database.db, claims),
     )
 
     user = await _finalize_auth_async(database, user, claims)

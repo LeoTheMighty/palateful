@@ -3,7 +3,7 @@
 // keyed by `MutationType.updateMeal` etc., so the visible toast reads
 // "Couldn't update meal" instead of the ad-hoc "Could not save meal".
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';

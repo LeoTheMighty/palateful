@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../shared/widgets/buttons.dart';
@@ -42,6 +42,11 @@ class _OnboardingNotificationPermissionScreenState
       case AuthorizationStatus.provisional:
         return 'provisional';
       case AuthorizationStatus.denied:
+        return 'declined';
+      // firebase_messaging 17: Android 13+ reports a denial the OS will not
+      // prompt about again as its own status. Apple never emits it (it
+      // folds into `denied`). Same outcome for the server either way.
+      case AuthorizationStatus.deniedPermanently:
         return 'declined';
       case AuthorizationStatus.notDetermined:
         return 'declined';

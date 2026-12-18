@@ -94,6 +94,11 @@ enum MutationType {
   updateRecurrenceRule,
   deleteRecurrenceRule,
   moveRecurrenceRule,
+
+  // Block + report (ugcrb2)
+  blockUser,
+  unblockUser,
+  submitReport,
 }
 
 /// (verb, noun) pair used to render `"Couldn't <verb> <noun>"` in the
@@ -238,4 +243,10 @@ const Map<MutationType, MutationFailureCopy> mutationFailureCopy = {
       MutationFailureCopy(verb: 'remove', noun: 'repeating meal'),
   MutationType.moveRecurrenceRule:
       MutationFailureCopy(verb: 'move', noun: 'repeating meal'),
+  MutationType.blockUser:
+      MutationFailureCopy(verb: 'block', noun: 'user'),
+  MutationType.unblockUser:
+      MutationFailureCopy(verb: 'unblock', noun: 'user'),
+  MutationType.submitReport:
+      MutationFailureCopy(verb: 'send', noun: 'report'),
 };

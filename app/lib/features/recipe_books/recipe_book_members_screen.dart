@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -10,6 +10,7 @@ import '../../services/share_service.dart';
 import '../../core/services/error_reporter.dart';
 import '../../shared/widgets/error_banner.dart';
 import '../../shared/widgets/free_forever_chip.dart';
+import '../safety/widgets/user_safety_actions.dart';
 import 'services/recipe_book_service.dart';
 
 class RecipeBookMembersScreen extends StatefulWidget {
@@ -391,9 +392,11 @@ class _RecipeBookMembersScreenState extends State<RecipeBookMembersScreen> {
                                       Expanded(
                                         child: ElevatedButton.icon(
                                           onPressed: () {
-                                            Share.share(
-                                              generatedLink!,
-                                              sharePositionOrigin: ShareService.originFrom(context),
+                                            SharePlus.instance.share(
+                                              ShareParams(
+                                                text: generatedLink!,
+                                                sharePositionOrigin: ShareService.originFrom(context),
+                                              ),
                                             );
                                           },
                                           icon: const Icon(Icons.share),
@@ -532,9 +535,20 @@ class _RecipeBookMembersScreenState extends State<RecipeBookMembersScreen> {
                           ),
                         ),
                       ),
+                      // ugcrb2: Report / Block on every other member. A
+                      // block leaves membership alone (ugcrb1), so the row
+                      // stays; the owner can still remove them here.
                       trailing: isOwner && !isOwnerMember
                           ? PopupMenuButton<String>(
                               onSelected: (value) {
+                                if (handleUserSafetySelection(
+                                  context,
+                                  value,
+                                  userId: userId,
+                                  displayName: name,
+                                )) {
+                                  return;
+                                }
                                 if (value == 'make_editor') {
                                   _changeRole(userId, 'editor');
                                 } else if (value == 'make_viewer') {
@@ -561,9 +575,11 @@ class _RecipeBookMembersScreenState extends State<RecipeBookMembersScreen> {
                                     style: TextStyle(color: colorScheme.error),
                                   ),
                                 ),
+                                const PopupMenuDivider(),
+                                ...userSafetyMenuItems(context, name),
                               ],
                             )
-                          : null,
+                          : UserSafetyMenu(userId: userId, displayName: name),
                     );
                   },
                 ),

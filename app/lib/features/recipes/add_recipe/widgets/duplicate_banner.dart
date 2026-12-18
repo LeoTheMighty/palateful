@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// import-dup-3 — "you already have this" banner shown above the Approve-
 /// Import form when the backend's `duplicate.matches` block on

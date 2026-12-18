@@ -1,0 +1,21 @@
+# tsnote1 — the Terms of Use version the app can announce a change FROM.
+#
+# app/web/terms.html §9 promises: "When we make a material change, the app
+# tells you the next time you open it, with a link to this page." Nothing in
+# the app does that yet: pvnote1's notice fires on a privacy-policy version
+# change only. Leo's decision (2026-12-16, asked by stweb1): make the promise
+# now, build the mechanism before the Terms first change. Until tsnote1
+# ships, the Terms may not move: tools/terms-version-check.py fails CI when
+# the page's version or effective date (header or footer) differs from the
+# two lines below. A TODO(...) release marker on the page reads as
+# `unreleased`.
+#
+# Only two edits to this file are legitimate:
+#   - the go-live PR sets `effective` to the date it writes into the page
+#     (v1.0's first publication is not a change; the check says so when it
+#     fails on exactly that);
+#   - the tsnote1 PR deletes this file and points the check at the app's and
+#     the server's constants, as tools/privacy-policy-version-check.py does
+#     for the privacy policy.
+version=1.0
+effective=unreleased

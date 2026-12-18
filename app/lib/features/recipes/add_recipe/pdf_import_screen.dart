@@ -2,13 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../shared/widgets/error_banner.dart';
+import 'picked_import_file.dart';
 
 class PdfImportScreen extends StatefulWidget {
   final String? recipeBookId;
@@ -30,7 +31,7 @@ class PdfImportScreen extends StatefulWidget {
 
 class _PdfImportScreenState extends State<PdfImportScreen> {
   final _apiClient = getIt<ApiClient>();
-  PlatformFile? _selectedFile;
+  PickedImportFile? _selectedFile;
   bool _isImporting = false;
   String? _error;
   String? _errorDetail;
@@ -60,7 +61,7 @@ class _PdfImportScreenState extends State<PdfImportScreen> {
       final name = path.split(Platform.pathSeparator).last;
       if (!mounted) return;
       setState(() {
-        _selectedFile = PlatformFile(
+        _selectedFile = PickedImportFile(
           name: name,
           path: path,
           size: stat.size,
@@ -75,13 +76,12 @@ class _PdfImportScreenState extends State<PdfImportScreen> {
 
   Future<void> _pickFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
-        withData: true,
       );
-      if (result != null && result.files.isNotEmpty) {
-        final file = result.files.first;
+      if (picked.isNotEmpty) {
+        final file = await PickedImportFile.fromPicker(picked.first);
         if (file.size > 50 * 1024 * 1024) {
           setState(() {
             _error = 'File too large — max 50MB';
@@ -108,8 +108,7 @@ class _PdfImportScreenState extends State<PdfImportScreen> {
     });
 
     try {
-      final bytes = _selectedFile!.bytes ??
-          await File(_selectedFile!.path!).readAsBytes();
+      final bytes = await _selectedFile!.readBytes();
       final base64Data = base64Encode(bytes);
 
       final response = await _apiClient.startImport(

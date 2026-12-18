@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Static "Why we're free" page — Settings → About → Why we're free.
 ///

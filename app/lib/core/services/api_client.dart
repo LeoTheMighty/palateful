@@ -140,10 +140,11 @@ class ApiClient {
       },
     ));
     _dio.interceptors.add(RequestDedupInterceptor());
-    // cla-6 — pinned chain: `[auth, dedup, firebase_httpMetric,
-    // perf_timing]`. `firebase_httpMetric` is added by cla-11 at boot
-    // time (it requires FirebasePerformance to be initialized first,
-    // which main.dart does). `perf_timing` emits `network_request`
+    // cla-6 — pinned chain: `[auth, dedup, perf_timing]`. (deps1,
+    // 2026-12-17: the Firebase Performance interceptor cla-11 inserted here at
+    // boot is gone with Firebase Performance — it collected IP addresses
+    // for geography, which Apple's privacy label counts as coarse
+    // location.) `perf_timing` emits `network_request`
     // events to the batched ingest service. We look up the ingest
     // singleton at call-time via getIt so the interceptor can be
     // installed before the ingest is bootstrapped (which awaits
@@ -222,6 +223,12 @@ class ApiClient {
       });
 
   Future<Response> exportRecipes() => _dio.get('/v1/users/me/export');
+
+  /// Delete the signed-in user's account, Auth0 identity and data
+  /// (account-deletion workstream). The server refuses anything but this
+  /// exact confirmation string.
+  Future<Response> deleteAccount() =>
+      _dio.delete('/v1/users/me', data: {'confirmation': 'DELETE'});
 
   /// aicns2: record the answer to the AI-consent screen or Settings toggle.
   /// `disclosureVersion` is the text the user was shown
@@ -1063,6 +1070,38 @@ class ApiClient {
 
   Future<Response> deactivateInviteLink(String inviteLinkId) =>
       _dio.delete('/v1/invite-links/$inviteLinkId');
+
+  // Block + report (ugcrb2; backend ugcrb1, docs/BLOCK_AND_REPORT.md).
+
+  /// 201 on a new block, 200 with `already_blocked: true` if it existed.
+  Future<Response> blockUser(String userId) =>
+      _dio.post('/v1/users/$userId/block');
+
+  Future<Response> unblockUser(String userId) =>
+      _dio.delete('/v1/users/$userId/block');
+
+  /// `{blocks: [{user: {id, username, name, picture}, blocked_at}], count}`.
+  /// Opts out of request dedup: the Blocked users screen re-reads this
+  /// right after a block or unblock and must not get the pre-change list.
+  Future<Response> listBlockedUsers() => _dio.get(
+        '/v1/users/me/blocks',
+        options: Options(extra: {'no_dedup': true}),
+      );
+
+  /// [targetType]: `user` | `recipe` | `recipe_book`. [reason]: `spam` |
+  /// `harassment` | `inappropriate` | `impersonation` | `other`.
+  Future<Response> createReport({
+    required String targetType,
+    required String targetId,
+    required String reason,
+    String? details,
+  }) =>
+      _dio.post('/v1/reports', data: {
+        'target_type': targetType,
+        'target_id': targetId,
+        'reason': reason,
+        if (details != null) 'details': details,
+      });
 
   // Admin endpoints
   Future<Response> getAdminLogs({

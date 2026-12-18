@@ -332,6 +332,14 @@ resource "aws_ecs_task_definition" "api" {
           { name = "AUTH0_DOMAIN", valueFrom = "${var.auth0_secret_arn}:domain::" },
           { name = "AUTH0_CLIENT_ID", valueFrom = "${var.auth0_secret_arn}:client_id::" },
           { name = "AUTH0_AUDIENCE", valueFrom = "${var.auth0_secret_arn}:audience::" },
+          # account-deletion (78df0d): the M2M app's credentials, scope
+          # delete:users only. Without them DELETE /v1/users/me answers 503.
+          # A key missing from the secret stops the task from starting, so
+          # these lines followed the keys (MANUAL.md § Account deletion).
+          # mgmt_domain is the tenant domain, not the custom AUTH0_DOMAIN.
+          { name = "AUTH0_MGMT_CLIENT_ID", valueFrom = "${var.auth0_secret_arn}:mgmt_client_id::" },
+          { name = "AUTH0_MGMT_CLIENT_SECRET", valueFrom = "${var.auth0_secret_arn}:mgmt_client_secret::" },
+          { name = "AUTH0_MGMT_DOMAIN", valueFrom = "${var.auth0_secret_arn}:mgmt_domain::" },
           { name = "OPENAI_API_KEY", valueFrom = var.openai_secret_arn },
           { name = "FIREBASE_CREDENTIALS_JSON", valueFrom = var.firebase_secret_arn },
         ],
@@ -395,6 +403,20 @@ resource "aws_ecs_service" "api" {
 
   deployment_minimum_healthy_percent = 0
   deployment_maximum_percent         = 200
+
+  # deployord1: Terraform registers the task definition; it never deploys
+  # it. Without this, `terraform apply` points the service at the new
+  # revision and ECS starts rolling at once, before run-migrator (#152:
+  # the new task took traffic at 20:15:55Z, the migration finished by
+  # 20:16:26Z). deploy-services rolls the service after run-migrator,
+  # onto the exact revision terraform-prod registered. That job MUST pass
+  # `--task-definition`: `update-service --force-new-deployment` alone
+  # redeploys the revision the service already runs, so with this line
+  # and no `--task-definition` new code would never ship.
+  # tools/ecs-rollout-order-check.py fails on either half missing.
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
 
   tags = {
     Environment = var.environment
@@ -497,6 +519,12 @@ resource "aws_ecs_service" "worker" {
 
   deployment_minimum_healthy_percent = 0
   deployment_maximum_percent         = 200
+
+  # deployord1: same as the API service above. The worker runs the same
+  # models against the same database, so it waits for run-migrator too.
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
 
   tags = {
     Environment = var.environment

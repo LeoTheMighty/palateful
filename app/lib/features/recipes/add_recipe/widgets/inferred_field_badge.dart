@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// efi-5 — sparkle badge rendered next to an inferable field's label when
 /// the extractor best-guessed the value. Tap opens an explainer sheet.
