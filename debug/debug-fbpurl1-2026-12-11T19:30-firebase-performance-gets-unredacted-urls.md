@@ -4,7 +4,7 @@ type: debug
 created: 2026-12-11T19:30:00-07:00
 title: Firebase Performance receives full request URLs, including search text
 from: dev/dev-pvpol1-2026-12-11T13:00-privacy-policy-v1-1.md
-status: ready
+status: done
 owner: unassigned
 branch: unassigned
 ---
@@ -40,3 +40,4 @@ users only with a mobile release.
 ## Status log
 
 - 2026-12-11T19:30 — filed by pvpol1 (privacy policy v1.1).
+- 2026-12-18 — moot, closed by pvpol1: deps1 (#172, `a33a8433`; Leo 2026-12-17) removed Firebase Performance from the app. `git grep -i firebase_performance origin/main -- app/` is empty and `firebase_http_metric_interceptor.dart` is gone. Builds already installed keep sending until iship1's build replaces them.

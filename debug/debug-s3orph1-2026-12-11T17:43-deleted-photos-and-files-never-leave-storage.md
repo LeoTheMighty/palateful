@@ -64,3 +64,4 @@ set date" clause.
 ## Status log
 
 - 2026-12-11T17:43 — filed by pvpol1. The account-deletion session's correction 4 (purge without `VersionId`, no prod lifecycle, no `DeleteObjectVersion`) led here. Points 1–3 are new. Policy v1.1 now discloses all three.
+- 2026-12-18 — pvpol1 refresh: #160 is merged (`991c2b74`) and applied, so a *successful* purge's copies now expire after 30 days. Two more facts for whoever fixes point 3: (a) `media.py:61` calls `delete_objects` with `Quiet: True` and never reads the response, so a per-key failure leaves that object current and writes no `AccountDeletionMediaPurge` row; (b) `media.py:18-19`'s docstring still says `parser_inputs` has no noncurrent-version expiry, which #160 made stale.
