@@ -3,13 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/ai_consent/ai_consent.dart';
+import '../../core/privacy_policy/privacy_policy.dart';
 import '../../core/services/error_reporter.dart';
 import '../../shared/widgets/error_banner.dart';
 import 'ai_consent_controller.dart';
 
-/// Where the privacy policy lives. The consent copy links it, as Apple
-/// 5.1.2(i) expects.
-const String kPrivacyPolicyUrl = 'https://palateful.app/privacy';
+/// Where the privacy policy lives (`kPrivacyPolicyUrl`, now defined with the
+/// policy version in `core/privacy_policy`). The consent copy links it, as
+/// Apple 5.1.2(i) expects; re-exported so callers of this file still see it.
+export '../../core/privacy_policy/privacy_policy.dart' show kPrivacyPolicyUrl;
 
 /// Button labels, shared with the e2e helpers (`integration_test/helpers.dart`)
 /// that tap through this screen.

@@ -117,6 +117,7 @@ class MockModel:
 
 
 from utils.models.user import AI_CONSENT_VERSION as _AI_CONSENT_VERSION  # noqa: E402
+from utils.models.user import PRIVACY_POLICY_VERSION as _PRIVACY_POLICY_VERSION  # noqa: E402
 
 
 def now_for_consent():
@@ -156,6 +157,11 @@ class MockUser(MockModel):
             "ai_consent_status": "granted",
             "ai_consent_version": _AI_CONSENT_VERSION,
             "ai_consent_decided_at": now_for_consent(),
+            # pvnote1: the default test user was told about the current policy,
+            # as every new account is at creation. Notice tests override these
+            # (`privacy_policy_version_notified=None` is a pre-pvnote1 account).
+            "privacy_policy_version_notified": _PRIVACY_POLICY_VERSION,
+            "privacy_policy_notified_at": now_for_consent(),
         }
         defaults.update(kwargs)
         super().__init__(**defaults)

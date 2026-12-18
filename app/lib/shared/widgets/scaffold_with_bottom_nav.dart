@@ -5,6 +5,7 @@ import '../../core/di/injection.dart';
 import '../../core/router/app_router.dart';
 import '../../core/utils/responsive.dart';
 import '../../features/activity/providers/activity_read_provider.dart';
+import '../../features/privacy_policy/privacy_policy_notice.dart';
 
 /// Shell widget that provides adaptive navigation for the main app tabs.
 /// Uses bottom NavigationBar on mobile (<600px) and NavigationRail on wider screens.
@@ -119,7 +120,10 @@ class _ScaffoldWithBottomNavState extends State<ScaffoldWithBottomNav> {
               ],
             ),
             const VerticalDivider(thickness: 1, width: 1),
-            Expanded(child: widget.navigationShell),
+            // pvnote1: the one-time policy-update notice, below the content.
+            Expanded(
+              child: PrivacyPolicyNoticeHost(child: widget.navigationShell),
+            ),
           ],
         ),
       );
@@ -127,7 +131,9 @@ class _ScaffoldWithBottomNavState extends State<ScaffoldWithBottomNav> {
 
     // Mobile: bottom navigation bar
     return Scaffold(
-      body: widget.navigationShell,
+      // pvnote1: the one-time policy-update notice sits between the content
+      // and the bottom bar; it is the only place the notice is mounted.
+      body: PrivacyPolicyNoticeHost(child: widget.navigationShell),
       bottomNavigationBar: NavigationBar(
         animationDuration: reduceMotion ? Duration.zero : const Duration(milliseconds: 400),
         selectedIndex: widget.navigationShell.currentIndex,
