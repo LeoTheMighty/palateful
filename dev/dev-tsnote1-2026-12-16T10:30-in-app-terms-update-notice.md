@@ -106,8 +106,9 @@ them and names this file.
 - Contended files: `app/lib/main.dart`, `app/lib/core/router/app_router.dart`,
   `app/lib/shared/widgets/scaffold_with_bottom_nav.dart`,
   `app/lib/core/services/auth_service.dart`. Keep diffs tight;
-  `tools/copy-grep-allowlist.txt` pins line numbers — renumber rather than
-  fight the guard.
+  `tools/copy-grep-allowlist.txt` is keyed by content (cgkey1), so an
+  edit above an allowed line costs nothing; only changed copy needs a
+  re-keyed entry.
 - Do not change `app/pubspec.yaml` (the release that carries this owns the
   bump), `app/android/`, `app/ios/`.
 
