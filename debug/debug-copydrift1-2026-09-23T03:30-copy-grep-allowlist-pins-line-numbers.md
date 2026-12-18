@@ -32,22 +32,22 @@ line 872 in that file.
 
 ## Acceptance criteria
 
-- [ ] An edit above an allowlisted entry does not fail the guard. The fix
+- [x] An edit above an allowlisted entry does not fail the guard. The fix
       that is already proven in this repo: **count approved matches per
       file** (`path:count`) instead of pinning `file:lineno` — see
       `tools/silent-catch-core-baseline.txt` and the ratchet in
       `tools/no-silent-catch-check.sh`, which were built this way for
       exactly this reason and have a self-test covering it.
-- [ ] Whatever replaces it still catches a genuinely NEW match in an
+- [x] Whatever replaces it still catches a genuinely NEW match in an
       already-allowlisted file. A per-file count does: one approved match
       plus one new one is 2 against a baseline of 1. Pin that with a test.
-- [ ] The parser stops splitting on the first colon
+- [x] The parser stops splitting on the first colon
       (`copy-grep-guard.sh:81`, `while IFS=: read -r alist_file alist_line
       _rest`). Paths in this repo can contain colons — spec filenames carry
       `2026-09-22T18:00` — and a rationale that cites a line number breaks
       last-colon anchoring too. The strict form that resists both is
       `^[^:]+:[0-9]+$` validated up front, as the core baseline does.
-- [ ] Re-point the 22 existing entries to whatever format wins, in one
+- [x] Re-point the 22 existing entries to whatever format wins, in one
       commit, with the guard green before and after.
 
 ## The pattern, which is the point
@@ -95,3 +95,4 @@ file quietly.
 
   What makes it dangerous is the phrasing: `gh pr checks` answers *"no checks reported on the branch"*. **A PR whose SHAs are stuck is indistinguishable from a repo that has no CI configured** — and the natural reflex, retrying that SHA, is the one thing that cannot help. Cost before the mechanism was found: three PRs and about an hour.
 - 2026-12-11 — `silent-catch-allowlist.txt` half addressed on `fix/silent-catch-guard` (scanmig1): its reader splits at the first `.dart:` instead of `IFS=:`, so a colon in the path or the rationale is safe, and an entry that no longer marks a silent catch now FAILS the guard (rot is loud on both sides instead of only as a new unlisted offender). Entries are still `file:lineno`, so an edit above one still needs a line bump. `copy-grep-guard` untouched.
+- 2026-12-18 — `copy-grep-guard` half FIXED on `chore/cgkey1-copy-grep-allowlist-by-content` (cgkey1, PR against main). The allowlist is keyed by **content**, `path:"substring":rationale`, not by `path:count` as the AC above suggested: a count says how many approved lines a file has but not which, so a PR that deletes the approved negation and adds a real paywall line is 1-for-1 and passes; a substring names the line, so that swap is red twice (the entry matches nothing, the new line has no entry). The guard now FAILS an entry that matches no line, more than one line, a line with no forbidden token, a missing file or an unscanned file — on main the old guard accepted three entries that matched no forbidden line (`why_we_are_free_page.dart:91`, `:117`, `index.html:145`: "subscription"/"upgrade" are not forbidden tokens) and would have exempted whatever landed there next. The row is split at the first `:"`, so colons in the path or rationale are safe; the old `path:lineno:rationale` row is a tooling error (exit 2), so a half-migrated file cannot pass. 17 entries re-keyed in one commit, guard green before (old guard, old list) and after; the renumbering that cost three PRs a conflict on 2026-12-16 (878/887/896) cannot recur. Proof: `tools/copy-grep-self-test.sh`, 20 cases run as a CI step ahead of the guard, each against the guard's own bytes in a scratch tree, including the live allowlist; three hand-made mutants (stale entries never fail; ambiguous entries take the first line; old-format rows skipped) each turn it red. `silent-catch-allowlist.txt` is still `file:lineno` (its stale entries do fail since scanmig1); `stale-pointer-check.py` was fixed in #47. Not done here: DEBUG.md row and this spec's `status:` — flipped at merge.
