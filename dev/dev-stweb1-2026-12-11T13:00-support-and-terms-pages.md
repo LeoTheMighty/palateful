@@ -115,3 +115,4 @@ JavaScript. Anything reading the page without JS (store crawlers) sees
   docs/BLOCK_AND_REPORT.md). Static check: 9 → 4 problems, all by design (3
   `TODO(release)` + the `/delete-account` link). Self-test 28/28, copy-grep
   guard OK.
+- 2026-12-18 — merged `origin/main` (`1c56002a`, through #173) — a merge, not a rebase (#158 and #161 build on this branch). #173 re-keyed `tools/copy-grep-allowlist.txt` by content; this branch's only allowlist change was line numbers for rows main re-keyed, so main's file is taken as is. `copy-grep-self-test.sh` 20/20 and `copy-grep-guard.sh` OK (17 entries, each one flagged line). `web-pages-check.py static` exit 1 with exactly 4: 3 `TODO(release)` (support.html footer, terms.html header and footer) and the `/delete-account` link, which #158's page clears. Self-test, `terms-version-check.py` (+ `--self-test`) and `stale-pointer-check.py` exit 0.
