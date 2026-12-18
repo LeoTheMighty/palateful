@@ -494,6 +494,14 @@ jobs:
       - name: No direct pantry mutations (pantrysync grep guard)
         run: bash tools/no-direct-pantry-mutation-check.sh
 
+      # Ships with the guard: runs the guard's own bytes against planted
+      # trees — an entry that matches no line, two lines or a line with no
+      # forbidden token must be red, and lines inserted above an allowed
+      # line must change nothing — so a guard change that reopens the
+      # silent-stale-entry hole fails here, not quietly in a later PR.
+      - name: Copy-grep guard self-test (cgkey1)
+        run: bash tools/copy-grep-self-test.sh
+
       - name: No paywall language (pos-6a grep guard)
         run: bash tools/copy-grep-guard.sh
 
