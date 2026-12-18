@@ -1,15 +1,33 @@
-# pos-6a — copy-grep-guard allowlist.
+# pos-6a — copy-grep-guard allowlist (tools/copy-grep-guard.sh).
+# cgkey1 — keyed by content, not line number.
 #
-# Format: file:lineno:rationale (colon-separated; trailing rationale is
-# free-form). Lines starting with `#` are comments.
+# Format, one row per approved line:
 #
-# Entries require a code-review comment on the PR that adds them
-# (enforced by the checklist in `.claude/commands/review.md`).
+#   path:"substring":rationale
 #
-# Line numbers drift across refactors. If the grep guard flags an
-# existing file:lineno because the line moved, re-verify the context
-# still satisfies the allowlist rationale, then update the line number
-# here.
+# - path is relative to the repo root. It may contain colons: the row is
+#   split at the first `:"`.
+# - substring is a fixed string (not a regex) that occurs on exactly ONE
+#   line of that file. It may not contain a double quote — pick a run of
+#   the line that avoids them (the guard refuses the row otherwise).
+# - rationale is required and says why the forbidden token is fine on that
+#   line. It may contain anything, colons and quotes included.
+# Lines starting with `#` are comments.
+#
+# Why content: an entry keyed by line number moved on every edit above it.
+# On 2026-12-16 one entry (the Profile "Why we're free" subtitle) was 878,
+# 887 and 896 on three parallel branches, and all three PRs conflicted on
+# it; and an entry whose line number matched nothing was accepted
+# silently, waiting to exempt whatever landed on that line next (three such
+# entries were on main when this file was re-keyed).
+#
+# The guard FAILS on an entry that matches no line, more than one line, a
+# line with no forbidden token, a missing file, or a file it does not scan.
+# If the copy changed, re-key the entry to the new text; if it was removed,
+# delete the entry.
+#
+# Entries require a code-review comment on the PR that adds them (same
+# convention as tools/silent-catch-allowlist.txt).
 #
 # Forbidden tokens hit in negation contexts ("no premium tier ever,"
 # "behind a paywall," "introduces words like 'premium'") are the
@@ -18,29 +36,26 @@
 # entry below.
 
 # --- privacy.html (pos-4 Free-forever section) ---------------------------
-app/web/privacy.html:688:negation — "no premium tier awaiting activation" (canonical free-forever paragraph)
-app/web/privacy.html:693:negation — "common paywall language" references the grep guard itself
+app/web/privacy.html:"maintain a premium tier awaiting activation":negation — canonical free-forever paragraph
+app/web/privacy.html:"fails on common paywall language":negation — references the grep guard itself
 
 # --- pos-3 static web landing ------------------------------------------
-app/web-landing/index.html:7:negation — meta description "no premium tier, ever"
-app/web-landing/index.html:12:negation — og:description "no premium tier, ever"
-app/web-landing/index.html:32:negation — pill commitment "no premium tier — ever"
-app/web-landing/index.html:140:negation — "behind a paywall" in Why-we're-free body
-app/web-landing/index.html:144:negation — meta-quote "introduces words like 'premium', 'subscription', or"
-app/web-landing/index.html:145:negation — meta-quote "'upgrade.'"
+app/web-landing/index.html:"Import recipes from anywhere, plan meals together, track your pantry. Free forever — no ads, no premium tier, ever.":negation — meta description
+app/web-landing/index.html:"Real household sharing, pantry-aware shopping lists, meal planning that actually works. Free forever — no ads, no premium tier, ever.":negation — og:description
+app/web-landing/index.html:"Free forever. No ads, no premium tier — ever.":negation — pill commitment
+app/web-landing/index.html:"into a feature behind a paywall. The cheapest way to keep":negation — "behind a paywall" in Why-we're-free body
+app/web-landing/index.html:"pull request that introduces words like":negation — meta-quote about the guard ("premium," "subscription," or "upgrade.")
 
 # --- pos-2 in-app surfaces ---------------------------------------------
-app/lib/features/onboarding/onboarding_welcome_screen.dart:151:negation — canonical reassurance line
-app/lib/features/profile/profile_screen.dart:889:negation — Profile→About→Why-we're-free tile subtitle
-app/lib/features/about/why_we_are_free_page.dart:91:negation — "Most recipe apps charge a subscription. Palateful doesn't."
-app/lib/features/about/why_we_are_free_page.dart:99:negation — "feature behind a paywall" in Why-we're-free body
-app/lib/features/about/why_we_are_free_page.dart:107:negation — "premium tier sitting behind a coming-soon door"
-app/lib/features/about/why_we_are_free_page.dart:109:negation — "never a paywall on the recipes you've already imported"
-app/lib/features/about/why_we_are_free_page.dart:116:negation — meta-quote "introduces words like 'premium,'"
-app/lib/features/about/why_we_are_free_page.dart:117:negation — meta-quote "'subscription,' or 'upgrade.'"
+app/lib/features/onboarding/onboarding_welcome_screen.dart:"100% free, no ads, no premium tier — ever.":negation — canonical reassurance line
+app/lib/features/profile/profile_screen.dart:"Founder-funded, no premium tier — ever":negation — Profile→About→Why-we're-free tile subtitle
+app/lib/features/about/why_we_are_free_page.dart:"into a feature behind a paywall. The cheapest":negation — "feature behind a paywall" in Why-we're-free body
+app/lib/features/about/why_we_are_free_page.dart:"premium tier sitting behind a coming-soon door":negation — Why-we're-free body
+app/lib/features/about/why_we_are_free_page.dart:"never a paywall on the recipes you":negation — Why-we're-free body
+app/lib/features/about/why_we_are_free_page.dart:"any pull request that introduces words like":negation — meta-quote about the guard ("premium,")
 
 # --- pos-6b FreeForeverChip widget (canonical limit-shaped affordance) ---
-app/lib/shared/widgets/free_forever_chip.dart:5:negation — doc comment "where a competitor app would show a paywall"
-app/lib/shared/widgets/free_forever_chip.dart:9:negation — doc comment "competitors paywall must mount this widget"
-app/lib/shared/widgets/free_forever_chip.dart:18:negation — import variant subtitle "No 5/week cap. No premium tier."
-app/lib/shared/widgets/free_forever_chip.dart:34:negation — import variant subtitle string "No 5/week cap. No premium tier."
+app/lib/shared/widgets/free_forever_chip.dart:"paywall (import button, household-add sheet":negation — doc comment "where a competitor app would show a paywall"
+app/lib/shared/widgets/free_forever_chip.dart:"where competitors paywall must mount this widget":negation — doc comment
+app/lib/shared/widgets/free_forever_chip.dart:"subtitle (`No 5/week cap. No premium tier.`)":negation — doc comment naming the import variant subtitle
+app/lib/shared/widgets/free_forever_chip.dart:"subtitle = 'No 5/week cap. No premium tier.'":negation — import variant subtitle string
