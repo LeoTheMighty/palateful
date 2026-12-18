@@ -94,3 +94,24 @@ JavaScript. Anything reading the page without JS (store crawlers) sees
   FAILS by design (8 `TODO(` + `/delete-account`) until sign-off.
 - phase 7: PR https://github.com/LeoTheMighty/palateful/pull/147 (draft;
   merge held per Leo). Review tour not built (fail-soft).
+- 2026-12-16: rebased onto origin/main `fe6d53d0` (#148 #157 #156 #155 #159
+  #154 landed). Only conflict: the DEV.md row (main had flipped five rows to
+  done); kept main's rows plus this row. Re-ran locally after the rebase:
+  self-test 28/28, copy-grep guard OK, static check still the same 9 expected
+  problems. aicns2 landed (`e8ae8b37`), and terms §6 agrees with it: the
+  consent screen names OpenAI and Anthropic and says "You can change this any
+  time in Settings", and the toggle sits under Profile → Settings. Still
+  held on: ugcrb2, account deletion (#152), Leo's sign-off and Email Routing.
+- 2026-12-16: Terms decisions filled in. Relayed by the orchestrator: the
+  individual operator, the 24-hour report review, the acceptance wording and
+  Colorado law with the standard free-app clause; no lawyer review. Answered
+  by Leo in this tab: §9 in-app notice (pvnote1 must be extended to the Terms
+  before the first material change; it fires only on a privacy-policy version
+  change today) and the name "Leonid Belyi". The §5 promise was checked
+  against ugcrb1: every report reaches Leo (`store_feedback` enqueues the
+  registered `notify_admins_new_feedback` task, plus the admin inbox), but
+  removing content and disabling an account are manual steps with no app or
+  API tool. Added to §5 that shared spaces stay shared after a block (true per
+  docs/BLOCK_AND_REPORT.md). Static check: 9 → 4 problems, all by design (3
+  `TODO(release)` + the `/delete-account` link). Self-test 28/28, copy-grep
+  guard OK.
