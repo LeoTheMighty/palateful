@@ -165,3 +165,4 @@ client calls the mirror.
   self-test (38 checks: 25 cases, 9 route pins, 4 mutants; all pass) and the `origin/main`
   comparison (fails 10, including both real-day fixtures) on
   `feat/debug-absalert1`.
+- 2026-12-18T09:55 — PR https://github.com/LeoTheMighty/palateful/pull/175 opened on `feat/debug-absalert1`. Held for the coordinator; prod line-shape check (§ Verification) is the orchestrator's.
