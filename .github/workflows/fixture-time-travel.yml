@@ -104,10 +104,38 @@ jobs:
           EOF
           cp "$GITHUB_WORKSPACE/app/tool/time_travel_check.sh" ./tt.sh
           chmod +x ./tt.sh
-          if ./tt.sh --days 406 test/features/activity/imports_tab_test.dart; then
+          # $CTL is not a git checkout, so name the repo root for the
+          # script (fxtt1: it links the repo beside the staged copy so
+          # the parity tests' '../libraries/…' reads resolve).
+          set +e
+          FXFUSE_REPO_ROOT="$GITHUB_WORKSPACE" \
+            ./tt.sh --days 406 test/features/activity/imports_tab_test.dart \
+            > tt-control.log 2>&1
+          rc=$?
+          set -e
+          cat tt-control.log
+          if [[ $rc -eq 0 ]]; then
             echo "::error::Negative control PASSED — the time-travel check no"
             echo "::error::longer detects a frozen fixture, so today's green run"
             echo "::error::proves nothing. Fix the harness before trusting it."
+            exit 1
+          fi
+          # fxtt1: only `flutter test`'s own red counts. The script exits 2
+          # on a usage or harness error (no repo root, bad flag) and 3 when
+          # nothing was shifted; both are non-zero and used to read here as
+          # "the check still bites" — a control failing for the wrong reason.
+          if [[ $rc -ne 1 ]]; then
+            echo "::error::Negative control exited $rc, not 1: the harness"
+            echo "::error::errored before it could run the frozen fixture, so"
+            echo "::error::nothing was proven either way. Read the log above."
+            exit 1
+          fi
+          # And the red must be the fixture's: the Auto-Imported / Skipped
+          # rows fall out of the 30-day window and the finders come back
+          # empty (the imptab1 signature). A compile error is also exit 1.
+          if ! grep -q 'Found 0 widgets' tt-control.log; then
+            echo "::error::Negative control went red, but not with an empty"
+            echo "::error::finder — the frozen fixture was not what failed."
             exit 1
           fi
           echo "Negative control failed as required: the check still bites."
