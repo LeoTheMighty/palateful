@@ -25,8 +25,9 @@ not one page of them.
   `tools/absence-alert-self-test.sh` with `ABSENCE_ALERT_WORKFLOW=`.
 - [x] Root cause documented with evidence: two defects, below.
 - [x] Fix plus regression checks. The self-test covers the three verdicts
-  (pages, can't judge, green), the two real days as fixtures, and four
-  mutants that must each fail their case. All of it runs in CI `lint` on
+  (pages, can't judge, green), the two real days as fixtures, the
+  CLI's real output formats, and five mutants that must each fail their
+  case. All of it runs in CI `lint` on
   every PR.
 - [ ] After merge, the orchestrator confirms in prod that the three log
   patterns match real lines (commands below). A session cannot read prod.
@@ -78,7 +79,11 @@ group's 30-day retention. The two defects:
 
 - `count_events` follows `nextToken`. It drops `--no-paginate` and passes
   `--max-items <cap>`, so the CLI keeps paging and stops at the cap. It
-  also maps non-numeric output to `QUERY_FAILED`.
+  counts from `--output json` with `jq -s` over every document the CLI
+  prints, never from `--query ... --output text`, which printed two lines
+  on aws-cli 2.11.21 (see the status log entry for 11:20). No output, or
+  output that is not a filter-log-events result, is `QUERY_FAILED`. The
+  run log prints `aws --version`.
 - When the mirror is silent after a baseline and the API is up, it counts
   **signed-in native app foregrounds** in the same 3-day window: `POST
   /v1/users/me/push-tokens` answered 200. Fewer than
@@ -133,16 +138,21 @@ The one assumption no session can check is that prod's log lines have
 uvicorn's default shape. Each of these is read-only:
 
 ```bash
+aws --version          # record it: the text-mode output of this CLI changed the answer once
 G=/ecs/palateful-api-prod
 ago() { echo $(( ($(date +%s) - $1) * 1000 )); }
+# Same form as the workflow's count_events: JSON out, counted by jq over every
+# document. NOT `--query ... --output text`: with --max-items, aws-cli 2.11.21
+# printed "240\n0" (count, then 0 for the NextToken stub).
 n() { aws logs filter-log-events --log-group-name $G --start-time "$1" \
-        --filter-pattern "$2" --max-items "$3" \
-        --query 'length(events || `[]`)' --output text; }
-n "$(ago 3600)"   '"GET /v1/health HTTP/1.1" "200 OK"' 1                  # canary: expect 1
-n "$(ago 259200)" '"POST /v1/users/me/push-tokens HTTP/1.1" "200 OK"' 1000  # native, 3 days
-n "$(ago 259200)" '"GET /v1/users/me HTTP/1.1" "200 OK"' 1000             # signed-in, 3 days
-n "$(ago 2160000)" '"/v1/users/me/client-errors"' 1                       # 25-day baseline, all pages: expect 1 until ~12-20
+        --filter-pattern "$2" --max-items "$3" --output json \
+      | jq -s '[.[] | (.events // [])[]] | length'; }
+n "$(ago 3600)"    '"GET /v1/health HTTP/1.1" "200 OK"' 1                   # canary: expect 1
+n "$(ago 259200)"  '"POST /v1/users/me/push-tokens HTTP/1.1" "200 OK"' 1000  # native, 3 days
+n "$(ago 259200)"  '"GET /v1/users/me HTTP/1.1" "200 OK"' 1000              # signed-in, 3 days
+n "$(ago 2160000)" '"/v1/users/me/client-errors"' 1                        # 25-day baseline, all pages: expect 1 until ~12-20
 ```
+Each line must print exactly one number.
 
 The native and signed-in counts should agree with an independent count of
 the same lines (Logs Insights or the console). If the canary prints 0, the
@@ -166,3 +176,14 @@ client calls the mirror.
   comparison (fails 10, including both real-day fixtures) on
   `feat/debug-absalert1`.
 - 2026-12-18T09:55 — PR https://github.com/LeoTheMighty/palateful/pull/175 opened on `feat/debug-absalert1`. Held for the coordinator; prod line-shape check (§ Verification) is the orchestrator's.
+- 2026-12-18T11:20 — The orchestrator's §4 prod check returned canary 0, so the PR is
+  NOT merged. The patterns matched (241 health lines in an hour). The
+  counting form was wrong: `--max-items` with `--query ... --output text`
+  printed "1\n0" / "240\n0" on aws-cli 2.11.21, so every count was
+  QUERY_FAILED. The stub fake had echoed a bare number whatever the flags
+  were, which is why CI passed. Fixed: `count_events` takes `--output json`
+  and counts with `jq -s` over every document, and the run log prints
+  `aws --version`. The fake now emits the real formats (the measured
+  two-line text bytes are asserted, and JSON comes merged or split), and a
+  fifth mutant reverts to the text form and fails GREEN. Self-test 45/45;
+  #175's previous workflow fails 20 cases with the new fake.

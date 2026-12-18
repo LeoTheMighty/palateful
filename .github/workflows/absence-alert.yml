@@ -230,20 +230,40 @@ jobs:
           # (absalert1). Without --no-paginate the CLI follows nextToken
           # itself, and --max-items stops it once <cap> lines are found, so
           # checking whether something exists costs one match.
+          #
+          # Count from JSON, never from `--query ... --output text`. With
+          # --max-items, aws-cli 2.11.21 applied the query twice in text mode:
+          # once to the merged events, then again to the trailing NextToken
+          # stub. It printed "240\n0", which no number test accepts (measured
+          # against prod by the orchestrator, 2026-12-18). `jq -s` reads every
+          # JSON document the CLI prints and adds up their events, so it gives
+          # the same answer whether the CLI merges pages into one object or
+          # not. Anything that is not JSON objects carrying `events` (a stub
+          # may carry only NextToken), or no output at all, is QUERY_FAILED.
           count_events() {
-            local start_ms n
+            local start_ms out n
             start_ms=$(( ($(date +%s) - $2) * 1000 ))
-            n=$(aws logs filter-log-events \
-                  --log-group-name "$LOG_GROUP" \
-                  --start-time "$start_ms" \
-                  --filter-pattern "$1" \
-                  --max-items "$3" \
-                  --query 'length(events || `[]`)' --output text 2>/dev/null) || n=""
+            out=$(aws logs filter-log-events \
+                    --log-group-name "$LOG_GROUP" \
+                    --start-time "$start_ms" \
+                    --filter-pattern "$1" \
+                    --max-items "$3" \
+                    --output json 2>/dev/null) || out=""
+            n=$(printf '%s' "$out" | jq -s '
+                  if length > 0
+                     and all(.[]; type == "object" and (has("events") or keys == ["NextToken"]))
+                     and any(.[]; has("events"))
+                  then [.[] | (.events // [])[]] | length
+                  else error("not a filter-log-events result") end' 2>/dev/null) || n=""
             case "$n" in
               ''|*[!0-9]*) echo "QUERY_FAILED" ;;
               *) echo "$n" ;;
             esac
           }
+
+          # Which CLI produced the counts below: their output format has
+          # changed between versions before (see count_events).
+          echo "tools: $(aws --version 2>&1 | head -1); $(jq --version 2>&1)"
 
           DAY=86400
           MIRROR_PATTERN="\"$MIRROR_PATH\""

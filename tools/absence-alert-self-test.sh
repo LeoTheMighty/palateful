@@ -27,13 +27,23 @@
 #   page (--no-paginate) gets 0. That is what AWS allows and what prod did on
 #   40 runs, 2026-11-27 to 12-17. A caller that follows nextToken gets the
 #   real count.
+#   It answers in the FORMAT asked for, as the real CLI does. Until
+#   2026-12-18 it echoed a bare number whatever the flags were, and that is
+#   how `--query ... --output text` passed here while the real aws-cli
+#   2.11.21 printed "240\n0" against prod (the orchestrator's read-only
+#   check, od -c). Now text output with --query reproduces those bytes,
+#   asserted below, and JSON output is a real filter-log-events document:
+#   one merged object, or with FAKE_JSON_DOCS=split the events spread over
+#   two objects plus a NextToken stub, as a CLI that streams pages might
+#   print. A combination it does not model is an error, not a guess.
 #
 # NEGATIVE CONTROLS (run every time, after the cases)
-#   Four mutants of the extracted step, each the "incomplete fix": reading
-#   one page again, dropping the traffic floor, gating on any signed-in
-#   traffic instead of native traffic, dropping the log-format canary. Each mutation must apply exactly once, and each mutant must FAIL
-#   the case written for it. A mutant that passes means that case does not
-#   test what it claims.
+#   Five mutants of the extracted step, each the "incomplete fix": reading
+#   one page again, counting from --query text output again, dropping the
+#   traffic floor, gating on any signed-in traffic instead of native
+#   traffic, dropping the log-format canary. Each mutation must apply
+#   exactly once, and each mutant must FAIL the case written for it. A
+#   mutant that passes means that case does not test what it claims.
 #
 # Usage: bash tools/absence-alert-self-test.sh
 #        ABSENCE_ALERT_WORKFLOW=<other.yml> bash tools/absence-alert-self-test.sh
@@ -82,10 +92,11 @@ mkdir -p "$SANDBOX/bin"
 cat > "$SANDBOX/bin/aws" <<'FAKE'
 #!/usr/bin/env bash
 echo "$*" >> "$AWS_CALLS"
+if [ "${1:-}" = "--version" ]; then echo "aws-cli/2.11.21-fake Python/3.11 (absence-alert self-test)"; exit 0; fi
 case "$1 $2" in
   "logs filter-log-events")
     shift 2
-    pattern=""; start=""; max_items=""; limit=""; one_page=0
+    pattern=""; start=""; max_items=""; limit=""; one_page=0; query=""; output="json"
     while [ $# -gt 0 ]; do
       case "$1" in
         --filter-pattern) pattern="$2"; shift 2 ;;
@@ -93,6 +104,8 @@ case "$1 $2" in
         --max-items)      max_items="$2"; shift 2 ;;
         --limit)          limit="$2"; shift 2 ;;
         --no-paginate)    one_page=1; shift ;;
+        --query)          query="$2"; shift 2 ;;
+        --output)         output="$2"; shift 2 ;;
         *)                shift ;;
       esac
     done
@@ -128,7 +141,32 @@ case "$1 $2" in
     else
       [ -n "$max_items" ] && [ "$v" -gt "$max_items" ] && v="$max_items"
     fi
-    echo "$v"
+    [ "${FAKE_EMPTY_OUTPUT:-0}" = 1 ] && exit 0   # a CLI that printed nothing
+    if [ "$output" = "text" ]; then
+      [ -n "$query" ] || { echo "fake aws: text output without --query is not modelled" >&2; exit 64; }
+      # aws-cli 2.11.21 against prod (2026-12-18, od -c): a paginated read
+      # with --query in text mode printed the count, then "0" for the
+      # trailing NextToken stub ("1\n0\n", "240\n0\n"). A one-page read
+      # printed one line, which is how the old check worked when it did.
+      echo "$v"
+      [ "$one_page" = 1 ] || echo "0"
+    elif [ "$output" = "json" ]; then
+      [ -z "$query" ] || { echo "fake aws: --query with json output is not modelled" >&2; exit 64; }
+      events() {  # events <from> <to>: JSON array members, messages numbered
+        local i sep=""
+        for ((i = $1; i < $2; i++)); do printf '%s{"message": "line %d"}' "$sep" "$i"; sep=", "; done
+      }
+      if [ "${FAKE_JSON_DOCS:-merged}" = "split" ]; then
+        half=$(( v / 2 ))
+        printf '{"events": [%s], "searchedLogStreams": []}\n' "$(events 0 "$half")"
+        printf '{"events": [%s], "searchedLogStreams": []}\n' "$(events "$half" "$v")"
+        printf '{"NextToken": "fake-token"}\n'
+      else
+        printf '{"events": [%s], "searchedLogStreams": [], "NextToken": "fake-token"}\n' "$(events 0 "$v")"
+      fi
+    else
+      echo "fake aws: --output $output is not modelled" >&2; exit 64
+    fi
     ;;
   "sns list-topics")
     case "$*" in
@@ -187,6 +225,7 @@ run() {
         FAKE_LOGS="${FAKE_LOGS:-}" FAKE_BASELINE="${FAKE_BASELINE:-}" \
         FAKE_NATIVE="${FAKE_NATIVE:-}" FAKE_SIGNED_IN="${FAKE_SIGNED_IN:-}" FAKE_CANARY="${FAKE_CANARY:-}" \
         FAKE_FIRST_PAGE_EMPTY="${FAKE_FIRST_PAGE_EMPTY:-0}" \
+        FAKE_JSON_DOCS="${FAKE_JSON_DOCS:-merged}" FAKE_EMPTY_OUTPUT="${FAKE_EMPTY_OUTPUT:-0}" \
         FAKE_CONFIRMED="${FAKE_CONFIRMED:-}" FAKE_PENDING="${FAKE_PENDING:-}" \
         FAKE_HEALTH="${FAKE_HEALTH:-}" FAKE_TOPIC_ARN="${FAKE_TOPIC_ARN:-}" \
         FAKE_HB_ARN="${FAKE_HB_ARN:-}" \
@@ -298,6 +337,30 @@ case_native_query_failed() {
     "$1" "native traffic query failed: could not run" 1 "query that counts signed-in traffic failed" yes yes "can't judge"
 }
 
+# ── The fake reproduces what the real CLI printed ────────────────────────
+# Bytes from aws-cli 2.11.21 against prod (orchestrator, 2026-12-18, od -c)
+# for the exact form #175 first shipped: 241 health lines, --max-items 1,
+# printed "1\n0\n"; 240 lines with --max-items 1000 printed "240\n0\n".
+echo "fake fidelity:"
+fixture_bytes() {  # fixture_bytes <lines-in-window> <max-items> <want, printf format>
+  local got_file="$SANDBOX/fx.out" want_file="$SANDBOX/fx.want"
+  AWS_CALLS="$SANDBOX/fx.calls" MIRROR_PATH="$MIRROR_PATH" \
+    MAX_SILENCE_DAYS="$MAX_SILENCE_DAYS" BASELINE_DAYS="$BASELINE_DAYS" FAKE_CANARY="$1" \
+    "$SANDBOX/bin/aws" logs filter-log-events --log-group-name "$LOG_GROUP" \
+      --start-time "$(( ($(date +%s) - 3600) * 1000 ))" \
+      --filter-pattern '"GET /v1/health HTTP/1.1" "200 OK"' --max-items "$2" \
+      --query 'length(events || `[]`)' --output text > "$got_file"
+  # shellcheck disable=SC2059
+  printf "$3" > "$want_file"
+  if cmp -s "$got_file" "$want_file"; then
+    echo "  [ok] text + --query, $1 lines, --max-items $2: $(od -An -c "$got_file" | tr -s ' ')"; pass=$((pass+1))
+  else
+    echo "  [FAIL] text + --query, $1 lines, --max-items $2: got$(od -An -c "$got_file" | tr -s ' '), want$(od -An -c "$want_file" | tr -s ' ')"; fail=$((fail+1))
+  fi
+}
+fixture_bytes 241 1 '1\n0\n'
+fixture_bytes 240 1000 '240\n0\n'
+
 echo "cases:"
 case_pages check
 case_cant_judge check
@@ -310,6 +373,19 @@ case_floor_minus_one check
 case_floor_exact check
 case_canary_blind check
 case_native_query_failed check
+
+# Version independence: the same counts whether the CLI merges every page
+# into one JSON object (2.11.21) or prints them as separate documents.
+FAKE_JSON_DOCS=split FAKE_LOGS=0 FAKE_BASELINE=42 FAKE_NATIVE=$((FLOOR * 2)) FAKE_SIGNED_IN=40 FAKE_CANARY=60 FAKE_CONFIRMED=1 FAKE_HEALTH=ok FAKE_HB_ARN="$HB_ARN" \
+  check "CLI prints pages as separate JSON documents: same verdict (pages)" 1 "Expected telemetry went silent" yes yes
+FAKE_JSON_DOCS=split FAKE_LOGS=0 FAKE_BASELINE=42 FAKE_NATIVE=1 FAKE_SIGNED_IN=40 FAKE_CANARY=60 FAKE_CONFIRMED=1 FAKE_HEALTH=ok FAKE_HB_ARN="$HB_ARN" \
+  check "CLI prints pages as separate JSON documents: same verdict (can't judge)" 0 "can't judge" no yes
+# A CLI that exits 0 and prints nothing has not said "zero".
+FAKE_EMPTY_OUTPUT=1 FAKE_LOGS=3 FAKE_BASELINE=99 FAKE_CONFIRMED=1 FAKE_HEALTH=ok FAKE_HB_ARN="$HB_ARN" \
+  check "empty CLI output is QUERY_FAILED, not a count of 0" 1 "could not see" yes yes "no baseline"
+# The run log names the CLI, since its output format has changed before.
+FAKE_LOGS=3 FAKE_BASELINE=99 FAKE_CONFIRMED=1 FAKE_HEALTH=ok FAKE_HB_ARN="$HB_ARN" \
+  check "the run log names the aws-cli version" 0 "tools: aws-cli/2.11.21-fake" no yes
 
 # The traffic floor is consulted only when the mirror is silent after a
 # baseline. When it is active or has no baseline, nothing counts traffic.
@@ -418,12 +494,41 @@ mutate() {
   SCRIPT="$SANDBOX/check.sh"; QUIET=0
 }
 
+# mutate_re <name> <case-fn>; MUT_RE / MUT_NEW in the environment: a regex
+# (DOTALL) that must match exactly once, and its replacement.
+mutate_re() {
+  local name="$1" case_fn="$2" mutant="$SANDBOX/mutant.sh" n
+  n=$(python3 -c 'import os,re,sys; print(len(re.findall(os.environ["MUT_RE"], open(sys.argv[1]).read(), re.S)))' "$SANDBOX/check.sh")
+  if [ "$n" != 1 ]; then
+    echo "  [FAIL] control '$name': the mutation matched $n times, want exactly 1 — the control would prove nothing"
+    fail=$((fail+1)); return
+  fi
+  python3 -c 'import os,re,sys; s=open(sys.argv[1]).read(); open(sys.argv[2],"w").write(re.sub(os.environ["MUT_RE"], lambda m: os.environ["MUT_NEW"], s, count=1, flags=re.S))' \
+    "$SANDBOX/check.sh" "$mutant"
+  echo "  control '$name' (case: $case_fn)"
+  SCRIPT="$mutant"; QUIET=1
+  if "$case_fn" run; then
+    echo "  [FAIL] control '$name': the mutant passed $case_fn, so that case does not test what it claims"
+    fail=$((fail+1))
+  else
+    echo "  [ok] control '$name': the mutant fails $case_fn"
+    pass=$((pass+1))
+  fi
+  SCRIPT="$SANDBOX/check.sh"; QUIET=0
+}
+
 echo "negative controls:"
 if [ -n "${ABSENCE_ALERT_WORKFLOW:-}" ]; then
   echo "  skipped: running against $WORKFLOW, not this checkout's workflow"
 else
   mutate "reads one page again (the 11-27..12-17 bug)" \
     '--max-items "$3"' '--limit "$3" --no-paginate' case_paginates_baseline
+  # count_events as #175 first shipped it: --query + text output, whose
+  # two-line output makes every count QUERY_FAILED against the real CLI.
+  MUT_RE='--output json 2>/dev/null\) \|\| out=""\n  n=\$\(printf .*?\|\| n=""' \
+  MUT_NEW="--query 'length(events || \`[]\`)' --output text 2>/dev/null) || out=\"\"
+  n=\"\$out\"" \
+    mutate_re "counts from --query text output again (the 2.11.21 two-line bug)" case_green
   mutate "no traffic floor (the 12-18 false page)" \
     'elif [ "$native" -lt "$MIN_PUSH_REGISTRATIONS" ]; then' 'elif false; then' case_cant_judge
   mutate "floor on any signed-in traffic, not native (web would page)" \
