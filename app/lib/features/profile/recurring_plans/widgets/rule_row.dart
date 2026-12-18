@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../calendar/models/meal_event.dart';
 import '../../../calendar/widgets/recurrence_field.dart';

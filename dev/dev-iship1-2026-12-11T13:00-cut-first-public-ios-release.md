@@ -46,8 +46,8 @@ releasing stay Leo's.
 ## Blocked-by
 
 `ipadf1`, `iospm1`, `stweb1`, `aicns2`, `ugcrb2`, `pvpol1`, `pvnote1`,
-`aslist`, `asshot`, `iosrel`, `feat/account-deletion`, and `deployord1` (store
-sign-ups must not land in the deploy window before a migration runs).
+`aslist`, `asshot`, `iosrel`, `feat/account-deletion`, and `deployord1`
+(store sign-ups must not land in the deploy window before a migration runs).
 
 ## Status log
 - 2026-12-11T13:00 — filed from `docs/APP_STORE_RELEASE.md` Phase E.

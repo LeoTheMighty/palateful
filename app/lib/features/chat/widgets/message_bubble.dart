@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../ai_consent/ai_consent_gate.dart';
 import '../chat_provider.dart';
 import 'recipe_result_card.dart';

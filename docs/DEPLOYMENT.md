@@ -39,6 +39,28 @@ Whether to add a real gate is an open decision for Leo (`dgate1`,
 therefore cancels the first one's run, deploy jobs included, even
 mid-`terraform-prod`.
 
+**Migrations run before new code serves (deployord1, 2026-12-17).**
+`terraform-prod` registers new API and worker task-definition revisions but
+does not deploy them: both `aws_ecs_service` resources have
+`lifecycle { ignore_changes = [task_definition] }`. `run-migrator` runs
+next. Then `deploy-services` rolls each service onto the exact
+`family:revision` that `terraform-prod` registered, and fails unless the
+service and every RUNNING task end up on it. Before this, the apply itself
+started the rollout. On #152's deploy (run 49880293074) the new API task
+took traffic at 20:15:55Z, and the migration finished by 20:16:26Z.
+
+Two consequences:
+
+- A run cancelled between `terraform-prod` and `deploy-services` leaves
+  the new revision registered and the old one running. Nothing ships until
+  the next deploying run. `deploy-freshness.yml` reads the running revision,
+  so it reports prod as overdue.
+- Every way of moving a service must pass `--task-definition`.
+  `update-service --force-new-deployment` on its own restarts the revision
+  the service already runs. `tools/ecs-rollout-order-check.py` (CI `lint`)
+  fails on a workflow or `bin/` script that omits it, and on a service
+  without the `ignore_changes`.
+
 ### Manual deploy (emergency / ASAP)
 
 When you can't wait for CI or need to bypass the pipeline:
@@ -65,6 +87,9 @@ bin/prod-deploy --skip-build
   ```bash
   aws ecs update-service --force-new-deployment --cluster <cluster> --service <service>
   ```
+  That restarts the revision the service runs now, which after a rollback is
+  the old one. It does not deploy a revision Terraform registered. To roll
+  onto one, name it: `--task-definition palateful-api-prod:<n>`.
 - **Tail logs during rollout**: `bin/prod-logs`
 - **Exec into a running container**: `bin/prod-console`
 - **Check service status**: `bin/prod-status`
@@ -93,14 +118,17 @@ two of the script finishing.
 > every step below that says "Xcode Cloud" may need `bin/prod-ios-deploy`
 > instead, and only Leo can run it.
 >
-> **Do not let anything build Palateful with Xcode 27.** Palateful still
-> uses the legacy app lifecycle, and a build made with Xcode 27 without
-> UIScene support **does not launch**. TestFlight does not flag it.
-> `MANUAL.md` (f) asks Leo to pin the Xcode Cloud workflow to Xcode 26.x
-> (Q-A8). The same applies to the Mac that runs `bin/prod-ios-deploy`.
-> The pin stays until `uiscn1` lands and is verified on a device. A
-> releaser who sees "Latest Release" in the workflow and "fixes" it ships
-> a build that will not open. Check the pin before every release.
+> **Xcode 27 and the UIScene lifecycle (uiscn1).** A Flutter app on the
+> legacy app lifecycle built with Xcode 27 **does not launch**, and
+> TestFlight does not flag it. Palateful adopted UIScene in `uiscn1`
+> (`AppDelegate` as `FlutterImplicitEngineDelegate`, `SceneDelegate`,
+> `UIApplicationSceneManifest`), so from that commit on the app builds and
+> launches on the latest Xcode; Leo chose (2026-12-16) **not** to pin Xcode
+> Cloud to 26.x, and v1 builds with Xcode 27. `tools/ios-uiscene-check.py`
+> (CI `lint`) fails any PR that undoes the migration. The thing to check
+> before a release is not the Xcode version but the device checklist:
+> `docs/UISCENE_DEVICE_CHECKLIST.md` (a)–(g) on the TestFlight build, the
+> first time, and (a), (b), (f) on every release after.
 
 ```bash
 # Manual path (Leo). 1. Bump app/pubspec.yaml: after the first App Store

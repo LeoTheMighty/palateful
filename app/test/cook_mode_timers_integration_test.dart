@@ -4,7 +4,7 @@
 // integration tests compose the public pieces (StepTimer, extractTimers,
 // StepTimersRow, disambiguateTimerLabel) to verify the rendering and
 // decision rules end to end without duplicating implementation.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/features/recipes/cook_mode/shared/util/timer_regex.dart';
 import 'package:palateful/features/recipes/cook_mode/shared/widgets/manual_timer_sheet.dart';

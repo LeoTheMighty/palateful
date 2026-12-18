@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/ai_consent/ai_consent.dart';
 import '../../../core/di/injection.dart';
@@ -12,6 +12,7 @@ import '../../../core/services/auth_service.dart';
 import '../../../core/services/error_reporter.dart';
 import '../../../shared/widgets/error_banner.dart';
 import '../../ai_consent/ai_consent_gate.dart';
+import 'picked_import_file.dart';
 
 class AudioImportScreen extends StatefulWidget {
   final String? recipeBookId;
@@ -33,7 +34,7 @@ class AudioImportScreen extends StatefulWidget {
 
 class _AudioImportScreenState extends State<AudioImportScreen> {
   final _apiClient = getIt<ApiClient>();
-  PlatformFile? _selectedFile;
+  PickedImportFile? _selectedFile;
   bool _isImporting = false;
   String? _importJobId;
   String? _importStatus;
@@ -67,7 +68,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
       final name = path.split(Platform.pathSeparator).last;
       if (!mounted) return;
       setState(() {
-        _selectedFile = PlatformFile(
+        _selectedFile = PickedImportFile(
           name: name,
           path: path,
           size: stat.size,
@@ -88,13 +89,12 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
 
   Future<void> _pickFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['m4a', 'mp3', 'wav', 'aac', 'ogg'],
-        withData: true,
       );
-      if (result != null && result.files.isNotEmpty) {
-        final file = result.files.first;
+      if (picked.isNotEmpty) {
+        final file = await PickedImportFile.fromPicker(picked.first);
         // 50MB limit for audio
         if (file.size > 50 * 1024 * 1024) {
           setState(() {
@@ -117,7 +117,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
   /// the explanation + Settings in place of the error container.
   bool _aiConsentRefused = false;
 
-  static const _aiFeature = 'Importing a voice memo';
+  static const _aiFeature = 'Importing an audio file';
 
   Future<void> _startImport() async {
     if (_selectedFile == null || _bookId.isEmpty) return;
@@ -133,8 +133,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
     });
 
     try {
-      final bytes = _selectedFile!.bytes ??
-          await File(_selectedFile!.path!).readAsBytes();
+      final bytes = await _selectedFile!.readBytes();
       final base64Data = base64Encode(bytes);
 
       final response = await _apiClient.startImport(
@@ -221,7 +220,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Import Voice Memo')),
+      appBar: AppBar(title: const Text('Import Audio File')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -238,7 +237,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
             // File picker
             OutlinedButton.icon(
               onPressed: _isImporting ? null : _pickFile,
-              icon: const Icon(Icons.mic),
+              icon: const Icon(Icons.audio_file),
               label: Text(_selectedFile?.name ?? 'Choose audio file'),
             ),
 

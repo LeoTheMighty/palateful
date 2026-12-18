@@ -634,8 +634,8 @@ Deletion request:     Import uploads expire after 30 days. Recipe photos
                       and OCR files: nothing deletes them in normal use
                       (deleting a photo, recipe or book leaves the file).
                       Account deletion removes the uploads and the photos
-                      of recipes deleted with it; with PR #160 applied,
-                      storage deletes those copies after 30 days. Photos
+                      of recipes deleted with it, and storage deletes
+                      those copies after 30 days (PR #160). Photos
                       of recipes in books deleted earlier, and files a
                       failed purge left, stay with no set date
                       (debug-s3orph1). Keep this line and policy
@@ -703,9 +703,11 @@ Notes:                What is sent, per feature, is docs/AI_CONSENT.md's
 
 ```
 Data type:            App info and performance — Diagnostics + Other app
-                      performance data; Device or other IDs
+                      performance data; Device or other IDs (app error
+                      records from push registration carry the first 8
+                      characters of the FCM token)
 Collected:            Yes
-Shared:               Yes — with Google Firebase (Performance Monitoring)
+Shared:               No
 Optional / Required:  Required (app functionality — diagnostics)
 Purpose(s):           Analytics
 Encrypted in transit: Yes
@@ -714,8 +716,6 @@ Deletion request:     Linked to the account while it exists; account
                       NULL, error_logs.user_id nulled). Rows are purged
                       about 30 days after they are recorded
                       (cleanup_latency_samples, cleanup_error_logs).
-                      Firebase Performance data is not deleted by
-                      account deletion.
 Notes:                Not anonymous. Client samples (cold start, screen
                       paint, request latency, frame jank, MetricKit and
                       JankStats raw payloads, web timings) carry the
@@ -724,10 +724,8 @@ Notes:                Not anonymous. Client samples (cold start, screen
                       endpoints are redacted to templates
                       (/recipes/:id). App-side error records
                       (service="client") also carry user_id. Firebase
-                      Performance receives the FULL request URL,
-                      including query strings such as search text
-                      (firebase_http_metric_interceptor.dart) — not
-                      the redacted template.
+                      Performance was removed from the app (deps1,
+                      #172); these go only to our own servers.
 ```
 
 ### Block 8 — Play Billing (reserved; not currently collected)

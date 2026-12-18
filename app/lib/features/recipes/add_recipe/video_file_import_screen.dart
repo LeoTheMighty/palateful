@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/di/injection.dart';
@@ -13,6 +13,7 @@ import '../../../core/services/presigned_uploader.dart';
 import '../../ai_consent/ai_consent_gate.dart';
 import 'state/receive_import_notifier.dart';
 import 'state/receive_upload_coordinator.dart';
+import 'picked_import_file.dart';
 
 /// Stand-alone screen for importing a local video clip. Mirrors the
 /// shape of `PdfImportScreen` — file picker + size cap + submit button.
@@ -41,7 +42,7 @@ class VideoFileImportScreen extends StatefulWidget {
 }
 
 class _VideoFileImportScreenState extends State<VideoFileImportScreen> {
-  PlatformFile? _selectedFile;
+  PickedImportFile? _selectedFile;
   bool _isImporting = false;
   String? _error;
 
@@ -86,7 +87,7 @@ class _VideoFileImportScreenState extends State<VideoFileImportScreen> {
       final name = path.split(Platform.pathSeparator).last;
       if (!mounted) return;
       setState(() {
-        _selectedFile = PlatformFile(
+        _selectedFile = PickedImportFile(
           name: name,
           path: path,
           size: stat.size,
@@ -101,13 +102,12 @@ class _VideoFileImportScreenState extends State<VideoFileImportScreen> {
 
   Future<void> _pickFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['mp4', 'mov', 'm4v', 'webm'],
-        withData: false,
       );
-      if (result != null && result.files.isNotEmpty) {
-        final file = result.files.first;
+      if (picked.isNotEmpty) {
+        final file = await PickedImportFile.fromPicker(picked.first);
         if (file.size > 100 * 1024 * 1024) {
           setState(() {
             _error = 'File too large — max 100 MB';

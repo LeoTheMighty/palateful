@@ -6,7 +6,7 @@
 // Pure widget tests. Validates the sheet exposes the Show control,
 // that state plumbs through onApply, and that Clear all resets it.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/features/home/widgets/filter_bottom_sheet.dart';
 import 'package:palateful/features/home/widgets/meal_filter_bar.dart';

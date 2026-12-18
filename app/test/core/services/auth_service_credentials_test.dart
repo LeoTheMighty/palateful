@@ -178,6 +178,15 @@ CredentialsManagerException _cmError(String code, {Map<String, dynamic> details 
     CredentialsManagerException(code, 'fake $code', details);
 
 class _FakeCredentialsManager extends CredentialsManager {
+  // auth0_flutter 3.x added user(), ssoCredentials(), getApiCredentials(),
+  // clearApiCredentials() and clearAll() to CredentialsManager. AuthService
+  // calls none of them; rather than stub each one (and silently return a
+  // value the day the service starts calling it), let the first such call
+  // fail loudly here.
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} not faked');
+
   final calls = <String>[];
   bool hasValid = false;
   Credentials? credentialsResult;

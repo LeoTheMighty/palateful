@@ -1,9 +1,14 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/di/injection.dart';
 import '../../core/services/api_client.dart';
 import '../../core/services/error_reporter.dart';
+import '../../core/state/mutation_bus.dart';
+import '../safety/services/user_safety_service.dart';
+import '../safety/widgets/user_safety_actions.dart';
 import '../calendar/providers/active_calendar_provider.dart';
 import '../../shared/widgets/error_banner.dart';
 
@@ -25,24 +30,49 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen>
   String? _error;
   String? _errorDetail;
 
+  /// ugcrb2: a block revokes pending invitations in both directions
+  /// (ugcrb1), so the person's invitations leave both tabs at once.
+  StreamSubscription<MutationEvent>? _blockSub;
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _blockSub = mutationBusStream().listen(_onMutation);
     _loadInvitations();
   }
 
   @override
   void dispose() {
+    _blockSub?.cancel();
     _tabController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadInvitations() async {
+  void _onMutation(MutationEvent event) {
+    if (event is! UserBlocked || !mounted) return;
+    bool involves(dynamic inv, String key) =>
+        (inv as Map)[key] is Map && inv[key]['id']?.toString() == event.userId;
     setState(() {
-      _isLoading = true;
-      _error = null;
+      _received = _received.where((i) => !involves(i, 'from_user')).toList();
+      _sent = _sent
+          .where((i) =>
+              !involves(i, 'to_user') &&
+              (i as Map)['to_user_id']?.toString() != event.userId)
+          .toList();
     });
+    // An email invitation to the blocked person's address is revoked too,
+    // and only the server knows that address: re-read without a spinner.
+    _loadInvitations(quiet: true);
+  }
+
+  Future<void> _loadInvitations({bool quiet = false}) async {
+    if (!quiet) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
     try {
       final results = await Future.wait([
         _apiClient.listReceivedInvitations(),
@@ -56,7 +86,8 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen>
         });
       }
     } catch (e) {
-      if (mounted) {
+      // A quiet re-read keeps what is on screen; the next visit retries.
+      if (mounted && !quiet) {
         setState(() {
           _error = 'Could not load invitations. Please try again.';
           _errorDetail = ErrorReporter.detail(e);
@@ -206,6 +237,7 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen>
           final senderDisplay = fromUser?['username'] != null
               ? '@${fromUser!['username']}'
               : fromUser?['name'] as String? ?? 'Someone';
+          final senderId = fromUser?['id']?.toString() ?? '';
           final subtitle = resourceType == 'calendar'
               ? "Join calendar '$resourceName' as $role"
               : 'Join "$resourceName" as $role';
@@ -221,20 +253,37 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen>
               ),
             ),
             title: Text('$senderDisplay invited you'),
-            subtitle: Text(subtitle),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
+            // ugcrb2: Accept/Decline move under the text so the row has
+            // room for the Report/Block menu.
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextButton(
-                  onPressed: () => _decline(id),
-                  child: const Text('Decline'),
-                ),
-                const SizedBox(width: 4),
-                ElevatedButton(
-                  onPressed: () => _accept(inv),
-                  child: const Text('Accept'),
+                Text(subtitle),
+                const SizedBox(height: 4),
+                // Wrap, not Row: at 320pt the two buttons do not fit
+                // beside each other once the menu takes its column.
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    TextButton(
+                      onPressed: () => _decline(id),
+                      child: const Text('Decline'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => _accept(inv),
+                      child: const Text('Accept'),
+                    ),
+                  ],
                 ),
               ],
+            ),
+            trailing: UserSafetyMenu(
+              userId: senderId,
+              displayName: userDisplayName(
+                username: fromUser?['username'] as String?,
+                name: fromUser?['name'] as String?,
+              ),
             ),
           );
         },

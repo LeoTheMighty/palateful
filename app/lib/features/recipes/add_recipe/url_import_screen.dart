@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/ai_consent/ai_consent.dart';
@@ -387,7 +387,7 @@ class _UrlImportScreenState extends State<UrlImportScreen> {
             )
           else
             DropdownButtonFormField<String>(
-              value: _selectedBookId,
+              initialValue: _selectedBookId,
               decoration: const InputDecoration(
                 labelText: 'Destination Book',
                 prefixIcon: Icon(Icons.book_outlined),

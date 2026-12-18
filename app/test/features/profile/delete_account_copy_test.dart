@@ -4,7 +4,7 @@
 // path behind each is listed in
 // `_devx/workstreams/account-deletion/decisions/2026-12-11-screen-copy-claims.md`.
 // Change the copy and that table together.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/features/profile/delete_account_screen.dart';

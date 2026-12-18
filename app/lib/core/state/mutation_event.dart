@@ -35,6 +35,7 @@ enum MutationCategory {
   notificationPrefs,
   cookingLog,
   shoppingListItem,
+  userBlock,
 }
 
 /// Base class for everything on the bus.
@@ -787,4 +788,29 @@ class ShoppingListItemRemoved extends MutationEvent {
 
   @override
   MutationCategory get category => MutationCategory.shoppingListItem;
+}
+
+// ---------------------------------------------------------------------------
+// User blocks — ugcrb2 (Apple 1.2). Emitted by `UserSafetyService` on the
+// success branch only. A block also removes the friendship and revokes
+// pending invitations between the two users server-side (ugcrb1), so list
+// surfaces that show those drop the person on [UserBlocked].
+// ---------------------------------------------------------------------------
+
+class UserBlocked extends MutationEvent {
+  const UserBlocked({required this.userId});
+
+  final String userId;
+
+  @override
+  MutationCategory get category => MutationCategory.userBlock;
+}
+
+class UserUnblocked extends MutationEvent {
+  const UserUnblocked({required this.userId});
+
+  final String userId;
+
+  @override
+  MutationCategory get category => MutationCategory.userBlock;
 }

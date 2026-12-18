@@ -30,67 +30,71 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # deps1: Flutter 3.50 deprecates `package:flutter/material.dart`; the
+  # Material library now ships as this pub package and every import in
+  # lib/, test/ and integration_test/ was moved by
+  # `dart fix --apply --code=migrate_design_widgets`. go_router 18,
+  # google_fonts 9, shimmer 4 and cached_network_image 4 build against it.
+  material_ui: ^1.14.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  auth0_flutter: ^1.14.0
-  dio: ^5.9.0
-  go_router: ^17.0.0
-  get_it: ^9.2.0
+  cupertino_icons: ^2.0.0
+  auth0_flutter: ^3.2.0
+  dio: ^5.11.1
+  go_router: ^18.2.1
+  get_it: ^9.3.0
   freezed_annotation: ^3.1.0
-  json_annotation: ^4.9.0
-  wakelock_plus: ^1.2.1
-  web_socket_channel: ^3.0.1
-  firebase_core: ^3.9.0
-  firebase_crashlytics: ^4.3.10
-  firebase_messaging: ^15.2.0
-  # cla-11: Firebase Performance Monitoring — secondary cross-check
-  # against the custom client_latencies pipeline. Scoped to HTTP +
-  # app-start (cla-12 disables auto screen-rendering traces). 0.10.0+11
-  # is the last 0.10.x line compatible with firebase_core ^3.x; newer
-  # 0.11.x requires firebase_core ^4. flutter_web_release may tree-shake
-  # on dart2js — soft-fail fallback per AC3 (mobile-only is acceptable).
-  firebase_performance: ^0.10.0+11
-  image_picker: ^1.0.7
-  http: ^1.2.0
-  # Riverpod 3.x dev required: stable 2.x depends on build ^2.0.0 which conflicts
-  # with freezed 3.2.3 (requires build >=3.0.0). Move to stable when Riverpod 3.0 releases.
-  flutter_riverpod: ^3.0.0-dev.3
-  riverpod_annotation: ^3.0.0-dev.3
-  google_fonts: ^6.2.1
-  shimmer: ^3.0.0
-  cached_network_image: ^3.4.1
-  url_launcher: ^6.2.5
-  receive_sharing_intent: ^1.8.0
-  flutter_local_notifications: ^18.0.0
-  timezone: ^0.9.4
+  json_annotation: ^4.12.0
+  wakelock_plus: ^1.8.2
+  web_socket_channel: ^3.0.3
+  firebase_core: ^5.3.0
+  firebase_crashlytics: ^6.2.0
+  firebase_messaging: ^17.2.0
+  image_picker: ^1.2.4
+  http: ^1.7.0
+  flutter_riverpod: ^3.5.0
+  riverpod_annotation: ^4.0.8
+  google_fonts: ^9.0.0
+  shimmer: ^4.0.0
+  cached_network_image: ^4.1.2
+  url_launcher: ^6.3.3
+  # deps1 (2026-12-17): held below 1.9.0 on purpose. 1.9.0 is Swift Package
+  # Manager ONLY (the CocoaPods podspec was removed), requires the UIScene
+  # SceneDelegate, and rebuilt the Share Extension base class. This app
+  # builds its iOS pods with CocoaPods and has its own PalatefulShare
+  # extension, so taking 1.9 means enabling SPM for the whole iOS build —
+  # a separate change, not a dependency bump. Android side of 1.8.1 builds
+  # on AGP 9 (JVM target forced by android/build.gradle.kts layer 5).
+  receive_sharing_intent: ">=1.8.1 <1.9.0"
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
   flutter_timezone: ^5.1.1
-  shared_preferences: ^2.3.4
+  shared_preferences: ^2.5.6
   # Web-only URL strategy (usePathUrlStrategy). Imported behind a
   # `dart.library.html` conditional so mobile builds never see it.
   flutter_web_plugins:
     sdk: flutter
-  connectivity_plus: ^6.1.4
-  share_plus: ^10.1.4
-  file_picker: ^10.3.10
-  home_widget: ^0.7.0
-  live_activities: ^2.0.0
-  path_provider: ^2.1.5
+  connectivity_plus: ^7.3.2
+  share_plus: ^13.3.1
+  file_picker: ^13.6.3
+  home_widget: ^0.11.0
+  live_activities: ^2.6.1
+  path_provider: ^2.1.6
   # sru-1: sha256 for (path+mtime+size) dedup-key used by the receiving
   # screen + its s3_key suffix. Already transitive via firebase_auth,
   # pinning it directly so the import site is explicit.
-  crypto: ^3.0.3
+  crypto: ^3.0.8
   # cla-3: read version+build at boot so `ClientLatencyIngest` can tag
   # every outbound event with the correct `app_version`. Transitive via
   # firebase_core, pinned explicitly so the import site is obvious.
-  package_info_plus: ^9.0.0
-  # shk103: gravity-removed acceleration for shake-to-report. Pinned to the
-  # 6.1 line: 7.0 raised the Android floor to AGP 8.12.1 / Gradle 8.13 /
-  # Kotlin 2.2.0, and the app is on AGP 8.7.3 / Gradle 8.12 / Kotlin 2.1.0.
-  # From 6.0 it needs NSMotionUsageDescription in ios/Runner/Info.plist.
-  # Imported only by lib/core/shake/motion_source.dart.
-  sensors_plus: ">=6.1.1 <7.0.0"
+  package_info_plus: ^10.2.2
+  # shk103: gravity-removed acceleration for shake-to-report. From 6.0 it
+  # needs NSMotionUsageDescription in ios/Runner/Info.plist. Imported only
+  # by lib/core/shake/motion_source.dart. (deps1: 7.x's Android floor —
+  # AGP 8.12.1 / Gradle 8.13 / Kotlin 2.2 — is below what the app now
+  # builds with, so the 6.1 pin is gone.)
+  sensors_plus: ^7.1.1
 
 dev_dependencies:
   flutter_test:
@@ -99,9 +103,9 @@ dev_dependencies:
     sdk: flutter
   # Test-only: faking the web-auth platform to drive AuthService.login()
   # (auth0_flutter doesn't re-export Auth0FlutterWebAuthPlatform). Pinned to
-  # the version auth0_flutter 1.14.0 already resolves, so nothing shipped
+  # the version auth0_flutter 3.2.0 already resolves, so nothing shipped
   # changes.
-  auth0_flutter_platform_interface: 1.14.0
+  auth0_flutter_platform_interface: 3.2.0
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -109,10 +113,10 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  freezed: ^3.2.3
-  build_runner: ^2.10.5
-  json_serializable: ^6.11.2
-  riverpod_generator: ^3.0.0-dev.3
+  freezed: ^4.0.3
+  build_runner: ^2.17.2
+  json_serializable: ^6.15.2
+  riverpod_generator: ^4.0.10
   # arh-3: generates adaptive launcher icons (mipmap-anydpi-v26 + raster
   # fallback + monochrome) from a single 1024x1024 source PNG. Re-run
   # with `dart run flutter_launcher_icons` after editing the source.
@@ -120,7 +124,11 @@ dev_dependencies:
   # rmc-4: deterministic timer tests for the MealEventCoalescer — no
   # wall-clock waits in CI. Transitive via `test`, pinned explicitly
   # so the import site is obvious.
-  fake_async: ^1.3.1
+  fake_async: ^1.3.3
+  # deps1: file_picker 13's PlatformFile is `abstract base` and exposes an
+  # XFile, so the test fake of it needs cross_file by name. Already in the
+  # lock transitively via file_picker; pinned here so the import is honest.
+  cross_file: ^0.3.5
 
 # arh-3: Adaptive launcher icon generator. Source-of-truth PNG for both
 # Android launcher (mipmap-anydpi-v26 + raster fallbacks + monochrome)
