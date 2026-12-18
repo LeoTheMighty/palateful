@@ -1,6 +1,6 @@
 # Notifications, Capabilities & iOS Native Extensions
 
-> **Scope:** this runbook covers every iOS capability the app currently uses (push notifications, share extension, widgets, Live Activities) plus ones you may want to add later (Sign in with Apple, Associated Domains / Universal Links, App Attest, CloudKit). It documents the Apple Developer Console steps, Xcode wiring, Firebase integration (where relevant), and specific pitfalls we've already hit.
+> **Scope:** this runbook covers every iOS capability the app currently uses (push notifications, share extension), the widget and Live Activity code that exists but is not built (§7), plus ones you may want to add later (Sign in with Apple, Associated Domains / Universal Links, App Attest, CloudKit). It documents the Apple Developer Console steps, Xcode wiring, Firebase integration (where relevant), and specific pitfalls we've already hit.
 >
 > **Urgent:** Section §1 is the unblock procedure for the current "push notifications return `no_tokens`" bug. Everything below it is reference material for later.
 >
@@ -16,7 +16,7 @@
 - §4. [Push Notifications (APNs + FCM) — full setup](#4-push-notifications-apns--fcm--full-setup)
 - §5. [Share Extension — already live; full reference](#5-share-extension--already-live-full-reference)
 - §6. [Notification Service Extension — rich notifications](#6-notification-service-extension--rich-notifications)
-- §7. [Widgets (PalatefulWidgets) — already shipping](#7-widgets-palatefulwidgets--already-shipping)
+- §7. [Widgets (PalatefulWidgets) — not built](#7-widgets-palatefulwidgets--not-built)
 - §8. [Live Activities + ActivityKit](#8-live-activities--activitykit)
 - §9. [Background Modes](#9-background-modes)
 - §10. [Associated Domains / Universal Links (future)](#10-associated-domains--universal-links-future)
@@ -107,8 +107,8 @@ codesign -d --entitlements :- path/to/Runner.app
 |---|---|---|---|---|
 | **Runner** | `com.palateful.palateful` | App | `aps-environment=production`, `group.com.palateful.app` | **Push signing broken — §1** |
 | **PalatefulShare** | `com.palateful.palateful.share` | Share extension | `group.com.palateful.app` | Live |
-| **PalatefulNotificationService** | `com.palateful.palateful.notificationservice` | Notification service ext. | (inherits) | Live (rich image notifs) |
-| **PalatefulWidgets** | `com.palateful.palateful.widgets` | Widget + Live Activity ext. | `group.com.palateful.app` | Live |
+| **PalatefulNotificationService** | `com.palateful.palateful.notificationservice` | Notification service ext. | (inherits) | **Not built**: source only, no Xcode target (§6) |
+| **PalatefulWidgets** | `com.palateful.palateful.widgets` | Widget + Live Activity ext. | `group.com.palateful.app` | **Not built**: source only, no Xcode target (§7) |
 | **RunnerTests** | | Test bundle | — | Unit tests |
 
 > **Note on identifiers:** the iOS bundle ID is `com.palateful.palateful` (and `.share`, `.widgets`, etc. for extensions). The string `com.palateful.app` is a separate thing used for the Auth0 URL-scheme callback and as the App Group suffix (`group.com.palateful.app`) — don't confuse it with the bundle ID when clicking through the Apple Developer portal.
@@ -199,7 +199,9 @@ Same Team ID as main app. Extension has its own profile. Automatic signing + Xco
 
 ## 6. Notification Service Extension — rich notifications
 
-**Target:** `PalatefulNotificationService` / `com.palateful.palateful.notificationservice`. Runs ~30s before iOS displays a push notification; used for attaching downloaded images to push payloads (recipe covers, partner avatars).
+> **Not built.** The sources are in `app/ios/PalatefulNotificationService/`, but `Runner.xcodeproj` has no target for them, so no notification gets an image attached. Everything below describes the code, not a shipping feature.
+
+**Target (planned):** `PalatefulNotificationService` / `com.palateful.palateful.notificationservice`. Would run ~30s before iOS displays a push notification; used for attaching downloaded images to push payloads (recipe covers, partner avatars).
 
 ### Apple Developer Console
 
@@ -234,9 +236,9 @@ The `mutable-content: 1` flag is **required** — without it the extension is ne
 
 ---
 
-## 7. Widgets (PalatefulWidgets) — already shipping
+## 7. Widgets (PalatefulWidgets) — not built
 
-> **Heads-up:** widgets are already live. Your future-roadmap note about "I really want a widget" is already met.
+> **Not built.** `app/ios/PalatefulWidgets/` holds the Swift sources, but `Runner.xcodeproj` has no target for it. Its only targets are Runner, RunnerTests and PalatefulShare (`xcodebuild -list`), and neither extension has ever appeared in `project.pbxproj`. So no widget, Live Activity, Siri intent or Control Center control ships, and the built app embeds only `PalatefulShare.appex`. Adding the target also needs its own `PrivacyInfo.xcprivacy`, because these sources read app-group `UserDefaults` (reason `1C8F.1`, as in `PalatefulShare`'s).
 
 **Target:** `PalatefulWidgets` / `com.palateful.palateful.widgets`. Contains:
 
@@ -278,7 +280,7 @@ Widget extension has its own App ID. App Groups enabled on both the widget and t
 
 ## 8. Live Activities + ActivityKit
 
-**Current state.** `NSSupportsLiveActivities=true` in Runner's Info.plist. The widget extension hosts `CookingTimerLiveActivity`. Wired via the `live_activities` Flutter plugin.
+**Current state.** `NSSupportsLiveActivities=true` in Runner's Info.plist, and `CookingTimerLiveActivity` is written, but the widget extension that would host it is not built (§7). The app links the `live_activities` plugin, and cook mode starts a Live Activity for every timer (`live_activity_service.dart`), but with no extension to display it, nothing ever shows.
 
 ### What else is needed to ship new Live Activities
 

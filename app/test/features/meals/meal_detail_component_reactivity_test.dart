@@ -5,7 +5,7 @@
 // the new component without a refetch round-trip. `getMealCalls` is
 // the no-refetch assertion: it must stay at 1 after the event.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';

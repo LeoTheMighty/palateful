@@ -36,10 +36,10 @@ on:
 # Keep in sync with .github/workflows/ci.yml (flutter-test job). Bumping Flutter
 # means updating both files in one PR, then watching for pubspec resolver breaks
 # — the app's Riverpod 3.0-dev + build_runner pins require the current stable's
-# Dart SDK (≥3.9 as of Flutter 3.41.x).
+# Dart SDK (3.14 as of Flutter 3.50.x).
 env:
   FLUTTER_CHANNEL: stable
-  FLUTTER_VERSION: '3.41.7'
+  FLUTTER_VERSION: '3.50.3'
 
 jobs:
   android-build:

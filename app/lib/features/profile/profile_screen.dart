@@ -1,10 +1,9 @@
-import '../activity/providers/activity_tab_provider.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -16,7 +15,6 @@ import '../../core/state/mutation_failure_copy.dart';
 import '../../core/state/mutation_snackbar.dart';
 import '../../services/share_service.dart';
 import '../../core/services/auth_service.dart';
-import '../../core/services/push_notification_service.dart';
 import '../../providers/theme_mode_provider.dart';
 import '../../core/services/error_reporter.dart';
 import '../../shared/widgets/error_banner.dart';
@@ -25,6 +23,7 @@ import '../ai_consent/ai_consent_settings_tile.dart';
 import '../chat/chat_service.dart';
 import 'services/feedback_cache_service.dart';
 import 'services/profile_service.dart';
+import 'services/session_end.dart';
 import 'widgets/feedback_sheet.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'dart:io' show Platform;
@@ -574,16 +573,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           .toIso8601String()
           .replaceAll(':', '-')
           .substring(0, 19);
-      await Share.shareXFiles(
-        [
-          XFile.fromData(
-            bytes,
-            name: 'palateful_recipes_$timestamp.json',
-            mimeType: 'application/json',
-          )
-        ],
-        subject: 'My Palateful Recipe Collection',
-        sharePositionOrigin: ShareService.originFrom(context),
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              name: 'palateful_recipes_$timestamp.json',
+              mimeType: 'application/json',
+            ),
+          ],
+          subject: 'My Palateful Recipe Collection',
+          sharePositionOrigin: ShareService.originFrom(context),
+        ),
       );
     } catch (_) {
       if (mounted) {
@@ -626,16 +627,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
   Future<void> _logout() async {
     // Unregister FCM token before clearing credentials so the API call
-    // still has a valid auth token.
-    await getIt<PushNotificationService>().unregisterToken();
-    await _authService.logout();
-    _apiClient.clearAuthToken();
-    // The Activity tab choice — and its latch — live in an app-scoped
-    // provider that outlives the session, so without this the next user to
-    // sign in on this device inherits the previous one's choice AND a latch
-    // that suppresses the count-based pick for someone who never chose
-    // anything (acttab1).
-    ref.read(activityTabProvider.notifier).reset();
+    // still has a valid auth token (endSession does it in that order).
+    await endSession(ref, unregisterPushToken: true);
     if (!mounted) return;
     context.go('/login');
   }
@@ -856,6 +849,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           ),
           const SizedBox(height: 8),
           _buildProfileTile(
+            icon: Icons.block,
+            label: 'Blocked users',
+            value: 'People you have blocked',
+            onTap: () => context.push('/profile/blocked-users'),
+            colorScheme: colorScheme,
+            textTheme: textTheme,
+          ),
+          const SizedBox(height: 8),
+          _buildProfileTile(
             icon: Icons.notifications_outlined,
             label: 'Notifications',
             value: 'Push notifications & quiet hours',
@@ -907,6 +909,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: colorScheme.error.withValues(alpha: 0.5)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton.icon(
+              onPressed: () => context.push('/profile/delete-account'),
+              icon: Icon(Icons.delete_forever_outlined, color: colorScheme.error),
+              label: Text(
+                'Delete account',
+                style: TextStyle(color: colorScheme.error),
               ),
             ),
           ),

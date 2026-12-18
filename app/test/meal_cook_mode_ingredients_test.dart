@@ -1,8 +1,7 @@
 // cmm-4 — combined ingredient strip with source tags + stable-key
 // check-state + no-dedup + ingredient-order drift.
 
-import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:palateful/core/theme/app_theme.dart';
 import 'package:palateful/features/meals/models/meal.dart';
@@ -155,7 +154,7 @@ void main() {
       )));
 
       final semantics = tester.getSemantics(find.text('Dressing'));
-      expect(semantics.hasFlag(SemanticsFlag.isHeader), isTrue);
+      expect(semantics.flagsCollection.isHeader, isTrue);
     });
 
     // cmlp-4: null-tag bucket labels as "Other" and renders only when

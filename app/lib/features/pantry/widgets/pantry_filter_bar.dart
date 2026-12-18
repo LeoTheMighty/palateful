@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Horizontal scroller of category filter chips. OR-semantics:
 /// selecting "produce" and "dairy" shows items from either category.

@@ -254,9 +254,9 @@ jobs:
           #   aws ecs describe-task-definition --task-definition palateful-api-prod
           # The family-name shortcut resolves to the family's newest ACTIVE
           # revision, i.e. what was most recently REGISTERED — not what ECS
-          # is RUNNING. deploy-services (ci.yml) uses the shortcut correctly
-          # because it runs immediately after terraform-prod writes that
-          # revision; this check asks the opposite question. With the
+          # is RUNNING. (deploy-services no longer uses the shortcut either:
+          # since deployord1 it rolls onto the exact revision terraform-prod
+          # registered.) This check asks what is running. With the
           # shortcut, registering a new revision without deploying it would
           # make a frozen prod look fresh — the check would be green and
           # blind, masking exactly the failure it exists to catch. So:

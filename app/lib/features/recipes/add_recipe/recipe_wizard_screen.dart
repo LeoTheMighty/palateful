@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -785,7 +785,6 @@ class _StepStepsState extends State<_StepSteps> {
   }
 
   void _onReorder(int oldIndex, int newIndex) {
-    if (newIndex > oldIndex) newIndex--;
     final updated = List<Map<String, dynamic>>.from(widget.steps);
     final item = updated.removeAt(oldIndex);
     updated.insert(newIndex, item);
@@ -843,7 +842,7 @@ class _StepStepsState extends State<_StepSteps> {
                   )
                 : ReorderableListView.builder(
                     itemCount: widget.steps.length,
-                    onReorder: _onReorder,
+                    onReorderItem: _onReorder,
                     itemBuilder: (context, index) {
                       return Padding(
                         key: ValueKey('step_$index'),

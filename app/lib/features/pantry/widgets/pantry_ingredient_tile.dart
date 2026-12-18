@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/pantry_ingredient.dart';
 import 'fuzzy_expiry_text.dart';

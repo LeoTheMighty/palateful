@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -155,9 +155,12 @@ class _AddRecipeSheetState extends ConsumerState<AddRecipeSheet> {
                       },
                     ),
                     _SheetOption(
-                      icon: Icons.mic,
-                      title: 'Voice Memo',
-                      subtitle: 'Record or import a voice recording',
+                      // Imports an audio FILE. There is no recording, and the
+                      // app declares no microphone permission (Leo,
+                      // 2026-12-17): do not promise one here until it is built.
+                      icon: Icons.audio_file,
+                      title: 'Audio File',
+                      subtitle: 'Import a recipe from an audio recording',
                       onTap: () {
                         Navigator.pop(context);
                         context.push('/recipes/add/audio', extra: {

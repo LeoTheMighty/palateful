@@ -77,6 +77,20 @@ terraform apply -auto-approve -input=false \
 cd ../../..
 echo "  Task definitions updated."
 
+# deployord1: that apply REGISTERED new api/worker revisions but did not
+# deploy them (modules/ecs ignores task_definition on both services). Roll
+# onto exactly these after the migration below. update-service without
+# --task-definition would restart the old revision and ship nothing.
+API_TD=$(cd terraform/environments/prod && terraform output -raw api_task_definition_arn)
+WORKER_TD=$(cd terraform/environments/prod && terraform output -raw worker_task_definition_arn)
+for td in "$API_TD" "$WORKER_TD"; do
+  case "$td" in
+    arn:aws:ecs:*:task-definition/palateful-*-prod:[0-9]*) ;;
+    *) echo "  ERROR: terraform output gave '$td', not a task-definition revision ARN"; exit 1 ;;
+  esac
+done
+echo "  Registered: ${API_TD##*/}, ${WORKER_TD##*/}"
+
 # Run migrations
 echo ""
 echo "Running migrations..."
@@ -112,9 +126,9 @@ done
 echo "  Old tasks stopped."
 
 aws ecs update-service --cluster "$CLUSTER" --service palateful-api-prod \
-  --force-new-deployment > /dev/null 2>&1 &
+  --task-definition "$API_TD" --force-new-deployment > /dev/null 2>&1 &
 aws ecs update-service --cluster "$CLUSTER" --service palateful-worker-prod \
-  --force-new-deployment > /dev/null 2>&1 &
+  --task-definition "$WORKER_TD" --force-new-deployment > /dev/null 2>&1 &
 wait
 echo "  New deployments triggered."
 
@@ -132,6 +146,19 @@ for i in $(seq 1 18); do
     exit 1
   fi
   sleep 10
+done
+
+# deployord1: a healthy /v1/health proves an API answers, not which code.
+# Read back the revision each service runs.
+for pair in "palateful-api-prod=$API_TD" "palateful-worker-prod=$WORKER_TD"; do
+  svc=${pair%%=*}; want=${pair#*=}
+  got=$(aws ecs describe-services --cluster "$CLUSTER" --services "$svc" \
+    --query 'services[0].taskDefinition' --output text)
+  if [ "$got" != "$want" ]; then
+    echo "  ERROR: $svc runs ${got##*/}, not ${want##*/} (rolled back?). Check ECS service events."
+    exit 1
+  fi
+  echo "  $svc on ${want##*/}"
 done
 
 # Verify worker is running

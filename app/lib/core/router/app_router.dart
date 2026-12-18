@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:get_it/get_it.dart';
 import 'activity_routes.dart';
@@ -64,10 +64,12 @@ import '../../features/admin/admin_error_detail_screen.dart';
 import '../../features/admin/admin_users_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/about/why_we_are_free_page.dart';
+import '../../features/profile/delete_account_screen.dart';
 import '../../features/profile/notification_preferences_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/recurring_plans/recurring_plans_screen.dart';
 import '../../features/profile/shared_calendars_screen.dart';
+import '../../features/safety/blocked_users_screen.dart';
 import '../../shared/widgets/scaffold_with_bottom_nav.dart';
 import 'page_transitions.dart';
 
@@ -650,6 +652,11 @@ GoRouter get appRouter {
         builder: (context, state) => const SharedCalendarsScreen(),
       ),
       GoRoute(
+        path: '/profile/blocked-users',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const BlockedUsersScreen(),
+      ),
+      GoRoute(
         path: '/invite/:token',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
@@ -914,6 +921,10 @@ GoRouter get appRouter {
                   GoRoute(
                     path: 'why-we-are-free',
                     builder: (context, state) => const WhyWeAreFreePage(),
+                  ),
+                  GoRoute(
+                    path: 'delete-account',
+                    builder: (context, state) => const DeleteAccountScreen(),
                   ),
                 ],
               ),
