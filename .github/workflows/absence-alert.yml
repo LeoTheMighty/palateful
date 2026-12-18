@@ -18,6 +18,12 @@
 #      what makes this an ABSENCE check rather than an assertion: with no
 #      baseline it reports itself inert instead of crying wolf, and silence
 #      while the API is DOWN belongs to a different alert.
+#      Silence also means nothing when nobody is signed in (absalert1,
+#      2026-12-18). So it pages only when, in the same window, at least
+#      MIN_PUSH_REGISTRATIONS signed-in native app foregrounds reached the
+#      API: each of those comes with mirror calls if the mirror works. Below
+#      that it says "can't judge", as a notice: not a page, and not a green
+#      that claims the mirror works.
 #   B. Channel death — the alert topic has no CONFIRMED subscription. Counting
 #      subscriptions is not enough: `list-subscriptions-by-topic` also returns
 #      unconfirmed ones, whose SubscriptionArn is the literal string
@@ -65,7 +71,11 @@ on:
   workflow_dispatch:
     inputs:
       simulate-silence:
-        description: 'TEST ONLY — pretend the mirror has been silent (proves the alert fires)'
+        description: 'TEST ONLY — pretend the mirror has been silent while native signed-in traffic was at the floor (proves the alert fires and pages)'
+        type: boolean
+        default: false
+      simulate-mirror-silent:
+        description: 'TEST ONLY — pretend the mirror has been silent, but count REAL signed-in traffic (shows the verdict today''s traffic gets; pages if native traffic is at or above the floor)'
         type: boolean
         default: false
       simulate-no-subscriptions:
@@ -92,6 +102,35 @@ env:
   # The window that establishes whether the signal exists at all. Also below
   # the log group's 30-day retention.
   BASELINE_DAYS: 25
+  # absalert1: mirror silence counts as evidence only if, in the same
+  # MAX_SILENCE_DAYS window, at least this many signed-in native app
+  # foregrounds reached the API. Below it the verdict is "can't judge": a
+  # notice, never a page.
+  #   What is counted: POST /v1/users/me/push-tokens answered 200. A signed-in
+  #   native app with push allowed sends it on every cold start and every
+  #   return to the foreground (app/lib/main.dart -> PushNotificationService
+  #   .ensureRegistered -> _registerTokenWithBackend, not deduplicated). The
+  #   same call logs four breadcrumbs around it (entered, status, granted,
+  #   completed), and ErrorReporter.log mirrors each one. So, if the mirror
+  #   works, every registration comes with four mirror POSTs, whether or not
+  #   anything failed. Web never registers (push is native-only), and the
+  #   route needs a valid token, so web use, anonymous boot calls, probes
+  #   and scanners add nothing to this count.
+  #   Why 3: the four mirror POSTs are fire-and-forget with a 3 s timeout,
+  #   while the registration is awaited, so one foreground on a bad network
+  #   can lose all four. Losing all twelve across three separate foregrounds
+  #   is not a network blip.
+  #   Measured (CloudWatch, read by the orchestrator on 2026-12-18): in 25
+  #   days the mirror was called on one day, 11-25, 9 times, which is about
+  #   two foregrounds at four breadcrumbs each. The last 3 days had
+  #   essentially no signed-in use, so today's count is about 0, which means
+  #   can't judge.
+  #   Limit: a device with push denied or not yet decided never registers,
+  #   so its use cannot make silence count. That errs toward "can't judge".
+  #   Coupling: this rests on ensureRegistered's breadcrumbs, which
+  #   app/test/core/services/push_notification_service_test.dart asserts. If
+  #   they are removed, this floor stops meaning anything.
+  MIN_PUSH_REGISTRATIONS: 3
 
 jobs:
   check-absence:
@@ -100,6 +139,8 @@ jobs:
     # no reviewer rule — so an unattended scheduled run still gets them. Same
     # arrangement as deploy-freshness.yml.
     environment: production
+    # The log reads follow every page now (absalert1); this bounds a stuck one.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -112,6 +153,7 @@ jobs:
       - name: Check expected telemetry and the alert channel
         env:
           SIMULATE_SILENCE: ${{ inputs.simulate-silence }}
+          SIMULATE_MIRROR_SILENT: ${{ inputs.simulate-mirror-silent }}
           SIMULATE_NO_SUBSCRIPTIONS: ${{ inputs.simulate-no-subscriptions }}
         run: |
           set -uo pipefail
@@ -176,26 +218,69 @@ jobs:
           # 2026-09-22: the mirror path has ZERO hits in 30 days and prod logs
           # no POSTs at all in 3, so a flat "0 hits = alert" rule would ship
           # permanently red and teach everyone to ignore it.
-          count_hits() {  # count_hits <days-back>
-            local start_ms=$(( ($(date +%s) - $1 * 86400) * 1000 ))
-            aws logs filter-log-events \
-              --log-group-name "$LOG_GROUP" \
-              --start-time "$start_ms" \
-              --filter-pattern "\"$MIRROR_PATH\"" \
-              --limit 1 --no-paginate \
-              --query 'length(events || `[]`)' --output text 2>/dev/null \
-              || echo "QUERY_FAILED"
+          #
+          # count_events <filter-pattern> <seconds-back> <cap> prints how many
+          # access-log lines match, up to <cap>, or QUERY_FAILED.
+          # FilterLogEvents is paginated, and AWS says a page "might only be
+          # partially full, or even empty" while more matches remain (API
+          # reference, FilterLogEvents). This used to read ONE page (--limit 1
+          # --no-paginate). From 2026-11-27 to 2026-12-17, 40 runs in a row
+          # got an empty first page while the 11-25 mirror hits were inside
+          # the window, so the check said "no baseline" and stayed green
+          # (absalert1). Without --no-paginate the CLI follows nextToken
+          # itself, and --max-items stops it once <cap> lines are found, so
+          # checking whether something exists costs one match.
+          count_events() {
+            local start_ms n
+            start_ms=$(( ($(date +%s) - $2) * 1000 ))
+            n=$(aws logs filter-log-events \
+                  --log-group-name "$LOG_GROUP" \
+                  --start-time "$start_ms" \
+                  --filter-pattern "$1" \
+                  --max-items "$3" \
+                  --query 'length(events || `[]`)' --output text 2>/dev/null) || n=""
+            case "$n" in
+              ''|*[!0-9]*) echo "QUERY_FAILED" ;;
+              *) echo "$n" ;;
+            esac
           }
 
+          DAY=86400
+          MIRROR_PATTERN="\"$MIRROR_PATH\""
+          # Native signed-in traffic decides whether silence means anything
+          # (see MIN_PUSH_REGISTRATIONS above). uvicorn 0.34's default access
+          # line looks like
+          #   INFO:     10.1.2.3:51234 - "POST /v1/users/me/push-tokens HTTP/1.1" 200 OK
+          # CloudWatch ANDs the two quoted terms, and each must match exactly.
+          NATIVE_PATTERN='"POST /v1/users/me/push-tokens HTTP/1.1" "200 OK"'
+          # All signed-in traffic, native or web, for context only: it does
+          # not decide anything. Every signed-in app start fetches the user
+          # (app/lib/main.dart), and so do a few screens. The route needs a
+          # valid token, so anonymous calls cannot answer 200 here.
+          SIGNED_IN_PATTERN='"GET /v1/users/me HTTP/1.1" "200 OK"'
+          COUNT_CAP=1000
+          # The same line shape on a route that is ALWAYS hit: the ALB health
+          # check, every 60 s (terraform/modules/alb/main.tf). If it finds
+          # nothing in the last hour while the API answers, the log no longer
+          # looks like the line above. Then a signed-in count of 0 means the
+          # check went blind, not that the day was quiet.
+          FORMAT_CANARY_PATTERN='"GET /v1/health HTTP/1.1" "200 OK"'
+
+          sim_native=""
           if [ "${SIMULATE_SILENCE:-false}" = "true" ]; then
-            echo "::notice title=Simulated::Pretending the mirror went silent after a healthy baseline."
+            echo "::notice title=Simulated::Pretending the mirror went silent after a healthy baseline, with $MIN_PUSH_REGISTRATIONS native push registrations in the window (the floor)."
+            hits=0; baseline=1; sim_native="$MIN_PUSH_REGISTRATIONS"
+          elif [ "${SIMULATE_MIRROR_SILENT:-false}" = "true" ]; then
+            echo "::notice title=Simulated::Pretending the mirror went silent after a healthy baseline. The traffic counts and the log-format canary below are REAL reads."
             hits=0; baseline=1
           else
-            hits=$(count_hits "$MAX_SILENCE_DAYS")
-            baseline=$(count_hits "$BASELINE_DAYS")
+            hits=$(count_events "$MIRROR_PATTERN" $(( MAX_SILENCE_DAYS * DAY )) 1)
+            baseline=$(count_events "$MIRROR_PATTERN" $(( BASELINE_DAYS * DAY )) 1)
           fi
 
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          summary() { echo "$*" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
+          summary "### Client error mirror ($MIRROR_PATH)"
 
           if [ "$hits" = "QUERY_FAILED" ] || [ "$baseline" = "QUERY_FAILED" ]; then
             # A failed query is not evidence of silence. Say so and fail: a
@@ -203,24 +288,55 @@ jobs:
             msg="filter-log-events failed against $LOG_GROUP. This is NOT a 'no telemetry' verdict — the check could not see. Run: $run_url"
             echo "::error title=Absence check could not run::$msg"
             publish_verdict "[palateful] absence check could not run" "$msg"
+            summary "**Could not run**: the log query failed."
             failed=1
-          elif [ "${hits:-0}" -eq 0 ] 2>/dev/null && [ "${baseline:-0}" -eq 0 ] 2>/dev/null; then
+          elif [ "$hits" -ge 1 ]; then
+            echo "Client mirror active: $MIRROR_PATH seen in the last ${MAX_SILENCE_DAYS}d."
+            summary "**Active**: called in the last ${MAX_SILENCE_DAYS}d."
+          elif [ "$baseline" -eq 0 ]; then
             echo "::warning title=Absence check is inert — no baseline::$MIRROR_PATH has no hits in ${BASELINE_DAYS}d either, so silence proves nothing yet. This half starts detecting once the client mirror reports at all (see dev/dev-clidet1-*, dev/dev-authrep1-*). The channel check above still applies."
-          elif [ "${hits:-0}" -eq 0 ] 2>/dev/null; then
+            summary "**Inert**: not called in ${BASELINE_DAYS}d either, so silence proves nothing."
+          else
             health_body=$(curl -fsS --max-time 10 "$HEALTH_URL" 2>/dev/null || echo "HEALTH_UNREACHABLE")
             case "$health_body" in
               *'"status":"ok"'*)
-                msg="$MIRROR_PATH was seen in the last ${BASELINE_DAYS}d but not in the last ${MAX_SILENCE_DAYS}d, while $HEALTH_URL reports the API up. The client error mirror has stopped reporting and nothing else would have said so. Health: $health_body. Run: $run_url"
-                echo "::error title=Expected telemetry went silent::$msg"
-                publish_verdict "[palateful] client telemetry went silent" "$msg"
-                failed=1
+                if [ -n "$sim_native" ]; then
+                  native="$sim_native"; signed_in="(simulated)"; canary=1
+                else
+                  native=$(count_events "$NATIVE_PATTERN" $(( MAX_SILENCE_DAYS * DAY )) "$COUNT_CAP")
+                  signed_in=$(count_events "$SIGNED_IN_PATTERN" $(( MAX_SILENCE_DAYS * DAY )) "$COUNT_CAP")
+                  canary=$(count_events "$FORMAT_CANARY_PATTERN" 3600 1)
+                fi
+                traffic="$native native app foreground(s) with a push registration (POST /v1/users/me/push-tokens answered 200; floor $MIN_PUSH_REGISTRATIONS) and $signed_in signed-in user fetch(es) from any platform (GET /v1/users/me answered 200) in the last ${MAX_SILENCE_DAYS}d"
+                if [ "$native" = "QUERY_FAILED" ] || [ "$signed_in" = "QUERY_FAILED" ] || [ "$canary" = "QUERY_FAILED" ]; then
+                  msg="$MIRROR_PATH has not been called in ${MAX_SILENCE_DAYS}d, and a query that counts signed-in traffic failed against $LOG_GROUP (native: $native, signed-in: $signed_in, format canary: $canary). This is NOT a verdict about the mirror — the check could not see. Run: $run_url"
+                  echo "::error title=Absence check could not run::$msg"
+                  publish_verdict "[palateful] absence check could not run" "$msg"
+                  summary "**Could not run**: a signed-in traffic query failed."
+                  failed=1
+                elif [ "$canary" -eq 0 ]; then
+                  msg="No '\"GET /v1/health HTTP/1.1\" 200 OK' line in $LOG_GROUP in the last hour, though $HEALTH_URL answers and the ALB checks it every 60 s. The access log no longer has the shape this check counts, so it cannot count signed-in traffic. This is NOT a verdict about the mirror — the check is blind. Run: $run_url"
+                  echo "::error title=Absence check could not run::$msg"
+                  publish_verdict "[palateful] absence check could not run" "$msg"
+                  summary "**Could not run**: the access log no longer has the expected line shape."
+                  failed=1
+                elif [ "$native" -lt "$MIN_PUSH_REGISTRATIONS" ]; then
+                  msg="$MIRROR_PATH has not been called in ${MAX_SILENCE_DAYS}d (it was within ${BASELINE_DAYS}d), but there were only $traffic. With that little native use a working mirror is silent too, so this run cannot judge the mirror. It does NOT say the mirror works. Not published. Run: $run_url"
+                  echo "::notice title=Client mirror: insufficient signed-in traffic — can't judge::$msg"
+                  summary "**Can't judge**: insufficient signed-in traffic ($traffic). This is not a claim that the mirror works."
+                else
+                  msg="$MIRROR_PATH was seen in the last ${BASELINE_DAYS}d but not in the last ${MAX_SILENCE_DAYS}d, although there were $traffic, and $HEALTH_URL reports the API up. Each of those registrations is sent from the same app call that mirrors four push breadcrumbs, so the client error mirror has stopped reporting. Health: $health_body. Run: $run_url"
+                  echo "::error title=Expected telemetry went silent::$msg"
+                  publish_verdict "[palateful] client telemetry went silent" "$msg"
+                  summary "**Silent**: $traffic, and the mirror was not called. Paged."
+                  failed=1
+                fi
                 ;;
               *)
                 echo "::warning title=Telemetry silent, API not healthy::No $MIRROR_PATH request for ${MAX_SILENCE_DAYS}d, but the API is not reporting healthy ($health_body). Silence is expected while the API is down; the API alarm owns this one."
+                summary "**Not judged**: the API is not healthy; the API alarm owns this."
                 ;;
             esac
-          else
-            echo "Client mirror active: $MIRROR_PATH seen in the last ${MAX_SILENCE_DAYS}d."
           fi
 
           # ── Heartbeat: cover for a DEAD WATCHER ─────────────────────────
