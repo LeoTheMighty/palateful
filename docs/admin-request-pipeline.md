@@ -1,8 +1,11 @@
 # Admin request → devx pipeline — design
 
-> **Status:** a design to argue with. Nothing here is implemented, and no
-> workstream has been seeded or gated.
-> **Date:** 2026-11-24.
+> **Status:** a design to argue with. Part I (§1–§12, 2026-11-24): its
+> first slice (`dev_requests`, the create endpoint, the two `prod-script`
+> scripts) shipped in integration PR #131 (`588445f5`). The bridge is not
+> switched on (§14, row 14). Part II (§13–§21, 2026-12-16) covers moderation
+> reports and account-deletion requests, and none of it is implemented.
+> **Date:** 2026-11-24 (Part I); 2026-12-16 (Part II).
 > **Read against:** palateful `origin/main` `80e5d005`; the orchestrator at
 > `ec48e5b` (read-only); devx `origin/main` `3566906`. The local devx checkout
 > is 15 commits behind its `origin/main`, so every devx citation below is to
@@ -704,3 +707,409 @@ through the gates itself:
 
 Gate 1 should pass this structurally. That is Decision 1's point: a pass
 would not show that the design is safe. E-2 is the expectation that would.
+
+---
+
+# Part II — Reports, moderation and deletion requests
+
+> **Date:** 2026-12-16. **Read against:** palateful `origin/main` `fe6d53d0`;
+> PR #152 `feat/account-deletion` at `6ce8324b` (paths prefixed `AD:`);
+> PR #147 `feat/dev-stweb1` at `682962ec` (prefixed `SW:`); the orchestrator's
+> installed copy, read the same day (prefixed `orch:`, as in Part I).
+> Nothing here is implemented, and nothing was run against production.
+
+## 13. Position
+
+Part I handles one kind of inbound row: a request from an admin. Palateful now
+has three, and they differ in who is speaking about whom.
+
+| # | Row | Written by | About | The risk | Who takes the action |
+|---|---|---|---|---|---|
+| 1 | Deletion request | the account owner | themselves | someone who is not the owner asks | the same code the in-app button runs, once identity is verified. Whether Leo also says yes is his call (§15.4) |
+| 2 | Moderation report | any user | another user, or their content | **adversarial by construction.** Reporting a rival to get them disabled is the attack, and it looks exactly like legitimate use | **a human click, always** |
+| 3 | Dev request | an admin | the product | Part I | Leo adopts it; Leo merges |
+
+Part I's principle carries over with one change. A dev request is untrusted
+text from a trusted person. A report is untrusted text from an untrusted
+person, aimed at a third party. Machinery may **structure** a report and
+**time** it. It never **decides** one and never **acts** on one.
+
+**Sequencing is a finding, and I agree with it.** Today the order is inverted:
+
+- **The promise.** A public promise is about to ship. Terms §5 on PR #147
+  says "We review every report within 24 hours, and we remove content and
+  disable accounts as needed to enforce these terms"
+  (`SW:app/web/terms.html:188-189`), and §7 repeats it (`:218-221`). It
+  goes live on merge, because `deploy-web` serves it.
+- **No tool behind it.** No account can be disabled. No admin can remove
+  one item from someone else's book. Nothing records that a report was
+  reviewed (§14).
+- **No lasting trail.** Every audit row any admin action writes today is
+  deleted after 30 days (§14, row 10).
+- **An open channel.** The one agent channel into production,
+  `bin/prod-script`, runs any script under `services/api/scripts/` against
+  the prod database. It runs from a laptop that holds static AWS keys
+  (Part I §1, finding 1).
+
+The order proposed here:
+
+1. a durable audit trail;
+2. the report queue and its clock, which make "reviewed within 24 hours"
+   true and measurable;
+3. the tools, which make "remove content and disable accounts" possible;
+4. the bridge for reports, last if at all, and never with an action verb.
+
+§19 turns this into specs.
+
+## 14. What is actually there
+
+Every row was read at the cited line, on the ref named in the header.
+
+| # | Claim | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Reports are delivered | **Confirmed.** `POST /v1/reports` builds a `user_feedbacks` row with `category = 'report'` and writes it through `store_feedback`, which enqueues `notify_admins_new_feedback`. Every active admin gets a push with the first 120 characters of the body, even in quiet hours. | `services/api/src/api/v1/report/create_report.py:81-93`; `services/api/src/api/v1/user/create_user_feedback.py:90-127`; `libraries/utils/utils/tasks/notification_tasks/notify_admins_new_feedback.py:41`, `:80-83`, `:104` |
+| 2 | Reports have a queue | **No.** They sit in the feedback inbox. The list filters on status only. The screen's actions are Mark read and Archive. Nothing links a report to its target. | `services/api/src/api/v1/admin/list_feedback.py:31`, `:51-53`; `app/lib/features/admin/admin_feedback_screen.dart:365-368` |
+| 3 | "Reviewed" is recorded | **No.** The only states are unread, read and archived, and any state can move to any other. Reading is not a decision, and there is no decision to record. | `services/api/src/api/v1/admin/update_feedback_status.py:3-6`; `libraries/utils/utils/models/user_feedback.py:19` |
+| 4 | Emailed reports reach the queue | **No.** Terms §5 invites reports by email to the support address (`SW:app/web/terms.html:184-185`). That mail lands in a person's inbox and never in a table, so it gets no row and no clock. | no inbound mail path exists in the repo |
+| 5 | A report outlives its reporter | **No.** `user_feedbacks.user_id` is `ON DELETE CASCADE`, so an unreviewed report disappears when the reporter deletes their account. Policy v1.1 (PR #158, claims row 7.5) promises exactly that. | `libraries/utils/utils/models/user_feedback.py:35-39` |
+| 6 | An account can be disabled | **No.** `users` has no disabled flag, and the auth paths admit any verified token, creating the row if it is missing. "Disable" today means blocking the identity in the Auth0 dashboard by hand. That does not end access tokens already issued: #152's reasoning for deletion applies unchanged. | `libraries/utils/utils/models/user.py:97-182`; `services/api/src/dependencies.py:366-379`; `AD:services/api/src/account_deletion/guard.py:3-8` |
+| 7 | The API holds an Auth0 credential that could block a user | **Not yet, and not that one.** #152 adds a Management client whose grant is `delete:users`. Blocking needs `update:users`, a wider scope on a credential the API task holds. | `AD:services/api/src/account_deletion/auth0_management.py:5-6` |
+| 8 | An admin can remove one item from someone else's book | **No tool.** Deleting a recipe requires owner or editor membership, and an admin is not a member. Short of raw SQL there is no path. | `services/api/src/api/v1/recipe/delete_recipe.py:37-46`; books: `recipe_book/delete_recipe_book.py:32` |
+| 9 | `archived_at` could serve as removal | **It hides but does not hold.** The database helpers' default scope drops archived rows, so the public endpoints hide them too. But an owner or editor clears `archived_at` with one call to restore. | hides: `libraries/utils/utils/services/async_database.py:193-194`, `:321-322`; undone by: `recipe/restore_recipe.py:48`, `:55`; `recipe_book/restore_recipe_book.py:41`, `:48` |
+| 10 | Admin actions leave a durable trail | **No. Every audit row expires.** `cleanup_error_logs` runs once a day and deletes every `error_logs` row older than 30 days, `service = 'audit'` included. That covers `AdminRoleChangeAudit`, `FeedbackStatusChange`, `UserDeletionAudit` and `DevRequestTransition` (Part I §7's "one audit row per transition"). | `libraries/utils/utils/tasks/admin_tasks/cleanup_error_logs.py:29-38`; schedule at `libraries/utils/utils/services/celery.py:49-53` |
+| 11 | Admin grants through the API are unaudited | **Still true.** The API path sets the flag and commits. The CLI path writes an `AdminRoleChangeAudit` row, which row 10 deletes after 30 days. The panel's toggle calls the API path. | `services/api/src/api/v1/admin/update_user_admin.py:47-48`; `services/api/scripts/promote_admin.py:16-19`; `app/lib/features/admin/admin_users_screen.dart` (`updateUserAdmin`) |
+| 12 | An operator can delete an account safely | **No.** `delete_user.py` destroys shared lists and calendars and leaves solo books orphaned (debug-dlshared1, filed on #152). The self-service endpoint acts only on the caller and refuses admins. | `AD:debug/debug-dlshared1-2026-12-11T15:30-delete-user-script-shared-spaces.md`; `AD:services/api/src/api/v1/user/delete_account.py:45-59` |
+| 13 | Part I's first slice shipped | **Confirmed.** These are on `main` through integration PR #131 (`588445f5`): the `dev_requests` table, `POST /v1/admin/dev-requests`, `dev_requests_read.py`, `dev_requests_write.py` and the `prod-script` argument channel. | `libraries/utils/utils/models/dev_request.py`; `services/api/src/routers/v1/admin_router.py:216`; `services/api/scripts/dev_requests_read.py`, `dev_requests_write.py`; `bin/prod-script` |
+| 14 | The bridge is running | **No.** `palateful_bridge.py` and its `AGENTS` entry exist. But `personal/config.json` has no `palateful_bridge` block, and the script refuses to run without one ("disabled: set palateful_bridge.enabled"). No plist for it is installed in `~/Library/LaunchAgents`. | `orch:scripts/palateful_bridge.py:441`; `orch:scripts/install_bridge.py:24` |
+| 15 | Palateful can send email | **No.** There is no SES client, no SMTP and no mail API anywhere in `libraries/`, `services/` or `terraform/`. | grep, 2026-12-16 |
+| 16 | The reporter could see what they reported | **Not checked.** The target is looked up by id alone, so any recipe or book id can be reported. The evidence pack must not assume the reporter had access. | `create_report.py:141-151` |
+
+Rows 9 and 10 change the design most. Row 9 means that removal needs its own
+lock. Row 10 means that nothing written to `error_logs` today is an audit
+trail in the sense a moderation decision needs.
+
+## 15. Category 1 — the owner asks for deletion
+
+### 15.1 What exists
+
+#152 adds `DELETE /v1/users/me`. It refuses admins, and it refuses with 503
+while Auth0 Management is not provisioned. Otherwise it erases the data,
+deletes the Auth0 identity, commits, and then purges media
+(`AD:services/api/src/api/v1/user/delete_account.py:1-17`). Identity is the
+caller's own Auth0 token. **That endpoint is the action category 1
+automates.** The only open question is how someone who is not in the app
+proves they own the account.
+
+### 15.2 Two intake paths
+
+| Path | How identity is proved | New surface | Notes |
+|---|---|---|---|
+| (a) Sign in on the web | Auth0 sign-in at palateful.app, then Profile → Delete account: the same endpoint, used by the same person | none | **Unverified:** whether the Flutter web build reaches that screen. Neither `delete_account_screen.dart` nor `profile_screen.dart` on #152 checks `kIsWeb`, but nobody has run it. |
+| (b) Email request | Control of the mailbox on record: a single-use link sent to `users.email`, opened, then confirmed by typing DELETE | a public, unauthenticated request endpoint; outbound email, which does not exist (§14, row 15); a token table | After confirmation it runs the same action as (a) |
+
+Path (a) should be the primary one, and `/delete-account` should name it
+first, because it adds no new trust surface. Path (b) is for someone who can
+no longer sign in but can still read the mail sent to their account address.
+
+### 15.3 How path (b) fails closed
+
+- **No account enumeration.** The request endpoint answers identically
+  whether or not an account exists. It is rate-limited per address and per
+  IP.
+- **No link in the risky cases.** No link is sent when `users.email` is
+  null, when `email_verified` is false, or when the account is an admin's.
+  Those requests go to Leo by hand.
+- **The token.** It is single-use and short-lived, bound to the user id and
+  to a hash of the address it was sent to. A changed address voids it. The
+  request row stores the user id, never the address: the send reads the
+  address from `users` at the moment it sends.
+- **The confirm page.** It repeats the in-app screen's description of what
+  will be deleted, and requires typing DELETE.
+- **One implementation.** The same code runs the deletion: erasure, then the
+  Auth0 delete, then the commit, then the purge. There is no second
+  implementation; `delete_user.py` (dlshared1) shows how a second one
+  drifts.
+- **What it proves.** Where a sign-in method lets the mailbox reset the
+  password or send a magic link, control of the mailbox is already control
+  of the account. Mailbox control does not rule out someone who shares the
+  mailbox. Deletion cannot be undone.
+
+### 15.4 The open question: unattended, or Leo's yes
+
+Once the requester confirms, path (b) can do one of two things:
+
+- **Unattended:** the deletion runs at once. Admins then get a text-free
+  push ("deletion · user `3f2a9c1e` · by email").
+- **Leo's yes:** the row moves to `awaiting_leo`, and admins get the same
+  push with "confirmed, waiting". Leo taps Approve in the panel, and the
+  deletion runs. Policy v1.1 promises email requests are done within 30 days,
+  so the wait has to stay inside that.
+
+This is Leo's decision. It was asked in this design's session on 2026-12-16,
+and spec `delreq1` records the answer. Nothing else in Part II depends on it.
+
+## 16. Category 2 — moderation reports
+
+### 16.1 Threats
+
+| # | Threat |
+|---|---|
+| M1 | **Weaponised reporting.** Someone reports a rival so the rival is disabled or their content removed. The content alone cannot tell this from honest use. |
+| M2 | **Flooding.** Many reports are filed to bury one or to run out the clock. The cap is 20 a day per account (`friends/send_request.py:17`, reused at `create_report.py:73`), and accounts are free. |
+| M3 | **Injection.** The reporter's `details` are free text (up to 1,000 characters, `create_report.py:44`) and end up in `body` (`:84-85`). The recipe and book names in `target_label` are the reported user's own text. Any machine that reads these can be steered by either party. |
+| M4 | **A rogue or stolen admin session** uses the tools: disables everyone, removes anything. These are Part I's T3 and T4. |
+| M5 | **The offender undoes the action:** restores the content after removal (§14, row 9), or opens a new account after a disable. |
+| M6 | **An action leaves no lasting trace** (§14, rows 10 and 11). |
+
+### 16.2 What machinery may do with a report
+
+| May | May not |
+|---|---|
+| create the review row and start the clock when a report arrives | read `body`, `details` or `target_label` |
+| assemble an evidence pack from ids, enums and counts | call any action |
+| compute deterministic triage signals (below) | classify with an LLM, in this slice |
+| escalate by push with an enum, a count and an id8 | put report text into a push, an event record, a log line or a spec |
+
+**"Classify" means enums and counts, not a model.** The reporter's reason
+(`spam | harassment | inappropriate | impersonation | other`,
+`create_report.py:158`) is the classification. The evidence pack adds:
+
+- the open reports on the same target, and how many distinct reporters
+  filed them;
+- the reported user's prior decisions, split into actions taken and
+  "no violation";
+- the reporter's own record: reports filed in the last 30 days, and how many
+  were decided "no violation";
+- whether either party has blocked the other;
+- the age of each account.
+
+The last three are the M1 signals. Suppose a reporter blocked the reported
+user an hour earlier, and their last three reports were all "no violation".
+A human should see that pattern before acting.
+
+**I rejected an LLM pass that reads the report and proposes a verdict.** The
+reason is Part I §4.3's reason for rejecting pre-scoping. It puts
+model-written text in front of the human whose judgment is the control, and
+the text the model reads was written by the two people with the most reason
+to steer it (M3). Revisit this only once a human decides every report, and
+show the model's view **after** the human's decision, as a cross-check.
+
+### 16.3 The tools
+
+**They are API endpoints, not scripts.** Each is an admin API endpoint
+behind `require_admin_async`, called from the panel by a signed-in human.
+None is a `prod-script` script, and the verbs `dev_requests_write.py`
+accepts do not grow, so Part I's agent channel has no path to them. That is
+containment, not a guarantee: a compromised session using the laptop's AWS
+keys still reaches the database through `bin/prod-console`. Part I §4.4's
+gap is unchanged.
+
+| Tool | Effect | Reverse | Refuses |
+|---|---|---|---|
+| `disable_account` | Sets `users.disabled_at` and the action id. The three auth paths that create users (`dependencies.py:148`, `:366`; `mcp_server/auth.py:159`, the same three #152's guard covers) refuse a disabled user with 403 `ACCOUNT_DISABLED` after the lookup, on the very next request. The user is hidden from user search and refused as the target of a friend request or an invitation. Their shared content stays visible to members until it is removed separately: **disabling is not removing.** | `enable_account` clears both | an admin target (demote first, which is itself recorded, §16.4); the caller |
+| `remove_content` (recipe, recipe book) | Sets `archived_at`, so every existing default scope hides the item (§14, row 9). Also sets `moderation_action_id`, and while that is set, the two endpoints that clear `archived_at` (`restore_recipe`, `restore_recipe_book`) refuse with 409 `REMOVED_BY_MODERATION`. A book is archived, never hard-deleted, so the removal has a reverse. (A user's own book delete is hard: `delete_recipe_book.py:64`.) | `restore_content` clears both | content already removed by moderation; a target that no longer exists |
+| `view_target` | A read-only snapshot of a reported recipe, book or profile, for an admin who is not a member | none (read-only) | none |
+
+**Disabled people can still delete their account.** `DELETE /v1/users/me`
+and `GET /v1/users/me` are exempt from the disable guard, so the app can show
+"This account is disabled" along with the delete option. A disabled person
+keeps the right to delete that policy v1.1 §7 gives everyone, and their
+`admin_actions` rows survive by id (§16.4). Leo may prefer to keep the
+evidence instead. Spec `modtool1` records that as his decision, defaulting to
+the policy as published.
+
+**Out of this slice: editing someone's profile** (an offensive username or
+picture). It has no reverse that does not store the removed text, and
+disabling covers the urgent case.
+
+**A removed recipe's photo stays in storage,** like every deleted photo
+today (debug-s3orph1). The parser buckets block all public access
+(`terraform/modules/s3/main.tf:42-48`).
+
+### 16.4 The durable trail
+
+One new table, `admin_actions`. `cleanup_error_logs` never touches it.
+
+| Column | Notes |
+|---|---|
+| `id`, `created_at` | |
+| `action` | enum: `disable_account`, `enable_account`, `remove_content`, `restore_content`, `view_target`, `grant_admin`, `revoke_admin`, `decide_report` |
+| `admin_id` | FK `users`, `ON DELETE SET NULL` |
+| `target_type`, `target_id` | an enum and a uuid, with **no FK**, so the row outlives its target |
+| `target_user_id` | FK `users`, `SET NULL` |
+| `report_id` | FK `user_feedbacks`, `SET NULL` |
+| `reason` | enum: the report reasons, plus `other_policy` |
+| `reverses_action_id` | FK to the same table |
+
+**No column holds free text.** No retention period is set here, because the
+privacy policy has to state it and that is Leo's call (it is an acceptance
+criterion in spec `modaud1`).
+
+**The admin-grant gap closes in the same table.** `update_user_admin.py`
+writes `grant_admin` or `revoke_admin` in the same transaction as the flag.
+`promote_admin.py` writes the same row.
+
+**Other admins see every action.** Whenever more than one admin is active,
+every new row pushes one line to the other active admins: the action, the
+target type, the target's id8 and the acting admin's id8, with no text. With
+one admin nothing is sent. With two, a rogue admin's actions reach the other
+within seconds (M4).
+
+Destructive actions are capped per admin; the spec proposes 10 an hour, as a
+constant.
+
+### 16.5 The queue
+
+A new table, `report_reviews`, holds one row per report. `store_feedback`
+creates it in the same transaction when `category = 'report'`.
+
+| Column | Notes |
+|---|---|
+| `report_id` | FK `user_feedbacks`, `ON DELETE CASCADE`: it goes with the report (§14, row 5) |
+| `due_at` | `created_at + 24 h`, stored |
+| `decision` | null until decided; then `action_taken`, `no_violation`, `duplicate` or `cannot_act` |
+| `decided_at`, `decided_by_id` (`SET NULL`), `action_id` (FK `admin_actions`) | |
+| `escalation_level` | 0–3, written only by the clock |
+| `breached_at` | set once, by the clock, and never cleared |
+
+**The panel.** A Reports tile opens the list: open reports first, ordered by
+`due_at` and grouped by target. A report's detail screen shows:
+
+- the report text (to the human);
+- the evidence pack;
+- View target;
+- five decisions: Disable account, Remove content, No violation, Duplicate,
+  Cannot act.
+
+A tool button records `action_taken` together with its action id. One
+decision can close every open report on the same target, and it is written
+once per report.
+
+**Emailed reports (§14, row 4).** "Log an emailed report" creates the report
+row with the time the email was received, so the clock starts when the
+person wrote, not when an admin got to it. The admin is the reporter of
+record, because `user_feedbacks.user_id` is `NOT NULL`.
+
+**The feedback inbox drops reports once the queue ships.**
+
+### 16.6 The clock
+
+**The clock needs no judgment, so no agent is in it.** It runs on the
+server, as a Celery beat entry beside the existing five-minute ones
+(`celery.py:41-76`), not on the laptop. A public 24-hour promise cannot
+depend on a laptop that sleeps or on a bridge that is switched off (§14,
+row 14).
+
+| Time without a decision | What the clock does |
+|---|---|
+| 0 h | nothing new: the existing push has already fired (§14, row 1) |
+| 12 h | level 1: pushes every active admin "1 report due in 12 h · recipe · spam · `3f2a9c1e`" |
+| 20 h | level 2: the same push, "due in 4 h" |
+| 24 h | level 3: sets `breached_at`, and pushes "overdue" |
+
+The push carries an enum, a count and an id8, never `body`, `details` or
+`target_label`. `GET /v1/admin/reports/metrics` reports:
+
+- the open count;
+- the age of the oldest open report;
+- over the last 30 days, how many reports were decided within 24 hours and
+  how many late.
+
+Those numbers turn "within 24 hours" into a claim Leo can check.
+
+**A harness mirror is safe, because it carries no text.** It is the only
+thing the bridge may ever do for reports. A read-only
+`reports_read.py metrics`, built like `dev_requests_read.py`, would let the
+bridge raise a second alarm that does not depend on push. Like everything
+bridge-shaped, it comes after the tools (§13).
+
+## 17. What a report may never cause
+
+| Never | Enforced by | Agent-proof? |
+|---|---|---|
+| An action without a human click | Actions exist only as admin API endpoints. There is no script for them, and the bridge's verbs are a closed set. | Through the designed channels, **yes**. Against a compromised session using the laptop's AWS keys, **no** (`bin/prod-console`; Part I §4.4). |
+| Report text in a surface the orchestrator reads | The clock, the push and the metrics read only `report_reviews`, enums and counts | **yes**: those code paths never select `body` |
+| The offender undoing a removal | `moderation_action_id`, plus the restore endpoints refusing while it is set | **yes**: enforced on the server |
+| An action with no trace | `admin_actions` is written in the same transaction, and no cleanup touches it | **yes**, short of a database superuser |
+| One admin disabling another | The tool refuses admin targets. Demoting is itself recorded and pushed to the others. | **yes** |
+| A machine's verdict in front of the human | No LLM in this slice (§16.2) | a design rule |
+
+## 18. How a weaponised report dies
+
+Take this attack. A blocks B, then files a "harassment" report on B's recipe
+from A's account and from two new accounts.
+
+1. **Three rows arrive.** Each gets a review row and a push. Nothing acts.
+2. **The queue groups them under one target.** The evidence pack shows:
+   - 3 reports from 3 distinct reporters;
+   - 2 of those accounts are less than a day old;
+   - A has blocked B;
+   - B has no prior decisions;
+   - A's earlier reports: 2 of 2 decided "no violation".
+3. **The admin decides.** They view the recipe, find nothing that breaks
+   Terms §4, and decide No violation for all three with one tap. That writes
+   three decisions and three `decide_report` rows.
+4. **Nothing happens to B.** The clock stops at the decision.
+5. **A mistaken removal is recoverable.** Had the admin removed the recipe
+   by mistake, `restore_content` undoes it in one tap, and the trail shows
+   both actions.
+
+**What this does not stop:** an admin who skims and acts. As in Part I §4.6,
+this slice's safety is one human read. Two things back it up: every action
+has a reverse, and the other admins get a push.
+
+## 19. Sequencing, and the specs
+
+| Order | Spec | What | Why at this point |
+|---|---|---|---|
+| 1 | `modaud1` | `admin_actions`; the API admin grant and revoke write to it; text-free pushes to the other admins | every later action writes here, and it closes §14 row 11 before anything lands beside it |
+| 2 | `modq1` | `report_reviews`; the decision endpoint; the queue screens; logging emailed reports; the clock; the metrics | makes "reviewed within 24 hours" true and measured |
+| 3 | `modtool1` | disable and enable, remove and restore, view target; the restore refusals; the guard on all three auth paths | makes "remove content and disable accounts" possible |
+| 4 | `delreq1` | category 1, path (b) | needs Leo's answer (§15.4), outbound email, and #152 on `main` |
+| — | bridge for reports | the text-free metrics mirror only | after 1–3, if ever |
+
+**A release must carry the app changes.** `modq1` and `modtool1` change
+`app/lib/`, so each needs a version bump, and the release that carries them
+has to be named (CLAUDE.md, "A UI change is not shipped until it is on a
+phone").
+
+**The Terms go live before the tools.** #147 merges, `deploy-web` publishes
+Terms §5, and from then until `modq1` and `modtool1` are on a phone:
+
+- the 24-hour promise is kept only by Leo reading pushes;
+- removing content means raw SQL;
+- disabling an account means the Auth0 dashboard by hand.
+
+Whether that holds back #147 or iship1 is Leo's call. DEV.md records it as a
+proposal, not a blocker.
+
+**The privacy policy has to follow.** `modaud1`, `modq1` and `modtool1` add
+data the policy must describe:
+
+- who did what, in `admin_actions`;
+- `disabled_at`;
+- admins viewing reported content (`view_target`);
+- review decisions.
+
+Each spec carries an acceptance criterion to update `app/web/privacy.html`
+and `docs/PRIVACY_POLICY_CLAIMS.md` in the same PR.
+
+## 20. Corrections to Part I that this part found
+
+- **The transition audit rows expire.** §7 and §9 record "one audit row per
+  transition" for dev requests. Those rows are deleted after 30 days
+  (§14, row 10). Either move them to `admin_actions` (adding a
+  `dev_request_transition` action), or state the 30-day horizon. Until then,
+  the request history in `dev_requests` is the record.
+- **§11 item 2 (unaudited API admin grants) is still open.** `modaud1`
+  closes it.
+
+## 21. Things Leo should know regardless
+
+1. **Terms §5 goes live with #147, promising tools that do not exist yet**
+   (§13, §19).
+2. **Every audit row in this codebase is deleted after 30 days** (§14,
+   row 10). That covers admin grants, user deletions and feedback status
+   changes, not only moderation.
+3. **An admin can mint admins through the panel without a trace** (§14,
+   row 11). This was already in Part I §11, and it is still open.
